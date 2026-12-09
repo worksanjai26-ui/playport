@@ -225,28 +225,12 @@ body {
   }
 }
 
-@keyframes introLineSweep {
+@keyframes introSpin {
   0% {
-    transform: scaleX(0);
-    opacity: 0.35;
+    transform: rotate(0deg);
   }
   100% {
-    transform: scaleX(1);
-    opacity: 1;
-  }
-}
-
-@keyframes introSpecSweep {
-  0% {
-    transform: translateX(-140%) skewX(-18deg);
-    opacity: 0;
-  }
-  35% {
-    opacity: 0.22;
-  }
-  100% {
-    transform: translateX(180%) skewX(-18deg);
-    opacity: 0;
+    transform: rotate(360deg);
   }
 }
 
@@ -254,11 +238,6 @@ body {
   animation: introLogoReveal 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.animate-intro-line {
-  transform-origin: left center;
-  animation: introLineSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
-}
-
-.animate-intro-sheen {
-  animation: introSpecSweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+.animate-intro-loader {
+  animation: introSpin 0.85s linear infinite;
 }
