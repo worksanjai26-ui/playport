@@ -7,6 +7,7 @@ import { VenueCard } from "@/components/customer/venue-card";
 import { HeroRealAthleteStage } from "@/components/common/hero-real-athlete-stage";
 import { TiltCard } from "@/components/customer/tilt-card";
 import { ScrollReveal } from "@/components/common/scroll-reveal";
+import { HomepageIntro } from "@/components/customer/homepage-intro";
 import { getCategories, searchVenues } from "@/services/venue.service";
 
 export default async function CustomerHomePage() {
@@ -27,7 +28,8 @@ export default async function CustomerHomePage() {
     .slice(0, 4);
 
   return (
-    <div>
+    <HomepageIntro>
+      <div>
       {/* Full-Viewport Moving Real Human Athlete Photography Stage */}
       <HeroRealAthleteStage>
         <div className="space-y-6">
@@ -268,5 +270,6 @@ export default async function CustomerHomePage() {
         </div>
       </section>
     </div>
+    </HomepageIntro>
   );
 }

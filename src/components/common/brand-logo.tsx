@@ -1,5 +1,5 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Compass } from "lucide-react";
 
 export function BrandLogo({
   href = "/",
@@ -11,9 +11,22 @@ export function BrandLogo({
   dark?: boolean;
 }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-2.5 group">
-      <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF5500] text-white shadow-[0_6px_18px_-4px_rgba(255,85,0,0.55)] transition-transform duration-200 group-hover:scale-105">
-        <Compass className="h-5 w-5" strokeWidth={2} />
+    <Link href={href} className="inline-flex items-center gap-3 group">
+      <span
+        className={`relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#0A0A0D] transition-transform duration-300 group-hover:scale-105 ${
+          dark
+            ? "ring-1 ring-white/15 shadow-[0_8px_20px_-6px_rgba(255,85,0,0.45)]"
+            : "ring-1 ring-zinc-900/12 shadow-[0_8px_20px_-6px_rgba(9,9,11,0.32)]"
+        }`}
+      >
+        <Image
+          src="/images/brand/playport-mark.png"
+          alt="PlayPort emblem"
+          fill
+          sizes="40px"
+          className="object-cover"
+          priority
+        />
       </span>
       <span className="flex flex-col leading-none">
         <span

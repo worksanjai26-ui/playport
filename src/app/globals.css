@@ -207,3 +207,58 @@ body {
 .animate-shuttle-flight {
   animation: shuttleFlight 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
+
+/* =========================================================
+   CINEMATIC BRAND LAUNCH INTRO (PRECISION EDITORIAL REVEAL)
+   ========================================================= */
+
+@keyframes introLogoReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.94);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes introLineSweep {
+  0% {
+    transform: scaleX(0);
+    opacity: 0.35;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes introSpecSweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.22;
+  }
+  100% {
+    transform: translateX(180%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+.animate-intro-logo {
+  animation: introLogoReveal 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-intro-line {
+  transform-origin: left center;
+  animation: introLineSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.animate-intro-sheen {
+  animation: introSpecSweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+}
