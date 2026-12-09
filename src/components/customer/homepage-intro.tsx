@@ -72,11 +72,13 @@ export function HomepageIntro({ children }: { children: React.ReactNode }) {
               />
             </div>
 
-            {/* Minimal loading spinner below the logo */}
+            {/* Minimal horizontal loading bar below the logo */}
             <div
-              className="animate-intro-loader mt-3 h-6 w-6 rounded-full border-2 border-white/15 border-t-[#FF5500]"
+              className="mt-3 h-[3px] w-44 overflow-hidden rounded-full bg-white/15"
               role="presentation"
-            />
+            >
+              <div className="animate-intro-loader-bar h-full w-full rounded-full bg-gradient-to-r from-[#FF5500] via-[#FF7A33] to-white" />
+            </div>
           </div>
         </div>
       )}

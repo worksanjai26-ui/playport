@@ -39,9 +39,9 @@ export default async function CustomerHomePage() {
           </div>
 
           <h1 className="font-display text-5xl font-black uppercase leading-[0.98] tracking-normal sm:text-7xl">
-            PLAY HARD.
+            One port
             <br />
-            <span className="text-[#FF5500]">BOOK INSTANT.</span>
+            <span className="text-[#FF5500]">Endless play</span>
           </h1>
 
           <p className="max-w-xl text-base leading-relaxed text-zinc-200 sm:text-lg">
