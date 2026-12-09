@@ -1,26 +1,209 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fafafa;
+  --foreground: #09090b;
+  --obsidian: #09090b;
+  --carbon: #141418;
+  --blaze: #ff5500;
+  --blaze-hover: #e04800;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-obsidian: #09090b;
+  --color-carbon: #141418;
+  --color-blaze: #ff5500;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Barlow Condensed", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+}
+
+/* =========================================================
+   3D KINETIC SPORT ANIMATIONS
+   ========================================================= */
+
+.perspective-stage {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) translateZ(20px); }
+  50% { transform: translateY(-8px) translateZ(28px); }
+}
+
+@keyframes kickLeg {
+  0%, 100% { transform: rotate(18deg); }
+  25% { transform: rotate(42deg); }
+  45% { transform: rotate(-52deg); }
+  70% { transform: rotate(10deg); }
+}
+
+@keyframes ballTrajectory {
+  0%, 35% {
+    transform: translate3d(0px, 0px, 10px) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  58% {
+    transform: translate3d(135px, -96px, 60px) rotate(260deg) scale(1.18);
+    opacity: 1;
+  }
+  82% {
+    transform: translate3d(245px, -36px, 25px) rotate(540deg) scale(0.82);
+    opacity: 1;
+  }
+  95%, 100% {
+    transform: translate3d(265px, -28px, 15px) rotate(620deg) scale(0.75);
+    opacity: 0;
+  }
+}
+
+@keyframes trailPulse {
+  0%, 35% { stroke-dashoffset: 320; opacity: 0; }
+  55% { stroke-dashoffset: 110; opacity: 0.95; }
+  85% { stroke-dashoffset: 0; opacity: 0.5; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes swimmerDive {
+  0% {
+    transform: translate3d(-110px, -24px, 35px) rotate(-14deg) scale(1);
+    opacity: 0;
+  }
+  15% {
+    transform: translate3d(-85px, -42px, 45px) rotate(8deg) scale(1.05);
+    opacity: 1;
+  }
+  48% {
+    transform: translate3d(18px, -74px, 60px) rotate(36deg) scale(1.1);
+    opacity: 1;
+  }
+  74% {
+    transform: translate3d(105px, 18px, 18px) rotate(58deg) scale(0.92);
+    opacity: 0.95;
+  }
+  92%, 100% {
+    transform: translate3d(150px, 32px, 0px) rotate(12deg) scale(0.8);
+    opacity: 0;
+  }
+}
+
+@keyframes poolRipple {
+  0%, 62% {
+    transform: rotateX(70deg) scale(0.15);
+    opacity: 0;
+  }
+  72% {
+    transform: rotateX(70deg) scale(0.55);
+    opacity: 0.95;
+  }
+  100% {
+    transform: rotateX(70deg) scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes smashJump {
+  0%, 100% { transform: translate3d(0px, 0px, 20px); }
+  35% { transform: translate3d(10px, -46px, 44px) rotate(-6deg); }
+  55% { transform: translate3d(16px, -42px, 44px) rotate(8deg); }
+}
+
+@keyframes shuttleFlight {
+  0%, 34% {
+    transform: translate3d(0px, 0px, 30px) rotate(-25deg);
+    opacity: 0;
+  }
+  44% {
+    transform: translate3d(14px, -38px, 46px) rotate(15deg);
+    opacity: 1;
+  }
+  76% {
+    transform: translate3d(230px, 52px, 12px) rotate(68deg);
+    opacity: 1;
+  }
+  94%, 100% {
+    transform: translate3d(260px, 68px, 0px) rotate(78deg);
+    opacity: 0;
+  }
+}
+
+@keyframes arenaSweep {
+  0% { transform: translateX(-100%) skewX(-18deg); }
+  100% { transform: translateX(220%) skewX(-18deg); }
+}
+
+@keyframes athleteMotionA {
+  0% { transform: scale(1.06) translate3d(-1.5%, 1%, 0); }
+  50% { transform: scale(1.16) translate3d(1.5%, -1.5%, 0); }
+  100% { transform: scale(1.06) translate3d(-1.5%, 1%, 0); }
+}
+
+@keyframes athleteMotionB {
+  0% { transform: scale(1.14) translate3d(2%, 0.5%, 0); }
+  50% { transform: scale(1.05) translate3d(-2%, -1%, 0); }
+  100% { transform: scale(1.14) translate3d(2%, 0.5%, 0); }
+}
+
+.animate-athlete-motion-a {
+  animation: athleteMotionA 11s ease-in-out infinite;
+}
+
+.animate-athlete-motion-b {
+  animation: athleteMotionB 11s ease-in-out infinite;
+}
+
+.animate-arena-sweep {
+  animation: arenaSweep 6s ease-in-out infinite;
+}
+
+.animate-float-slow {
+  animation: floatSlow 5s ease-in-out infinite;
+}
+.animate-kick-leg {
+  transform-origin: 96px 118px;
+  animation: kickLeg 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.animate-ball-trajectory {
+  animation: ballTrajectory 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.animate-trail-pulse {
+  stroke-dasharray: 320;
+  animation: trailPulse 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.animate-swimmer-dive {
+  animation: swimmerDive 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.animate-pool-ripple {
+  animation: poolRipple 3.2s ease-out infinite;
+}
+.animate-pool-ripple-delayed {
+  animation: poolRipple 3.2s ease-out 0.3s infinite;
+}
+.animate-smash-jump {
+  animation: smashJump 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.animate-shuttle-flight {
+  animation: shuttleFlight 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }

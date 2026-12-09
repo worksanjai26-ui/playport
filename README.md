@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PlayPort — Entertainment Discovery & Booking Platform
 
-## Getting Started
+Unified Next.js (App Router), TypeScript, Tailwind CSS, Leaflet + OpenStreetMap, and Supabase PostgreSQL + PostGIS marketplace for discovering and booking entertainment venues in Chennai, Tamil Nadu.
 
-First, run the development server:
+## Architecture
+- **Customer Portal** (`/`, `/explore`, `/categories`, `/venues/[id]`, `/bookings`, `/profile`)
+- **Authentication** (`/login`, `/register`, `/forgot-password`)
+- **Entertainment Owner Studio** (`/owner/dashboard`, `/owner/venues`, `/owner/pricing`, `/owner/availability`, `/owner/bookings`, `/owner/earnings`)
+- **Platform Admin Console** (`/admin/dashboard`, `/admin/users`, `/admin/owners`, `/admin/venues`, `/admin/bookings`, `/admin/payments`, `/admin/reports`)
+- **API Routes** (`/api/health`, `/api/venues`, `/api/bookings`, `/api/payments`, `/api/webhooks`, `/api/auth/logout`)
 
+## Environment Setup
+1. Copy `.env.example` to `.env.local`.
+2. Create a free Supabase project at https://supabase.com and set:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+3. Run SQL migrations in `supabase/migrations/`:
+   - `0001_initial_schema.sql` (27 tables, PostGIS geography POINT, GiST indexes, `btree_gist` double-booking exclusion constraint)
+   - `0002_rls_and_functions.sql` (RLS policies, `handle_new_user` trigger, `search_nearby_venues`, `create_booking_with_hold`, `confirm_test_booking_payment`)
+4. Run `supabase/seed.sql` to populate Chennai categories, amenities, commission settings, and cancellation policies.
+
+## Local Development & Verification
 ```bash
+npm install
+npm test
+npm run build
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Open `http://localhost:3000`.

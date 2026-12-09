@@ -1,0 +1,128 @@
+import { z } from "zod";
+
+const normalizeIndianPhone = (val: string) =>
+  val.replace(/[\s\-()]/g, "").replace(/^(\+91|91)/, "");
+
+const passwordRule = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .regex(/[A-Za-z]/, "Password must include at least one letter")
+  .regex(/\d/, "Password must include at least one number");
+
+export const customerRegisterSchema = z
+  .object({
+    fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(100),
+    email: z.string().trim().email("Enter a valid email address"),
+    phone: z
+      .string()
+      .trim()
+      .transform(normalizeIndianPhone)
+      .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid 10-digit Indian mobile number"),
+    password: passwordRule,
+    confirmPassword: z.string().min(1, "Please confirm your password"),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export const ownerRegisterSchema = z
+  .object({
+    fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(100),
+    email: z.string().trim().email("Enter a valid email address"),
+    phone: z
+      .string()
+      .trim()
+      .transform(normalizeIndianPhone)
+      .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid 10-digit Indian mobile number"),
+    businessName: z.string().trim().min(2, "Business name must be at least 2 characters").max(120),
+    password: passwordRule,
+    confirmPassword: z.string().min(1, "Please confirm your password"),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export const loginSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters"),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address"),
+});
+
+export const venueSearchSchema = z.object({
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+  radiusKm: z.coerce.number().min(1).max(100).default(25),
+  city: z.string().trim().optional(),
+  locality: z.string().trim().optional(),
+  category: z.string().trim().optional(),
+  q: z.string().trim().max(120).optional(),
+  maxPrice: z.coerce.number().positive().optional(),
+  minRating: z.coerce.number().min(0).max(5).optional(),
+  sort: z
+    .enum(["nearest", "price_asc", "rating_desc", "popular", "recent"])
+    .default("popular"),
+});
+
+export const createBookingSchema = z.object({
+  venueId: z.string().uuid("Invalid venue ID"),
+  resourceId: z.string().uuid("Invalid resource ID"),
+  pricingRuleId: z.string().uuid("Invalid pricing rule ID"),
+  startAt: z.string().datetime("Invalid start timestamp"),
+  endAt: z.string().datetime("Invalid end timestamp"),
+  participantCount: z.number().int().min(1).max(100).default(1),
+  idempotencyKey: z.string().min(8).max(128),
+});
+
+export const confirmTestPaymentSchema = z.object({
+  bookingId: z.string().uuid("Invalid booking ID"),
+  simulateSuccess: z.boolean().default(true),
+});
+
+export const createVenueSchema = z.object({
+  name: z.string().trim().min(3, "Venue name must be at least 3 characters").max(150),
+  categorySlug: z.string().trim().min(2),
+  description: z.string().trim().min(20, "Description must be at least 20 characters").max(2000),
+  addressLine: z.string().trim().min(5, "Full address is required").max(300),
+  city: z.string().trim().min(2).default("Chennai"),
+  locality: z.string().trim().min(2, "Locality is required").max(100),
+  postalCode: z.string().trim().regex(/^\d{6}$/, "Enter valid 6-digit PIN code"),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  contactPhone: z
+    .string()
+    .trim()
+    .transform(normalizeIndianPhone)
+    .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid 10-digit Indian mobile number"),
+  contactEmail: z.string().trim().email("Enter a valid contact email"),
+  bookingMode: z.enum(["INSTANT", "APPROVAL_REQUIRED"]).default("INSTANT"),
+});
+
+export const pricingRuleSchema = z.object({
+  venueId: z.string().uuid(),
+  resourceId: z.string().uuid().nullable().optional(),
+  name: z.string().trim().min(2).max(100),
+  pricingModel: z.enum([
+    "HOURLY",
+    "COURT_HOURLY",
+    "DAILY_PASS",
+    "WEEKLY_PASS",
+    "MONTHLY_MEMBERSHIP",
+    "PER_PERSON",
+    "PER_SESSION",
+    "PER_GAME",
+  ]),
+  basePrice: z.number().nonnegative(),
+  peakHourPrice: z.number().nonnegative().nullable().optional(),
+  offPeakPrice: z.number().nonnegative().nullable().optional(),
+  weekendPrice: z.number().nonnegative().nullable().optional(),
+  specialDayPrice: z.number().nonnegative().nullable().optional(),
+  minDurationMinutes: z.number().int().positive().default(60),
+  maxDurationMinutes: z.number().int().positive().default(240),
+});

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#FF5500" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#09090B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="500" fill="#09090B"/>
+  <rect width="800" height="500" fill="url(#glow)"/>
+  <path d="M180 410 L300 130 L500 130 L620 410 Z" fill="#18181B" stroke="#FF5500" stroke-width="4"/>
+  <circle cx="400" cy="310" r="40" fill="#09090B" stroke="#FFFFFF" stroke-width="4"/>
+  <circle cx="388" cy="298" r="5" fill="#FF5500"/>
+  <circle cx="410" cy="296" r="5" fill="#FF5500"/>
+  <circle cx="400" cy="316" r="5" fill="#FFFFFF"/>
+  <text x="42" y="465" fill="#FFFFFF" font-family="sans-serif" font-size="20" font-weight="800" letter-spacing="2">STRIKE BOWLING ALLEY • CHENNAI</text>
+</svg>

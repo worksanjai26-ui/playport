@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#FF5500" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#09090B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="500" fill="#09090B"/>
+  <rect width="800" height="500" fill="url(#glow)"/>
+  <path d="M105 400 L185 135 L615 135 L695 400 Z" fill="#141418" stroke="#FFFFFF" stroke-width="3"/>
+  <line x1="400" y1="135" x2="400" y2="400" stroke="#FF5500" stroke-width="5"/>
+  <line x1="145" y1="265" x2="655" y2="265" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="2"/>
+  <text x="42" y="465" fill="#FFFFFF" font-family="sans-serif" font-size="20" font-weight="800" letter-spacing="2">BWF BADMINTON COURTS • CHENNAI</text>
+</svg>

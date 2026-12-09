@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#FF5500" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#09090B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="500" fill="#09090B"/>
+  <rect width="800" height="500" fill="url(#glow)"/>
+  <rect x="140" y="100" width="520" height="255" rx="22" fill="#141418" stroke="#FF5500" stroke-width="3"/>
+  <circle cx="290" cy="228" r="46" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+  <path d="M270 228 H310 M290 208 V248" stroke="#FF5500" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="510" cy="228" r="46" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+  <circle cx="496" cy="214" r="7" fill="#FF5500"/>
+  <circle cx="524" cy="242" r="7" fill="#FFFFFF"/>
+  <text x="42" y="465" fill="#FFFFFF" font-family="sans-serif" font-size="20" font-weight="800" letter-spacing="2">ESPORTS &amp; PS5 ARENA • CHENNAI</text>
+</svg>
