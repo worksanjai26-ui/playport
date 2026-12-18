@@ -17,10 +17,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAFAFA" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090B" },
-  ],
+  // One theme colour (updated by the theme toggle) so the phone's dark mode doesn't pick it.
+  themeColor: "#FAFAFA",
+  // Tells phone browsers the site handles dark mode itself, so they don't force-darken it.
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({

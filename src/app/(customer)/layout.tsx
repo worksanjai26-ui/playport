@@ -1,5 +1,4 @@
 import { CustomerNavbar } from "@/components/customer/customer-navbar";
-import { CustomerFooter } from "@/components/customer/customer-footer";
 import { MainBottomNavigation } from "@/components/customer/main-bottom-navigation";
 import { LocationPrompt } from "@/components/common/location-prompt";
 import { MotionHelpers } from "@/components/common/motion-helpers";
@@ -30,7 +29,6 @@ export default async function CustomerLayout({
         isDemo={demo}
       />
       <main className="flex-1">{children}</main>
-      <CustomerFooter />
       <MainBottomNavigation unreadMessagesCount={unreadMessagesCount} />
       <LocationPrompt />
       <MotionHelpers />

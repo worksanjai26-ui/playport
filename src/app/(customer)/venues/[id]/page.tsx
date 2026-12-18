@@ -58,10 +58,10 @@ export default async function VenueDetailsPage({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="accent">{venue.category_name}</Badge>
-            {venue.is_sample && <Badge variant="warning">Sample Listing</Badge>}
             <Badge variant={venue.booking_mode === "INSTANT" ? "success" : "default"}>
-              {venue.booking_mode === "INSTANT" ? "Instant Confirmation" : "Owner Approval"}
+              {venue.booking_mode === "INSTANT" ? "Instant booking" : "Confirmed by the venue"}
             </Badge>
+            {venue.is_sample && <Badge>Sample listing</Badge>}
           </div>
           <h1 className="mt-2 font-display text-4xl font-extrabold uppercase tracking-tight text-black">
             {venue.name}

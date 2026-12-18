@@ -4,7 +4,7 @@ export const THEME_KEY = "pp-theme";
 const EVENT = "pp-theme-change";
 
 /** Runs inline in <head> before first paint so there is no light flash for dark users. */
-export const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem("${THEME_KEY}");if(t==="dark"){document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark";}}catch(e){}})();`;
+export const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem("${THEME_KEY}");if(t==="dark"){document.documentElement.classList.add("dark");var c=function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#09090B");};c();document.addEventListener("DOMContentLoaded",c);}}catch(e){}})();`;
 
 export function readTheme(): Theme {
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
@@ -15,7 +15,10 @@ export function setTheme(theme: Theme) {
   root.classList.add("theme-transition");
   window.setTimeout(() => root.classList.remove("theme-transition"), 260);
   root.classList.toggle("dark", theme === "dark");
-  root.style.colorScheme = theme;
+  // Address-bar colour follows the site theme, not the phone's.
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", theme === "dark" ? "#09090B" : "#FAFAFA");
   try {
     localStorage.setItem(THEME_KEY, theme);
   } catch {

@@ -1,3 +1,4 @@
+import { CustomerFooter } from "@/components/customer/customer-footer";
 import { HomepageIntro } from "@/components/customer/homepage-intro";
 import { HomeScreen } from "@/components/customer/home-screen";
 import { DEMO_BOOKINGS } from "@/lib/demo/demo-data";
@@ -23,7 +24,7 @@ export default async function CustomerHomePage() {
     ...new Set(
       (bookings as Array<{ venue_id?: string | null }>)
         .map((b) => b.venue_id)
-        .filter((id): id is string => Boolean(id))
+        .filter((id): id is string => Boolean(id)),
     ),
   ];
   const bookAgainVenues = bookedVenueIds
@@ -32,14 +33,18 @@ export default async function CustomerHomePage() {
     .slice(0, 8);
 
   return (
-    <HomepageIntro>
-      <HomeScreen
-        categories={categories}
-        items={feedItems}
-        bookAgainVenues={bookAgainVenues}
-        popularVenues={venues.slice(0, 8)}
-        venues={venues}
-      />
-    </HomepageIntro>
+    <>
+      <HomepageIntro>
+        <HomeScreen
+          categories={categories}
+          items={feedItems}
+          bookAgainVenues={bookAgainVenues}
+          popularVenues={venues.slice(0, 8)}
+          venues={venues}
+        />
+      </HomepageIntro>
+      {/* The full site footer lives on Home only; other screens end cleanly above the tab bar. */}
+      <CustomerFooter />
+    </>
   );
 }

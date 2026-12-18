@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CalendarCheck, ArrowRight } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge, formatStatus } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDateIST, formatINR, formatTimeIST } from "@/lib/utils";
 
@@ -120,7 +120,7 @@ export function BookingHistory({
                       {b.booking_reference}
                     </span>
                     <Badge variant={b.status === "CONFIRMED" ? "success" : "default"}>
-                      {b.status}
+                      {formatStatus(b.status)}
                     </Badge>
                   </div>
                   <p className="mt-1 text-sm font-bold text-black">

@@ -52,7 +52,16 @@
   }
 }
 
+/* Phone browsers (Chrome "Auto Dark", Samsung Internet) repaint light sites dark when the
+   phone is in dark mode. Declaring that the page supports both schemes on the root opts out
+   of that; the site's own toggle then decides. The body carries the real scheme, so form
+   controls and scrollbars match the chosen theme rather than the phone's. */
+:root {
+  color-scheme: light dark;
+  background-color: var(--background);
+}
 body {
+  color-scheme: light;
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
@@ -412,8 +421,11 @@ html[data-bottom-nav="hidden"] .bottom-nav {
 /* ---------- Dark theme ----------
    Utilities compile to var(--color-*), so remapping the neutral scale flips every page.
    Surfaces that are dark by design, photos and orange elements keep the light values. */
-html.dark {
+html.dark,
+html.dark body {
   color-scheme: dark;
+}
+html.dark {
   --background: #09090b;
   --foreground: #fafafa;
   --color-white: #131316;
@@ -461,6 +473,7 @@ html.dark :is(.bg-brand, .bg-obsidian, .bg-carbon, [class*="bg-[#09090B]"], [cla
   --color-zinc-950: #09090b;
 }
 
+html.dark .badge-accent { color: var(--color-brand); }
 html.dark .leaflet-container { filter: brightness(0.8) contrast(1.1); }
 html.dark img { opacity: 0.94; }
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { MapPin, Star, ArrowUpRight } from "lucide-react";
+import { MapPin, Star, ArrowUpRight, Zap, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TiltCard } from "@/components/customer/tilt-card";
 import { SportTag } from "@/components/customer/sport-tag";
@@ -38,16 +38,19 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
         </div>
 
         <div className="flex flex-1 flex-col p-4">
-          <div className="flex flex-wrap items-center gap-1.5 mb-2">
-            <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 rounded-full px-2 py-0.5">
-              {venue.booking_mode === "INSTANT" ? "Instant Booking" : "Owner Approval"}
-            </span>
-            {venue.is_sample && (
-              <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200/70 rounded-full px-2 py-0.5">
-                Sample Listing
-              </span>
+          <p className="mb-1.5 flex items-center gap-1 text-xs font-medium text-zinc-600">
+            {venue.booking_mode === "INSTANT" ? (
+              <>
+                <Zap className="h-3.5 w-3.5 fill-brand text-brand" strokeWidth={1.75} />
+                Instant booking
+              </>
+            ) : (
+              <>
+                <Clock className="h-3.5 w-3.5 text-zinc-500" strokeWidth={1.75} />
+                Confirmed by the venue
+              </>
             )}
-          </div>
+          </p>
 
           <h3 className="text-base font-bold leading-snug tracking-tight text-black group-hover:underline transition-colors">
             {venue.name}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CalendarCheck, AlertCircle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge, formatStatus } from "@/components/ui/badge";
 import { SignInPrompt } from "@/components/common/sign-in-prompt";
 import { Button } from "@/components/ui/button";
 import { getViewer } from "@/services/viewer.service";
@@ -109,7 +109,7 @@ export default async function CustomerBookingsPage({
                     <span className="font-mono-tech text-xs font-bold text-black">
                       {b.booking_reference}
                     </span>
-                    <Badge>{b.status}</Badge>
+                    <Badge>{formatStatus(b.status)}</Badge>
                   </div>
                   <h3 className="mt-1 font-display text-xl font-bold uppercase text-black">
                     {b.venues?.name ?? "Venue"}
