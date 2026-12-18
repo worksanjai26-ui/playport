@@ -6,12 +6,10 @@ import { usePathname } from "next/navigation";
 /**
  * Site-wide motion helpers, mounted once:
  * - Rubber band: horizontal rails stretch a little past their edges and spring back.
- * - Reveal with masks: `.reveal-mask` elements wipe in as they scroll into view.
  * - Doherty threshold: a navigation that takes longer than 400 ms shows a progress bar.
  */
 export function MotionHelpers() {
   useRubberBand();
-  useMaskReveal();
   return <NavigationProgress />;
 }
 
@@ -72,47 +70,6 @@ function useRubberBand() {
       document.removeEventListener("touchmove", onMove);
       document.removeEventListener("touchend", onEnd);
       document.removeEventListener("touchcancel", onEnd);
-    };
-  }, []);
-}
-
-function useMaskReveal() {
-  useEffect(() => {
-    const root = document.documentElement;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            (entry.target as HTMLElement).dataset.revealed = "";
-            io.unobserve(entry.target);
-          }
-        }
-      },
-      { rootMargin: "0px 0px -8% 0px" }
-    );
-    let frame = 0;
-    const scan = () => {
-      frame = 0;
-      document.querySelectorAll<HTMLElement>(".reveal-mask:not([data-observed])").forEach((node) => {
-        node.dataset.observed = "";
-        // Already on screen when first seen: show as-is, never hide what the reader can see.
-        if (!root.dataset.revealReady || node.getBoundingClientRect().top < window.innerHeight) {
-          node.dataset.revealed = "";
-        } else {
-          io.observe(node);
-        }
-      });
-      root.dataset.revealReady = "";
-    };
-    scan();
-    const mo = new MutationObserver(() => {
-      if (!frame) frame = requestAnimationFrame(scan);
-    });
-    mo.observe(document.body, { childList: true, subtree: true });
-    return () => {
-      mo.disconnect();
-      io.disconnect();
-      if (frame) cancelAnimationFrame(frame);
     };
   }, []);
 }

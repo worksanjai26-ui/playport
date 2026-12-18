@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Reveal } from "@/components/ui/reveal";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -199,9 +200,9 @@ export default async function VenueDetailsPage({
 
           <section className="grid gap-6 sm:grid-cols-2">
             <div className="rounded-2xl border border-black/10 bg-white p-6">
-              <h2 className="reveal-mask flex items-center gap-2 font-display text-xl font-extrabold uppercase text-black">
+              <Reveal as="h2" className="flex items-center gap-2 font-display text-xl font-extrabold uppercase text-black">
                 <Clock className="h-4 w-4 text-brand" /> Operating Hours (IST)
-              </h2>
+              </Reveal>
               <div className="mt-3 space-y-1.5 text-xs">
                 {venue.operating_hours.map((h) => (
                   <div key={h.day_of_week} className="flex justify-between text-zinc-600">

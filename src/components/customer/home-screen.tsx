@@ -1,6 +1,7 @@
 "use client";
 
 import { RecentlyViewed } from "@/components/customer/recently-viewed";
+import { Reveal } from "@/components/ui/reveal";
 import { PriceTag } from "@/components/ui/price-tag";
 import { useMemo, useState } from "react";
 import Image from "next/image";
@@ -214,7 +215,7 @@ export function HomeScreen({
 function SectionHeader({ title, href }: { title: string; href: string }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <h2 className="reveal-mask text-xl font-bold text-black">{title}</h2>
+      <Reveal as="h2" className="text-xl font-bold text-black">{title}</Reveal>
       <Link
         href={href}
         className="inline-flex items-center gap-0.5 text-sm font-bold text-black hover:underline"

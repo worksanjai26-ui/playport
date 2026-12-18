@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Select } from "@/components/ui/select";
 import { Film, Image as ImageIcon, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -238,15 +239,14 @@ export function CreatePost({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-zinc-700">
+                  <p id="cp-sport" className="mb-1 block text-xs font-bold uppercase tracking-wider text-zinc-700">
                     Sport Category
-                  </label>
-                  <select
+                  </p>
+                  <Select
+                    labelledBy="cp-sport"
                     value={sportCategory}
-                    onChange={(e) => setSportCategory(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-black/10 bg-white px-3 text-sm"
-                  >
-                    {[
+                    onChange={setSportCategory}
+                    options={[
                       "Football",
                       "Cricket",
                       "Badminton",
@@ -256,30 +256,23 @@ export function CreatePost({
                       "Gaming",
                       "Gym & Fitness",
                       "Bowling",
-                    ].map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
+                    ].map((s) => ({ value: s, label: s }))}
+                  />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-zinc-700">
+                  <p id="cp-venue" className="mb-1 block text-xs font-bold uppercase tracking-wider text-zinc-700">
                     Tag PlayPort Arena
-                  </label>
-                  <select
+                  </p>
+                  <Select
+                    labelledBy="cp-venue"
                     value={selectedVenueId}
-                    onChange={(e) => setSelectedVenueId(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-black/10 bg-white px-3 text-sm"
-                  >
-                    <option value="">None</option>
-                    {venues.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSelectedVenueId}
+                    options={[
+                      { value: "", label: "None" },
+                      ...venues.map((v) => ({ value: v.id, label: v.name, hint: v.locality })),
+                    ]}
+                  />
                 </div>
               </div>
 

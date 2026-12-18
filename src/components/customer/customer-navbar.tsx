@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Select } from "@/components/ui/select";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -318,35 +319,32 @@ export function CustomerNavbar({
             onSubmit={handleSearch}
             className="mx-auto flex max-w-4xl items-center gap-2 rounded-2xl border border-black/10 bg-white p-1.5 shadow-2xs focus-within:border-brand"
           >
-            <div className="flex items-center gap-2 border-r border-black/10 pl-2.5 pr-3 shrink-0">
-              <MapPin className="h-4 w-4 text-brand shrink-0" strokeWidth={1.75} />
-              <select
-                aria-label="Select city or locality"
+            <div className="flex items-center border-r border-black/10 pl-1.5 pr-2 shrink-0">
+              <Select
+                variant="inline"
+                icon={MapPin}
+                ariaLabel="City or area"
                 value={selectedLocality}
-                onChange={(e) => setSelectedLocality(e.target.value)}
-                className="bg-transparent text-sm font-semibold text-black focus:outline-none cursor-pointer"
-              >
-                {CHENNAI_LOCALITIES.map((loc) => (
-                  <option key={loc.name} value={loc.name}>
-                    {loc.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedLocality}
+                className="w-52"
+                options={CHENNAI_LOCALITIES.map((loc) => ({
+                  value: loc.name,
+                  label: loc.name,
+                  group:
+                    loc.city === "All" ? undefined : loc.city === "Chennai" ? "Chennai" : "Other cities",
+                }))}
+              />
             </div>
 
-            <div className="flex items-center border-r border-black/10 pr-3 shrink-0">
-              <select
-                aria-label="Search radius"
+            <div className="flex items-center border-r border-black/10 pr-2 shrink-0">
+              <Select
+                variant="inline"
+                ariaLabel="Search radius"
                 value={radiusKm}
-                onChange={(e) => setRadiusKm(Number(e.target.value))}
-                className="bg-transparent text-sm font-medium text-zinc-700 focus:outline-none tabular-nums cursor-pointer"
-              >
-                {DISTANCE_OPTIONS_KM.map((km) => (
-                  <option key={km} value={km}>
-                    Within {km} km
-                  </option>
-                ))}
-              </select>
+                onChange={setRadiusKm}
+                className="w-36"
+                options={DISTANCE_OPTIONS_KM.map((km) => ({ value: km as number, label: `Within ${km} km` }))}
+              />
             </div>
 
             <button

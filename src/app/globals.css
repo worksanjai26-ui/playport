@@ -485,8 +485,23 @@ html.dark img { opacity: 0.94; }
 }
 
 /* Masked scroll edges: content fades out at the rail edges instead of being cut. */
-.mask-scroll-x {
-  mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+/* Fades appear only on a side that actually has more content to scroll to,
+   so the first and last cards keep crisp corners. Driven by the rail's own scroll
+   position (no JS); browsers without scroll timelines simply show no fade. */
+@property --fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes railFade {
+  0% { --fade-l: 0px; --fade-r: 28px; }
+  6% { --fade-l: 28px; }
+  94% { --fade-r: 28px; }
+  100% { --fade-l: 28px; --fade-r: 0px; }
+}
+@supports (animation-timeline: scroll(x self)) {
+  .mask-scroll-x {
+    animation: railFade linear both;
+    animation-timeline: scroll(x self);
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+  }
 }
 .mask-scroll-y {
   mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%);
@@ -502,7 +517,7 @@ html.dark img { opacity: 0.94; }
 .stagger-rows > *:nth-child(n + 7) { animation-delay: 240ms; }
 
 /* Reveal with masks: wiped in from the bottom edge as it scrolls into view. */
-html[data-reveal-ready] .reveal-mask:not([data-revealed]) { clip-path: inset(0 0 100% 0); opacity: 0.001; }
+.reveal-mask[data-pending] { clip-path: inset(0 0 100% 0); opacity: 0.001; }
 .reveal-mask {
   transition: clip-path 700ms var(--ease-out-strong), opacity 400ms var(--ease-out-strong);
   clip-path: inset(0 0 0 0);
@@ -570,5 +585,5 @@ html[data-header="hidden"] { --header-offset: 0px; }
 @media (prefers-reduced-motion: reduce) {
   .stagger-rows > *, .animate-squash, .animate-pin-drop, .animate-pin-ripple, .animate-focus-ring, .stage-in, .nav-progress { animation: none !important; }
   .reveal-mask, .site-header, .sticky-under-header, .tactile, .press-hold { transition: none !important; }
-  html[data-reveal-ready] .reveal-mask:not([data-revealed]) { clip-path: none; opacity: 1; }
+  .reveal-mask[data-pending] { clip-path: none; opacity: 1; }
 }

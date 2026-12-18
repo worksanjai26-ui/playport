@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Select } from "@/components/ui/select";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,21 +78,22 @@ export function VenueCreateForm() {
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Skyline Turf Arena" required />
       </div>
       <div>
-        <label className="mb-1 block text-xs font-semibold text-zinc-700">Category</label>
-        <select
+        <p id="vc-category" className="mb-1 block text-xs font-semibold text-zinc-700">Category</p>
+        <Select
+          labelledBy="vc-category"
           value={categorySlug}
-          onChange={(e) => setCategorySlug(e.target.value)}
-          className="h-10 w-full rounded-xl border border-black/10 bg-white px-3 text-sm"
-        >
-          <option value="turf">Turf</option>
-          <option value="gym">Gym &amp; Fitness</option>
-          <option value="swimming">Swimming</option>
-          <option value="gaming">Gaming</option>
-          <option value="badminton">Badminton</option>
-          <option value="bowling">Bowling</option>
-          <option value="tennis">Tennis</option>
-          <option value="other">Other Entertainment</option>
-        </select>
+          onChange={setCategorySlug}
+          options={[
+            { value: "turf", label: "Turf" },
+            { value: "gym", label: "Gym & Fitness" },
+            { value: "swimming", label: "Swimming" },
+            { value: "gaming", label: "Gaming" },
+            { value: "badminton", label: "Badminton" },
+            { value: "bowling", label: "Bowling" },
+            { value: "tennis", label: "Tennis" },
+            { value: "other", label: "Other Entertainment" },
+          ]}
+        />
       </div>
       <div className="sm:col-span-2">
         <label className="mb-1 block text-xs font-semibold text-zinc-700">Full Address</label>

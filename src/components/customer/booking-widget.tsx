@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { Select } from "@/components/ui/select";
 import { PriceTag } from "@/components/ui/price-tag";
 import { CheckmarkDraw } from "@/components/ui/checkmark-draw";
 import { StepProgress } from "@/components/ui/step-progress";
@@ -235,38 +236,36 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
           </p>
         )}
         <div>
-          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-zinc-600">
+          <p id="bw-resource" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-zinc-600">
             Resource / Court
-          </label>
-          <select
+          </p>
+          <Select
+            labelledBy="bw-resource"
             value={selectedResourceId}
-            onChange={(e) => setSelectedResourceId(e.target.value)}
-            className="h-10 w-full rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-black focus:border-brand focus:outline-none"
-          >
-            {venue.resources.map((res) => (
-              <option key={res.id} value={res.id}>
-                {res.name} (Max {res.capacity})
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedResourceId}
+            options={venue.resources.map((res) => ({
+              value: res.id,
+              label: res.name,
+              hint: `Up to ${res.capacity} players`,
+            }))}
+          />
         </div>
 
         {venue.pricing_rules.length > 1 && (
           <div>
-            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-zinc-600">
+            <p id="bw-plan" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-zinc-600">
               Pricing Plan
-            </label>
-            <select
+            </p>
+            <Select
+              labelledBy="bw-plan"
               value={selectedRuleId}
-              onChange={(e) => setSelectedRuleId(e.target.value)}
-              className="h-10 w-full rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-black"
-            >
-              {venue.pricing_rules.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name} — {formatINR(r.base_price)} ({r.pricing_model})
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedRuleId}
+              options={venue.pricing_rules.map((r) => ({
+                value: r.id,
+                label: r.name,
+                hint: `${formatINR(r.base_price)} · ${r.pricing_model.toLowerCase().replace(/_/g, " ")}`,
+              }))}
+            />
           </div>
         )}
 
