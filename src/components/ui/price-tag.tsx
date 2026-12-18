@@ -23,7 +23,7 @@ export function PriceTag({
   const priceSize = size === "lg" ? "text-2xl" : size === "sm" ? "text-base" : "text-lg";
 
   return (
-    <div className={className}>
+    <div className={`relative ${className}`}>
       <p className="flex flex-wrap items-baseline gap-x-1.5 whitespace-nowrap">
         <span className={`${priceSize} font-bold leading-tight text-black tabular-nums`}>{formatINR(price)}</span>
         {unit && <span className="text-xs font-medium text-zinc-600">/ {unit}</span>}

@@ -480,6 +480,10 @@ html.dark img { opacity: 0.94; }
 
 /* ---------- Finish & motion details ---------- */
 @layer base {
+  /* Horizontal scrollers contain their absolutely positioned children (e.g. sr-only labels).
+     Without this, such a child escapes the scroller and widens the whole page on phones,
+     making the browser zoom out. Utilities like `absolute` still win (base layer). */
+  .overflow-x-auto, .overflow-x-scroll { position: relative; }
   h1, h2, h3, h4 { text-wrap: balance; }
   p, li, dd { text-wrap: pretty; }
 }
