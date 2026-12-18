@@ -27,7 +27,7 @@ export default function ForgotPasswordPage() {
 
     const supabase = createClient();
     if (!supabase) {
-      setError("Supabase Auth is not configured yet in .env.local.");
+      setError("Password reset isn't available right now. Please try again in a little while.");
       return;
     }
 

@@ -97,7 +97,7 @@ export default async function VenueDetailsPage({
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-8 space-y-8">
+        <div className="min-w-0 lg:col-span-8 space-y-8">
           <section className="rounded-2xl border border-black/10 bg-white p-6">
             <h2 className="font-display text-2xl font-extrabold uppercase text-black">
               About this Arena
@@ -288,7 +288,7 @@ export default async function VenueDetailsPage({
           </section>
         </div>
 
-        <div id="book" className="scroll-mt-20 lg:col-span-4">
+        <div id="book" className="min-w-0 scroll-mt-20 lg:col-span-4">
           <BookingWidget venue={venue} />
         </div>
       </div>

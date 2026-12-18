@@ -1,4 +1,7 @@
+import { UserRound } from "lucide-react";
 import { ProfileScreen } from "@/components/customer/profile-screen";
+import { SignInPrompt } from "@/components/common/sign-in-prompt";
+import { ThemeSwitchRow } from "@/components/ui/theme-toggle";
 import type { RawProfileBooking } from "@/components/customer/booking-history";
 import { getCustomerBookings } from "@/services/booking.service";
 import {
@@ -16,6 +19,21 @@ import {
 
 export default async function CustomerProfilePage() {
   const { user: authUser, demo, realUserId } = await getViewer();
+  if (!authUser) {
+    return (
+      <SignInPrompt
+        icon={UserRound}
+        title="Your PlayPort profile"
+        body="Log in to see your bookings, saved arenas and posts in one place."
+        perks={["Track upcoming and past bookings", "Save arenas and offers for later", "Post highlights and follow players"]}
+        next="/profile"
+      >
+        <div className="mt-4 rounded-2xl border border-black/10 bg-white px-5 py-4">
+          <ThemeSwitchRow />
+        </div>
+      </SignInPrompt>
+    );
+  }
   const [bookings, settings, { posts }, { venues }] = await Promise.all([
     realUserId
       ? getCustomerBookings(realUserId)
@@ -33,9 +51,9 @@ export default async function CustomerProfilePage() {
     <ProfileScreen
       authenticated={Boolean(authUser)}
       demo={demo}
-      fullName={authUser ? authUser.fullName : "Guest Explorer"}
+      fullName={authUser.fullName}
       avatarUrl={demo ? DEMO_AVATAR : null}
-      roles={authUser?.roles ?? ["GUEST"]}
+      roles={authUser.roles}
       initialSettings={settings}
       bookings={bookings as RawProfileBooking[]}
       userPosts={userPosts}

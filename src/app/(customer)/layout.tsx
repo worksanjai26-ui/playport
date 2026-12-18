@@ -12,7 +12,9 @@ export default async function CustomerLayout({
   children: React.ReactNode;
 }) {
   const { user: authUser, realUserId, demo } = await getViewer();
-  const { conversations } = await getConversationsForUser(realUserId);
+  const { conversations } = authUser
+    ? await getConversationsForUser(realUserId)
+    : { conversations: [] };
   const unreadMessagesCount = conversations.reduce(
     (sum, c) => sum + (c.unread_count ?? 0),
     0

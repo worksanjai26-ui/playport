@@ -360,8 +360,8 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
         <div className="flex items-start gap-2 rounded-xl border border-black/10 bg-zinc-50 p-3 text-[11px] text-zinc-600">
           <ShieldCheck className="h-4 w-4 shrink-0 text-brand mt-0.5" />
           <span>
-            <strong className="text-black">Test Transaction Mode:</strong> Uses
-            PostgreSQL slot lock + simulated test verification.
+            <strong className="text-black">Your slot is held for you.</strong> No one else
+            can book it while you check out.
           </span>
         </div>
 

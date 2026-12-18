@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarCheck, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { SignInPrompt } from "@/components/common/sign-in-prompt";
 import { Button } from "@/components/ui/button";
 import { getViewer } from "@/services/viewer.service";
 import { DEMO_BOOKINGS } from "@/lib/demo/demo-data";
@@ -18,26 +19,13 @@ export default async function CustomerBookingsPage({
 
   if (!authUser) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">
-        <div className="rounded-3xl border border-black/10 bg-white p-10 shadow-xs">
-          <CalendarCheck className="mx-auto h-10 w-10 text-brand" />
-          <h1 className="mt-4 font-display text-3xl font-extrabold uppercase text-black">
-            My Bookings
-          </h1>
-          <p className="mt-2 text-sm text-zinc-600">
-            Sign in with your Supabase customer account to view upcoming slots, payment
-            receipts, and cancellation options.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link href="/login">
-              <Button variant="accent">Sign in</Button>
-            </Link>
-            <Link href="/explore">
-              <Button variant="outline">Explore Venues</Button>
-            </Link>
-          </div>
-        </div>
-      </div>
+      <SignInPrompt
+        icon={CalendarCheck}
+        title="Your bookings"
+        body="Log in to see upcoming slots, receipts and cancellation options."
+        perks={["See every upcoming and past booking", "Download receipts", "Cancel or reschedule in a tap"]}
+        next="/bookings"
+      />
     );
   }
 
@@ -62,7 +50,7 @@ export default async function CustomerBookingsPage({
             My Bookings
           </h1>
           <p className="text-sm text-zinc-500">
-            All timestamps shown in Asia/Kolkata (IST)
+            Times are shown in IST
           </p>
         </div>
         <Link href="/explore">
@@ -138,7 +126,7 @@ export default async function CustomerBookingsPage({
                   <p className="font-mono-tech text-lg font-bold text-black">
                     {formatINR(b.total_amount)}
                   </p>
-                  <p className="text-[11px] text-zinc-500">Simulated Test Payment</p>
+                  <p className="text-[11px] text-zinc-500">Booking total</p>
                 </div>
               </div>
             );

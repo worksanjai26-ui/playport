@@ -58,7 +58,9 @@ export default function LoginPage() {
 
     setState("success");
     setTimeout(() => {
-      router.push("/");
+      // Return to the page that sent them here (internal paths only).
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
       router.refresh();
     }, 600);
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Building2, Check, CheckCircle2, Circle, Eye, EyeOff, User } from "lucide-react";
@@ -23,9 +23,22 @@ const HINTS: Record<Field, string> = {
   confirmPassword: "Type the same password again",
 };
 
+const noopSubscribe = () => () => {};
+
 export default function RegisterPage() {
   const router = useRouter();
   const [accountType, setAccountType] = useState<"CUSTOMER" | "OWNER">("CUSTOMER");
+  // "List your venue" links arrive with ?role=owner: start on the venue-owner form.
+  const roleParam = useSyncExternalStore(
+    noopSubscribe,
+    () => new URLSearchParams(window.location.search).get("role"),
+    () => null
+  );
+  const [seenRole, setSeenRole] = useState<string | null>(null);
+  if (roleParam !== seenRole) {
+    setSeenRole(roleParam);
+    if (roleParam === "owner") setAccountType("OWNER");
+  }
   const [values, setValues] = useState<Record<Field, string>>({
     fullName: "",
     businessName: "",
@@ -106,7 +119,9 @@ export default function RegisterPage() {
     if (data.session) {
       // Email confirmation is off: already signed in.
       setTimeout(() => {
-        router.push("/");
+        // Return to the page that sent them here (internal paths only).
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
         router.refresh();
       }, 700);
     } else {
