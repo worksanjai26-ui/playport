@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import {
   Bell,
@@ -14,7 +13,6 @@ import {
   Pin,
   PinOff,
   Search,
-  SquarePen,
   Trash2,
 } from "lucide-react";
 import { InboxList } from "@/components/customer/inbox-list";
@@ -22,12 +20,11 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ChatConversation } from "@/components/customer/chat-conversation";
 import { GlideTabs } from "@/components/ui/glide-tabs";
 import { UndoToast } from "@/components/ui/undo-toast";
-import type { ConversationSummary, SocialUserProfile } from "@/types";
+import type { ConversationSummary } from "@/types";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 
 interface MessagesScreenProps {
   initialConversations: ConversationSummary[];
-  discoverPlayers: SocialUserProfile[];
   initialTab?: "arena" | "direct";
 }
 
@@ -36,8 +33,7 @@ const sheetItem =
 
 export function MessagesScreen({
   initialConversations,
-  discoverPlayers,
-  initialTab = "arena",
+  initialTab = "direct",
 }: MessagesScreenProps) {
   const [section, setSection] = useState<"arena" | "direct">(initialTab);
   const [conversations, setConversations] =
@@ -125,26 +121,6 @@ export function MessagesScreen({
   const arenaChats = useMemo(() => sorted.filter((c) => c.kind === "ARENA"), [sorted]);
   const directChats = useMemo(() => sorted.filter((c) => c.kind === "DIRECT"), [sorted]);
 
-  // "Active now" strip: players you can message in one tap.
-  const activePlayers = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return discoverPlayers.filter(
-      (p) => !q || p.full_name.toLowerCase().includes(q) || p.username.toLowerCase().includes(q)
-    );
-  }, [discoverPlayers, search]);
-
-  function openPlayer(player: SocialUserProfile) {
-    const existing = conversations.find((c) => c.participant_id === player.id);
-    if (existing) {
-      setSection("direct");
-      handleSelectConversation(existing.id);
-    } else {
-      setSection("direct");
-      handleStartChatWithPlayer(player);
-    }
-  }
-
-
   const activeConversation =
     conversations.find((c) => c.id === activeId) ?? null;
 
@@ -161,26 +137,6 @@ export function MessagesScreen({
     setConversations((prev) =>
       prev.map((c) => (c.id === id ? { ...c, unread_count: 0 } : c))
     );
-  }
-
-  function handleStartChatWithPlayer(player: SocialUserProfile) {
-    const newConv: ConversationSummary = {
-      id: `conv-dm-${player.id}`,
-      kind: "DIRECT",
-      title: player.full_name,
-      subtitle: `@${player.username} • ${player.location}`,
-      avatar_url: player.avatar_url,
-      participant_id: player.id,
-      participant_username: player.username,
-      is_online: true,
-      unread_count: 0,
-      last_message_preview: "Start your conversation",
-      last_message_at: new Date().toISOString(),
-      messages: [],
-    };
-    setConversations((prev) => [newConv, ...prev]);
-    setActiveId(newConv.id);
-    setMobileShowThread(true);
   }
 
   async function handleSendMessage(
@@ -244,52 +200,21 @@ export function MessagesScreen({
               </span>
               <h1 className="text-2xl font-bold text-black">Messages</h1>
             </div>
-            <button
-              type="button"
-              onClick={() => searchRef.current?.focus()}
-              aria-label="New message: search for a player"
-              className="mt-4 flex h-11 w-11 items-center justify-center rounded-full text-black hover:bg-zinc-100 cursor-pointer"
-            >
-              <SquarePen className="h-6 w-6" strokeWidth={1.75} />
-            </button>
           </div>
 
           {/* Search */}
           <label className="mt-3 flex h-11 items-center gap-2.5 rounded-xl bg-zinc-100 px-3.5 focus-within:ring-2 focus-within:ring-black">
             <Search className="h-[18px] w-[18px] shrink-0 text-zinc-600" />
-            <span className="sr-only">Search chats and players</span>
+            <span className="sr-only">Search chats</span>
             <input
               ref={searchRef}
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search"
+              placeholder="Search chats"
               className="w-full bg-transparent text-[15px] text-black placeholder:text-zinc-600 outline-none"
             />
           </label>
-
-          {/* Active now */}
-          {activePlayers.length > 0 && (
-            <ul aria-label="Players to message" className="-mx-4 mt-4 flex gap-4 overflow-x-auto no-scrollbar mask-scroll-x px-4 pb-1">
-              {activePlayers.map((p) => (
-                <li key={p.id} className="shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => openPlayer(p)}
-                    className="flex w-[72px] flex-col items-center gap-1.5 cursor-pointer"
-                  >
-                    <span className="relative h-16 w-16">
-                      <span className="relative block h-16 w-16 overflow-hidden rounded-full bg-zinc-200 ring-2 ring-brand ring-offset-2 ring-offset-background">
-                        <Image src={p.avatar_url} alt="" fill sizes="64px" className="object-cover" />
-                      </span>
-                      <span className="absolute right-0.5 bottom-0.5 h-4 w-4 rounded-full bg-emerald-500 ring-[3px] ring-background" />
-                    </span>
-                    <span className="w-full truncate text-center text-xs text-black">{p.full_name.split(" ")[0]}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
 
           {/* Sections */}
           <GlideTabs
@@ -298,8 +223,8 @@ export function MessagesScreen({
             value={section}
             onChange={switchSection}
             items={[
-              { key: "arena", label: "Arenas", icon: Building2, badge: arenaChats.reduce((n, c) => n + c.unread_count, 0) },
               { key: "direct", label: "Players", icon: MessageCircle, badge: directChats.reduce((n, c) => n + c.unread_count, 0) },
+              { key: "arena", label: "Arenas", icon: Building2, badge: arenaChats.reduce((n, c) => n + c.unread_count, 0) },
             ]}
           />
           <p id="inbox-hold-hint" className="mt-3 mb-1 text-xs text-zinc-600">

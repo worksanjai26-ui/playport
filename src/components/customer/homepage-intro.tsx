@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 
 let hasPlayedIntro = false;
+export const INTRO_KEY = "pp-intro-seen";
 
 type IntroStage = "enter" | "exit" | "done";
 
@@ -20,6 +21,19 @@ export function HomepageIntro({ children }: { children: React.ReactNode }) {
     if (hasPlayedIntro) {
       return;
     }
+    // Once per browser session: a reload or coming back later goes straight to the page.
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem(INTRO_KEY) === "1";
+      sessionStorage.setItem(INTRO_KEY, "1");
+    } catch {
+      /* private mode */
+    }
+    if (seen) {
+      hasPlayedIntro = true;
+      const skip = window.setTimeout(() => setStage("done"), 0);
+      return () => window.clearTimeout(skip);
+    }
 
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -33,12 +47,12 @@ export function HomepageIntro({ children }: { children: React.ReactNode }) {
 
     const exitTimer = window.setTimeout(() => {
       setStage("exit");
-    }, 1250);
+    }, 700);
 
     const doneTimer = window.setTimeout(() => {
       hasPlayedIntro = true;
       setStage("done");
-    }, 2150);
+    }, 1100);
 
     return () => {
       window.clearTimeout(exitTimer);
@@ -51,13 +65,13 @@ export function HomepageIntro({ children }: { children: React.ReactNode }) {
       {stage !== "done" && (
         <div
           aria-hidden="true"
-          className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#0A0A0D] select-none pointer-events-none"
+          className="pp-intro fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#0A0A0D] select-none pointer-events-none"
           style={{
             opacity: stage === "exit" ? 0 : 1,
             filter: stage === "exit" ? "blur(10px)" : "blur(0px)",
             transform: stage === "exit" ? "scale(1.03)" : "scale(1)",
             transition:
-              "opacity 900ms cubic-bezier(0.22, 1, 0.36, 1), filter 900ms cubic-bezier(0.22, 1, 0.36, 1), transform 900ms cubic-bezier(0.22, 1, 0.36, 1)",
+              "opacity 400ms cubic-bezier(0.22, 1, 0.36, 1), filter 400ms cubic-bezier(0.22, 1, 0.36, 1), transform 400ms cubic-bezier(0.22, 1, 0.36, 1)",
           }}
         >
           <div className="flex flex-col items-center px-6">
@@ -85,9 +99,10 @@ export function HomepageIntro({ children }: { children: React.ReactNode }) {
 
       {/* Homepage dissolves cleanly into view */}
       <div
+        className="pp-intro-content"
         style={{
           opacity: stage === "enter" ? 0 : 1,
-          transition: "opacity 900ms cubic-bezier(0.22, 1, 0.36, 1)",
+          transition: "opacity 400ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
         {children}

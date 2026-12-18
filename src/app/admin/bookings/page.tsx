@@ -1,5 +1,7 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
+export const metadata = { title: "All bookings" };
+
 export default function AdminBookingsPage() {
   return (
     <div className="space-y-6 max-w-5xl">

@@ -1,6 +1,8 @@
 import { ExploreClient } from "@/components/customer/explore-client";
 import { getCategories, searchVenues } from "@/services/venue.service";
 
+export const metadata = { title: "Explore arenas" };
+
 export default async function ExplorePage({
   searchParams,
 }: {

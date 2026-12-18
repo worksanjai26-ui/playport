@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Squash } from "@/components/ui/squash";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  ArrowLeft,
   Bookmark,
   CheckCircle2,
   Heart,
@@ -33,6 +34,7 @@ interface ReelsViewerProps {
 
 function ReelSlide({
   reel,
+  fullscreen,
   isFollowing,
   muted,
   onToggleMute,
@@ -43,6 +45,7 @@ function ReelSlide({
   onShare,
 }: {
   reel: CommunityPost;
+  fullscreen: boolean;
   isFollowing: boolean;
   muted: boolean;
   onToggleMute: () => void;
@@ -98,7 +101,11 @@ function ReelSlide({
   return (
     <div
       ref={containerRef}
-      className="relative mx-auto flex h-[calc(100dvh-13rem)] min-h-[540px] max-h-[760px] w-full max-w-[420px] snap-start items-center justify-center overflow-hidden rounded-3xl border border-zinc-800 bg-[#09090B] shadow-2xl"
+      className={`relative mx-auto flex w-full snap-start snap-always items-center justify-center overflow-hidden ${
+        fullscreen
+          ? "h-full max-w-[460px] bg-black"
+          : "h-[calc(100dvh-13rem)] min-h-[520px] max-h-[760px] max-w-[420px] rounded-3xl bg-[#09090B] shadow-layered-lg"
+      }`}
     >
       {/* 9:16 Video or Fallback Motion Frame */}
       {!videoFailed ? (
@@ -135,9 +142,9 @@ function ReelSlide({
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-black/45" />
 
       {/* Top Overlay: Sport badge & Mute button */}
-      <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
-        <span className="rounded-full bg-brand px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm">
-          {reel.sport_category} Reel
+      <div className={`absolute right-3 flex items-center justify-between ${fullscreen ? "top-[max(0.75rem,env(safe-area-inset-top))] left-14" : "top-3 left-4"}`}>
+        <span className="text-sm font-bold text-white drop-shadow">
+          {reel.sport_category}
         </span>
         <button
           type="button"
@@ -307,6 +314,67 @@ export function ReelsViewer({
 
   const activeReel = reels.find((r) => r.id === commentPostId) ?? null;
 
+  // Reels sit in the page like cards; the moment you scroll, they go full screen
+  // (like Instagram) and keep you on the reel you were watching.
+  const [fullscreen, setFullscreen] = useState(false);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const resumeIndex = useRef(0);
+
+  // Leaving full screen reflows the list, which fires a scroll; ignore it briefly.
+  const quietUntil = useRef(0);
+
+  function enterFullscreen() {
+    if (Date.now() < quietUntil.current) return;
+    const sc = scrollerRef.current;
+    const first = sc?.firstElementChild as HTMLElement | null;
+    if (sc && first) resumeIndex.current = Math.round(sc.scrollTop / (first.offsetHeight + 20));
+    setFullscreen(true);
+  }
+
+  useLayoutEffect(() => {
+    const sc = scrollerRef.current;
+    if (!fullscreen || !sc) return;
+    sc.scrollTop = resumeIndex.current * sc.clientHeight;
+  }, [fullscreen]);
+
+  // Scrolling the page itself (not just the reel list) also opens the player.
+  useEffect(() => {
+    if (fullscreen) return;
+    const onScroll = () => window.scrollY > 40 && enterFullscreen();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [fullscreen]);
+
+  const exitRef = useRef(() => {});
+  useEffect(() => {
+    exitRef.current = exitFullscreen;
+  });
+  useEffect(() => {
+    if (!fullscreen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && exitRef.current();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [fullscreen]);
+
+  function exitFullscreen() {
+    quietUntil.current = Date.now() + 600;
+    const sc = scrollerRef.current;
+    const index = sc ? Math.round(sc.scrollTop / Math.max(1, sc.clientHeight)) : 0;
+    setFullscreen(false);
+    window.scrollTo({ top: 0 });
+    // Back in the page on the same reel.
+    requestAnimationFrame(() => {
+      const list = scrollerRef.current;
+      const first = list?.firstElementChild as HTMLElement | null;
+      if (list && first) list.scrollTop = index * (first.offsetHeight + 20);
+    });
+  }
+
   async function submitComment(e: React.FormEvent) {
     e.preventDefault();
     if (!activeReel || !commentBody.trim()) return;
@@ -320,12 +388,37 @@ export function ReelsViewer({
   }
 
   return (
-    <div className="relative">
-      <div className="h-[calc(100dvh-12rem)] min-h-[560px] snap-y snap-mandatory space-y-5 overflow-y-auto no-scrollbar pb-6">
+    <div
+      role={fullscreen ? "dialog" : undefined}
+      aria-label={fullscreen ? "Reels" : undefined}
+      className={
+        fullscreen
+          ? "fixed inset-x-0 top-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[45] bg-black md:bottom-0"
+          : "relative"
+      }
+    >
+      {fullscreen && (
+        <button
+          type="button"
+          onClick={exitFullscreen}
+          aria-label="Exit full screen"
+          className="absolute top-[max(0.5rem,env(safe-area-inset-top))] left-2 z-10 flex h-11 w-11 items-center justify-center rounded-full text-white hover:bg-white/10 cursor-pointer md:left-[calc(50%-230px+0.5rem)]"
+        >
+          <ArrowLeft className="h-6 w-6 drop-shadow" />
+        </button>
+      )}
+      <div
+        ref={scrollerRef}
+        onScroll={(e) => !fullscreen && e.currentTarget.scrollTop > 24 && enterFullscreen()}
+        className={`snap-y snap-mandatory overflow-y-auto overscroll-contain no-scrollbar ${
+          fullscreen ? "h-full" : "h-[calc(100dvh-12rem)] min-h-[540px] space-y-5 pb-6"
+        }`}
+      >
         {reels.map((reel) => (
           <ReelSlide
             key={reel.id}
             reel={reel}
+            fullscreen={fullscreen}
             isFollowing={Boolean(followingMap[reel.author_id])}
             muted={muted}
             onToggleMute={() => setMuted((m) => !m)}
@@ -340,7 +433,7 @@ export function ReelsViewer({
 
       {/* Bottom Sheet Comments Drawer for Active Reel */}
       {activeReel && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center p-0 sm:p-4">
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center p-0 sm:p-4">
           <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white p-5 text-black shadow-2xl max-h-[80vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-black/10 pb-3">
               <h3 className="font-display text-lg font-extrabold uppercase">

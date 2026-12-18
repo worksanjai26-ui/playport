@@ -2,6 +2,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { VenueCreateForm } from "@/components/owner/venue-create-form";
 
+export const metadata = { title: "My venues" };
+
 export default function OwnerVenuesPage() {
   return (
     <div className="space-y-6 max-w-5xl">
@@ -24,8 +26,7 @@ export default function OwnerVenuesPage() {
             Register / Submit New Venue
           </h2>
           <p className="text-xs text-zinc-500">
-            Enforces RLS: owners can only create DRAFT or SUBMITTED records for their own
-            account (`owner_id`).
+            Save it as a draft, or submit it for review. Our team checks every venue before it goes live.
           </p>
         </CardHeader>
         <CardContent>

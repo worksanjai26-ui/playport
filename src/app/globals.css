@@ -473,6 +473,8 @@ html.dark :is(.bg-brand, .bg-obsidian, .bg-carbon, [class*="bg-[#09090B]"], [cla
   --color-zinc-950: #09090b;
 }
 
+html[data-intro-seen] .pp-intro { display: none; }
+html[data-intro-seen] .pp-intro-content { opacity: 1 !important; transition: none !important; }
 html.dark .badge-accent { color: var(--color-brand); }
 html.dark .leaflet-container { filter: brightness(0.8) contrast(1.1); }
 html.dark img { opacity: 0.94; }

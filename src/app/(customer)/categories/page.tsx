@@ -3,6 +3,8 @@ import Image from "next/image";
 import { ArrowLeft } from "lucide-react";
 import { getCategories } from "@/services/venue.service";
 
+export const metadata = { title: "Sports" };
+
 export default async function CategoriesPage() {
   const { categories } = await getCategories();
 

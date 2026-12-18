@@ -4,6 +4,8 @@ import { searchVenues } from "@/services/venue.service";
 import { getViewer } from "@/services/viewer.service";
 import { DEMO_PROFILE_SETTINGS } from "@/lib/demo/demo-data";
 
+export const metadata = { title: "Community" };
+
 export default async function CommunityPage({
   searchParams,
 }: {

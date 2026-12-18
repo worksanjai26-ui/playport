@@ -39,10 +39,11 @@ export function SportsCategoryCard({
     <button
       type="button"
       onClick={() => onSelect(tile)}
+      aria-pressed={active}
       className={`group relative flex w-28 shrink-0 flex-col overflow-hidden rounded-2xl border text-left transition-all cursor-pointer active:scale-95 ${
         active
-          ? "border-brand bg-[#09090B] text-white shadow-sm ring-1 ring-brand"
-          : "border-black/10 bg-white text-black hover:border-brand/70"
+          ? "border-brand bg-white text-black ring-1 ring-brand"
+          : "border-black/10 bg-white text-black hover:border-black/25"
       }`}
     >
       <div className="relative h-16 w-full overflow-hidden bg-[#09090B]">
@@ -53,8 +54,7 @@ export function SportsCategoryCard({
           sizes="112px"
           className="object-cover transition-transform duration-300 group-hover:scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-      </div>
+              </div>
       <div className="px-2.5 py-2">
         <span className="block truncate text-xs font-bold tracking-tight">
           {tile.label}

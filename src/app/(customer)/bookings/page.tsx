@@ -8,6 +8,8 @@ import { DEMO_BOOKINGS } from "@/lib/demo/demo-data";
 import { getCustomerBookings } from "@/services/booking.service";
 import { formatDateIST, formatINR, formatTimeIST } from "@/lib/utils";
 
+export const metadata = { title: "My bookings" };
+
 export default async function CustomerBookingsPage({
   searchParams,
 }: {

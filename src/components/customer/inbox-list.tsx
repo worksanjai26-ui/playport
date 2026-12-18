@@ -127,11 +127,9 @@ function InboxRow({
             </span>
           </span>
           {status && (
-            <span className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-600">
-              {conv.booking_reference}
-              <span className={`rounded-full px-1.5 py-px text-[10px] font-semibold ${status.className}`}>
-                {status.label}
-              </span>
+            <span className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600">
+              <span className={`size-1.5 rounded-full ${status.dot}`} aria-hidden />
+              {status.label}
             </span>
           )}
         </span>

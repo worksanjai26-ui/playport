@@ -4,7 +4,8 @@ import { MapPin, Star, ArrowUpRight, Zap, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TiltCard } from "@/components/customer/tilt-card";
 import { SportTag } from "@/components/customer/sport-tag";
-import { PriceTag } from "@/components/ui/price-tag";
+import { OfferTag, PriceTag } from "@/components/ui/price-tag";
+import { SaveVenueButton } from "@/components/customer/save-venue-button";
 import type { VenueSummary } from "@/types";
 
 export function VenueCard({ venue }: { venue: VenueSummary }) {
@@ -23,6 +24,10 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
 
           <div className="absolute left-3 top-3">
             <SportTag slug={venue.category_slug} label={venue.category_name} />
+          </div>
+          <div className="absolute right-3 top-3 flex items-center gap-2">
+            <OfferTag price={venue.starting_price} original={venue.original_price} />
+            <SaveVenueButton venueId={venue.id} venueName={venue.name} />
           </div>
 
           <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-xs text-white">
@@ -62,7 +67,7 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
             </p>
           )}
 
-          <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">
+          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-600">
             {venue.description}
           </p>
 

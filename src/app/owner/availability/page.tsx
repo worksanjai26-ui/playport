@@ -1,6 +1,8 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
+export const metadata = { title: "Availability" };
+
 export default function OwnerAvailabilityPage() {
   return (
     <div className="space-y-6 max-w-5xl">
@@ -9,8 +11,7 @@ export default function OwnerAvailabilityPage() {
           Availability &amp; Operating Hours
         </h1>
         <p className="text-sm text-zinc-500">
-          Weekly operating hours, break periods, holidays, and resource-level manual blocks
-          (`operating_hours` &amp; `availability_blocks`).
+          Weekly opening hours, breaks, holidays and courts you&apos;ve blocked off.
         </p>
       </div>
 
@@ -23,9 +24,7 @@ export default function OwnerAvailabilityPage() {
         </CardHeader>
         <CardContent className="space-y-2 text-sm text-slate-600">
           <p>
-            Any slot overlapping an `availability_blocks` entry (`HOLIDAY`, `MAINTENANCE`,
-            `MANUAL_BLOCK`, `SPECIAL_CLOSURE`) is automatically rejected by
-            `create_booking_with_hold` at the PostgreSQL layer.
+            Players can&apos;t book a slot that falls on a holiday, maintenance time, special closure or a block you added.
           </p>
         </CardContent>
       </Card>

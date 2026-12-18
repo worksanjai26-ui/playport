@@ -64,9 +64,11 @@ export function ProfileScreen({
   if (hash !== seenHash) {
     setSeenHash(hash);
     if (hash === "#settings") setTab("settings");
+    if (hash === "#saved") setTab("saved");
+    if (hash === "#bookings") setTab("bookings");
   }
   useEffect(() => {
-    if (hash !== "#settings") return;
+    if (!["#settings", "#saved", "#bookings"].includes(hash)) return;
     history.replaceState(history.state, "", window.location.pathname);
     window.dispatchEvent(new Event("hashchange"));
     document.getElementById("profile-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });

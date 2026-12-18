@@ -5,7 +5,9 @@ import { Select } from "@/components/ui/select";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ArrowLeft,
+  Bookmark,
+  CalendarCheck,
+  TicketPercent,
   MapPin,
   Search,
   Navigation,
@@ -14,7 +16,6 @@ import {
   X,
   Building2,
   ShieldCheck,
-  MessageCircle,
   Settings,
   LogOut,
   LogIn,
@@ -33,6 +34,9 @@ interface CustomerNavbarProps {
   isDemo?: boolean;
 }
 
+/** Same-page hash links (e.g. /profile#saved while on /profile) don't fire hashchange on their own. */
+const pokeHash = () => window.setTimeout(() => window.dispatchEvent(new Event("hashchange")), 60);
+
 const drawerItem =
   "flex min-h-12 w-full items-center gap-3 rounded-[10px] px-3 text-sm font-semibold text-black hover:bg-zinc-100 cursor-pointer";
 
@@ -50,19 +54,16 @@ export function CustomerNavbar({
   const [radiusKm, setRadiusKm] = useState<number>(25);
   const [gpsStatus, setGpsStatus] = useState<string>("");
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [barQuery, setBarQuery] = useState("");
   // Close the drawer as soon as the page changes.
   const [openedOnPath, setOpenedOnPath] = useState(pathname);
   if (openedOnPath !== pathname) {
     setOpenedOnPath(pathname);
     setMobileOpen(false);
-    setSearchOpen(false);
   }
 
   // Header slides away while scrolling down and returns on the first scroll up.
   const headerRef = useRef<HTMLElement>(null);
-  const keepHeader = mobileOpen || searchOpen;
+  const keepHeader = mobileOpen;
   useEffect(() => {
     const root = document.documentElement;
     const el = headerRef.current;
@@ -105,13 +106,6 @@ export function CustomerNavbar({
     };
   }, [mobileOpen]);
 
-  function submitBarSearch(e: React.FormEvent) {
-    e.preventDefault();
-    const q = barQuery.trim();
-    setSearchOpen(false);
-    router.push(q ? `/explore?q=${encodeURIComponent(q)}` : "/explore");
-  }
-
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     const params = new URLSearchParams();
@@ -148,39 +142,6 @@ export function CustomerNavbar({
 
   return (
     <header ref={headerRef} className="site-header sticky top-0 z-40 border-b border-black/10 bg-white/95 backdrop-blur-md">
-      {searchOpen && (
-        <form
-          role="search"
-          onSubmit={submitBarSearch}
-          onKeyDown={(e) => e.key === "Escape" && setSearchOpen(false)}
-          className="animate-search-expand absolute inset-x-0 top-0 z-50 flex h-16 items-center gap-2 bg-white px-3 sm:px-6"
-        >
-          <button
-            type="button"
-            onClick={() => setSearchOpen(false)}
-            aria-label="Close search"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-black hover:bg-zinc-100 cursor-pointer"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <label className="flex h-11 flex-1 items-center gap-2 rounded-xl bg-zinc-100 px-3.5 focus-within:ring-2 focus-within:ring-black">
-            <Search className="h-4.5 w-4.5 shrink-0 text-zinc-600" />
-            <span className="sr-only">Search venues</span>
-            <input
-              autoFocus
-              type="search"
-              enterKeyHint="search"
-              value={barQuery}
-              onChange={(e) => setBarQuery(e.target.value)}
-              placeholder="Turf, badminton, Velachery…"
-              className="w-full bg-transparent text-sm font-medium text-black placeholder:text-zinc-600 outline-none"
-            />
-          </label>
-          <Button type="submit" variant="accent" size="sm" className="shrink-0">
-            Search
-          </Button>
-        </form>
-      )}
       {/* Row 1: Primary Brand, Desktop 5-Section Navigation & Portals */}
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-7 shrink-0">
@@ -227,15 +188,6 @@ export function CustomerNavbar({
 
         {/* Right Portals & Auth (Desktop) */}
         <div className="hidden items-center gap-2.5 md:flex shrink-0">
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            aria-label="Search venues"
-            aria-expanded={searchOpen}
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-700 hover:bg-zinc-100 cursor-pointer"
-          >
-            <Search className="h-5 w-5" strokeWidth={1.85} />
-          </button>
           <ThemeToggle />
           <Link
             href="/owner/dashboard"
@@ -244,13 +196,15 @@ export function CustomerNavbar({
             <Building2 className="h-4 w-4 text-brand" strokeWidth={1.75} />
             Partner Hub
           </Link>
-          <Link
-            href="/admin/dashboard"
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 transition-colors"
-          >
-            <ShieldCheck className="h-4 w-4 text-zinc-800" strokeWidth={1.75} />
-            Admin
-          </Link>
+          {roles.includes("ADMIN") && (
+            <Link
+              href="/admin/dashboard"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 transition-colors"
+            >
+              <ShieldCheck className="h-4 w-4 text-zinc-800" strokeWidth={1.75} />
+              Admin
+            </Link>
+          )}
 
           <span className="h-5 w-px bg-zinc-200 mx-1" aria-hidden="true" />
 
@@ -279,26 +233,8 @@ export function CustomerNavbar({
         </div>
 
         {/* Mobile Quick Actions (Bottom Bar handles 5 primary destinations) */}
-        <div className="flex items-center gap-1.5 md:hidden">
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            aria-label="Search venues"
-            aria-expanded={searchOpen}
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-700 hover:bg-zinc-100 cursor-pointer"
-          >
-            <Search className="h-5 w-5" strokeWidth={1.85} />
-          </button>
-          <Link
-            href="/messages"
-            aria-label="Messages"
-            className="relative flex h-11 w-11 items-center justify-center rounded-xl text-zinc-700 hover:bg-zinc-100"
-          >
-            <MessageCircle className="h-5 w-5" strokeWidth={1.85} />
-            {unreadMessagesCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-white" />
-            )}
-          </Link>
+        {/* Search lives on Home/Explore and Messages in the tab bar, so the phone header keeps just the menu. */}
+        <div className="flex items-center md:hidden">
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
@@ -389,27 +325,41 @@ export function CustomerNavbar({
         >
           <ul className="stagger-rows">
             <li>
-              <Link href="/owner/dashboard" className={drawerItem}>
-                <Building2 className="h-5 w-5 text-brand" strokeWidth={1.75} /> Partner Hub
+              <Link href="/bookings" className={drawerItem}>
+                <CalendarCheck className="h-5 w-5 text-brand" strokeWidth={1.75} /> My bookings
               </Link>
             </li>
             <li>
-              <Link href="/admin/dashboard" className={drawerItem}>
-                <ShieldCheck className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Admin
+              <Link href="/profile#saved" className={drawerItem} onClick={pokeHash}>
+                <Bookmark className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Saved
               </Link>
             </li>
             <li>
-              <Link
-                href="/profile#settings"
-                className={drawerItem}
-                onClick={() => window.setTimeout(() => window.dispatchEvent(new Event("hashchange")), 60)}
-              >
+              <Link href="/#offers" className={drawerItem}>
+                <TicketPercent className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Offers
+              </Link>
+            </li>
+            <li>
+              <Link href="/profile#settings" className={drawerItem} onClick={pokeHash}>
                 <Settings className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Settings
               </Link>
             </li>
             <li className="px-3 py-2.5">
               <ThemeSwitchRow />
             </li>
+            <li className="my-1 border-t border-black/5" aria-hidden />
+            <li>
+              <Link href="/owner/dashboard" className={drawerItem}>
+                <Building2 className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Partner Hub
+              </Link>
+            </li>
+            {roles.includes("ADMIN") && (
+              <li>
+                <Link href="/admin/dashboard" className={drawerItem}>
+                  <ShieldCheck className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Admin
+                </Link>
+              </li>
+            )}
             <li className="my-1 border-t border-black/5" aria-hidden />
             <li>
               {userEmail && !isDemo ? (

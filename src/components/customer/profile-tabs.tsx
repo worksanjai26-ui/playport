@@ -18,10 +18,15 @@ import {
   BookingHistory,
   type RawProfileBooking,
 } from "@/components/customer/booking-history";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GlideTabs } from "@/components/ui/glide-tabs";
 import { UndoToast } from "@/components/ui/undo-toast";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { SavedVenueRow } from "@/components/customer/saved-venue-row";
+import { removeSavedVenue, restoreSavedVenue, useSavedVenueIds } from "@/lib/saved-venues";
+
+const sheetRow =
+  "flex min-h-12 w-full items-center gap-3.5 rounded-xl px-3 text-[15px] font-semibold text-black hover:bg-zinc-100 cursor-pointer";
 import { Switch } from "@/components/ui/switch";
 import { ThemeSwitchRow } from "@/components/ui/theme-toggle";
 import type {
@@ -87,17 +92,21 @@ export function ProfileTabs({
     useState<ExtendedProfileSettings>(settings);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
-  const [savedList, setSavedList] = useState(savedVenues);
+  // Saved arenas are the ones bookmarked on this device, newest first.
+  const savedIds = useSavedVenueIds();
+  const savedList = savedIds
+    .map((id) => savedVenues.find((v) => v.id === id))
+    .filter((v): v is VenueSummary => Boolean(v));
   const [collapsingVenue, setCollapsingVenue] = useState<string | null>(null);
   const [removedVenue, setRemovedVenue] = useState<{ venue: VenueSummary; index: number } | null>(null);
+  const [venueOptions, setVenueOptions] = useState<VenueSummary | null>(null);
+  const closeVenueOptions = () => setVenueOptions(null);
 
-  function removeSavedVenue(id: string) {
-    const index = savedList.findIndex((v) => v.id === id);
-    if (index < 0) return;
-    const venue = savedList[index];
-    setCollapsingVenue(id);
+  function removeVenue(venue: VenueSummary) {
+    const index = savedIds.indexOf(venue.id);
+    setCollapsingVenue(venue.id);
     setTimeout(() => {
-      setSavedList((prev) => prev.filter((v) => v.id !== id));
+      removeSavedVenue(venue.id);
       setCollapsingVenue(null);
       setRemovedVenue({ venue, index });
     }, 220);
@@ -215,51 +224,25 @@ export function ProfileTabs({
               <Heart className="h-5 w-5 text-brand" />
               Saved arenas ({savedList.length})
             </h2>
-            <div className="grid gap-4 sm:grid-cols-2">
+            {savedList.length > 0 && (
+              <p className="-mt-1 mb-3 text-xs text-zinc-600">
+                <span className="md:hidden">Press and hold an arena to remove it.</span>
+                <span className="hidden md:inline">Use ••• to remove an arena.</span>
+              </p>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
               {savedList.length === 0 && (
                 <p className="rounded-2xl border border-dashed border-zinc-300 bg-white p-6 text-center text-sm text-zinc-600 sm:col-span-2">
-                  Nothing saved yet. Tap the bookmark on any venue to keep it here for quick booking.
+                  Nothing saved yet. Tap the bookmark on any arena to keep it here.
                 </p>
               )}
               {savedList.map((venue) => (
-                <div key={venue.id} className="collapse-row" data-collapsed={collapsingVenue === venue.id}>
-                <div className="flex items-stretch gap-1.5">
-                <Link
-                  href={`/venues/${venue.slug}`}
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-black/10 bg-white p-3 hover:border-brand transition-colors"
-                >
-                  <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-[#09090B]">
-                    <Image
-                      src={venue.primary_image_url}
-                      alt={venue.name}
-                      fill
-                      sizes="80px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <Badge variant="default" className="text-[10px]">
-                      {venue.category_name}
-                    </Badge>
-                    <p className="mt-1 truncate text-sm font-bold text-black">
-                      {venue.name}
-                    </p>
-                    <p className="text-xs text-zinc-500">
-                      {venue.locality} • {venue.pricing_label}
-                    </p>
-                  </div>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => removeSavedVenue(venue.id)}
-                  aria-label={`Remove ${venue.name} from saved`}
-                  title="Remove from saved"
-                  className="flex w-10 shrink-0 items-center justify-center rounded-2xl text-zinc-500 hover:bg-red-50 hover:text-red-700 cursor-pointer"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-                </div>
-                </div>
+                <SavedVenueRow
+                  key={venue.id}
+                  venue={venue}
+                  collapsing={collapsingVenue === venue.id}
+                  onOptions={() => setVenueOptions(venue)}
+                />
               ))}
             </div>
           </div>
@@ -466,12 +449,37 @@ export function ProfileTabs({
           </div>
         </div>
       )}
+      <BottomSheet open={venueOptions !== null} onClose={closeVenueOptions} title={venueOptions?.name ?? "Saved arena"}>
+        {venueOptions && (
+          <ul className="-mx-2 pb-2">
+            <li>
+              <Link href={`/venues/${venueOptions.slug}`} className={sheetRow} onClick={closeVenueOptions}>
+                <CalendarCheck className="h-5 w-5" /> Book a slot
+              </Link>
+            </li>
+            <li className="my-1 border-t border-black/5" aria-hidden />
+            <li>
+              <button
+                type="button"
+                className={`${sheetRow} text-red-700`}
+                onClick={() => {
+                  const v = venueOptions;
+                  setVenueOptions(null);
+                  window.setTimeout(() => removeVenue(v), 120);
+                }}
+              >
+                <Trash2 className="h-5 w-5" /> Remove from saved
+              </button>
+            </li>
+          </ul>
+        )}
+      </BottomSheet>
       {removedVenue && (
         <UndoToast
           message={`${removedVenue.venue.name} removed from saved`}
           onUndo={() => {
             const { venue, index } = removedVenue;
-            setSavedList((prev) => [...prev.slice(0, index), venue, ...prev.slice(index)]);
+            restoreSavedVenue(venue.id, index);
             setRemovedVenue(null);
           }}
           onExpire={() => setRemovedVenue(null)}

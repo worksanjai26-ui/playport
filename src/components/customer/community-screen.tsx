@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { CheckCircle2, Film, LayoutGrid, Users } from "lucide-react";
+import { CheckCircle2, Film, LayoutGrid, Search, Users } from "lucide-react";
 import { CommunityPost as CommunityPostCard } from "@/components/customer/community-post";
 import { ReelsViewer } from "@/components/customer/reels-viewer";
+import { forgivingFilter } from "@/lib/search/forgiving";
 import { CreatePost } from "@/components/customer/create-post";
 import { GlideTabs } from "@/components/ui/glide-tabs";
 import type { CommunityPost, SocialUserProfile, VenueSummary } from "@/types";
@@ -44,6 +45,18 @@ export function CommunityScreen({
     Object.fromEntries(profiles.map((p) => [p.id, Boolean(p.is_following)]))
   );
   const [shareNote, setShareNote] = useState<string | null>(null);
+  const [playerQuery, setPlayerQuery] = useState("");
+  // Like Instagram search: match a name, @username, a sport ("badminton") or an area.
+  const shownPlayers = useMemo(
+    () =>
+      forgivingFilter(profiles, playerQuery.replace(/^@/, ""), (p) => [
+        p.full_name,
+        p.username,
+        p.location,
+        ...p.favorite_sports,
+      ]),
+    [profiles, playerQuery]
+  );
 
   const filteredPosts = useMemo(() => {
     const base =
@@ -217,7 +230,21 @@ export function CommunityScreen({
         ]}
       />
 
-      {/* Sport Filter Strip */}
+      {/* Sport Filter Strip (Feed only; Players use search) */}
+      {view === "players" ? (
+        <label className="flex h-11 items-center gap-2 rounded-xl bg-zinc-100 px-3.5 focus-within:ring-2 focus-within:ring-black">
+          <Search className="h-4.5 w-4.5 shrink-0 text-zinc-600" />
+          <span className="sr-only">Search players</span>
+          <input
+            type="search"
+            enterKeyHint="search"
+            value={playerQuery}
+            onChange={(e) => setPlayerQuery(e.target.value)}
+            placeholder="Search players or a sport, e.g. badminton"
+            className="w-full bg-transparent text-sm font-medium text-black placeholder:text-zinc-500 outline-none"
+          />
+        </label>
+      ) : (
       <div className="flex gap-2 overflow-x-auto no-scrollbar mask-scroll-x pb-1">
         {SPORT_FILTERS.map((sport) => (
           <button
@@ -234,6 +261,7 @@ export function CommunityScreen({
           </button>
         ))}
       </div>
+      )}
 
       {shareNote && (
         <div className="rounded-xl border border-brand/30 bg-brand-tint px-4 py-2 text-xs font-semibold text-black">
@@ -285,94 +313,36 @@ export function CommunityScreen({
 
       {view === "players" && (
         <div className="grid gap-4 sm:grid-cols-2">
-          {profiles.map((player) => {
-            const following = Boolean(followingMap[player.id]);
-            return (
-              <div
-                key={player.id}
-                className="flex flex-col justify-between rounded-3xl border border-black/10 bg-white p-5 shadow-2xs"
-              >
-                <div className="flex items-start gap-4">
-                  <Link
-                    href={`/community/users/${encodeURIComponent(player.username)}`}
-                    className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-[#09090B] ring-2 ring-brand/30"
-                  >
-                    <Image
-                      src={player.avatar_url}
-                      alt={player.full_name}
-                      fill
-                      sizes="56px"
-                      className="object-cover"
-                    />
-                  </Link>
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      href={`/community/users/${encodeURIComponent(player.username)}`}
-                      className="inline-flex items-center gap-1 font-bold text-black hover:text-black hover:underline"
-                    >
-                      <span>{player.full_name}</span>
-                      {player.is_verified && (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-brand" />
-                      )}
-                    </Link>
-                    <p className="text-xs text-zinc-500">
-                      @{player.username} • {player.location}
-                    </p>
-                    <p className="mt-2 text-xs leading-relaxed text-zinc-600">
-                      {player.bio}
-                    </p>
-                    <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      {player.favorite_sports.map((sport) => (
-                        <span
-                          key={sport}
-                          className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700"
-                        >
-                          {sport}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-black/5 pt-3">
-                  <div className="flex gap-4 text-xs">
-                    <span>
-                      <strong className="text-black tabular-nums">
-                        {player.posts_count}
-                      </strong>{" "}
-                      <span className="text-zinc-500">posts</span>
-                    </span>
-                    <span>
-                      <strong className="text-black tabular-nums">
-                        {player.followers_count + (following && !player.is_following ? 1 : !following && player.is_following ? -1 : 0)}
-                      </strong>{" "}
-                      <span className="text-zinc-500">followers</span>
-                    </span>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <Link
-                      href={`/community/users/${encodeURIComponent(player.username)}`}
-                      className="rounded-xl border border-black/10 px-3 py-1.5 text-xs font-bold text-black hover:border-brand"
-                    >
-                      Profile
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleFollow(player.id)}
-                      className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
-                        following
-                          ? "bg-zinc-100 text-black"
-                          : "bg-brand text-white"
-                      }`}
-                    >
-                      {following ? "Following" : "Follow"}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+          {shownPlayers.length === 0 && (
+            <p className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center text-sm text-zinc-600 sm:col-span-2">
+              No players match “{playerQuery}”. Try a name, @username, sport or area.
+            </p>
+          )}
+          {shownPlayers.map((player) => (
+            // Like a profile ID: photo, name, @username, area and sports. Tap opens the profile.
+            <Link
+              key={player.id}
+              href={`/community/users/${encodeURIComponent(player.username)}`}
+              className="tactile flex items-center gap-4 rounded-2xl border border-black/10 bg-white p-4 hover:border-black/20"
+            >
+              <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-zinc-100">
+                <Image src={player.avatar_url} alt="" fill sizes="64px" className="object-cover" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1 text-base font-bold text-black">
+                  <span className="truncate">{player.full_name}</span>
+                  {player.is_verified && <CheckCircle2 className="h-4 w-4 shrink-0 text-brand" aria-label="Verified" />}
+                </span>
+                <span className="block truncate text-sm text-zinc-600">@{player.username}</span>
+                <span className="block truncate text-xs text-zinc-600">{player.location}</span>
+                {player.favorite_sports.length > 0 && (
+                  <span className="mt-1.5 block truncate text-xs font-semibold text-black">
+                    {player.favorite_sports.join(" · ")}
+                  </span>
+                )}
+              </span>
+            </Link>
+          ))}
         </div>
       )}
     </div>

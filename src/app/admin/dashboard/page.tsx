@@ -3,6 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { formatINR } from "@/lib/utils";
 import { getCategories } from "@/services/venue.service";
 
+export const metadata = { title: "Admin" };
+
 export default async function AdminDashboardPage() {
   const { categories } = await getCategories();
 

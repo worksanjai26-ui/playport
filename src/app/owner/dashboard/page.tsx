@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { formatINR } from "@/lib/utils";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
+export const metadata = { title: "Owner dashboard" };
+
 export default function OwnerDashboardPage() {
   const configured = isSupabaseConfigured();
 
@@ -45,9 +47,7 @@ export default function OwnerDashboardPage() {
 
       {!configured && (
         <div className="rounded-2xl border border-zinc-800 bg-[#09090B] p-4 text-xs text-zinc-300">
-          Connect Supabase in <code className="font-mono-tech text-brand">.env.local</code>{" "}
-          and sign in as an <strong className="text-white">OWNER</strong> to populate live
-          PostgreSQL metrics.
+          Sign in as a venue owner to see your live bookings and earnings here.
         </div>
       )}
 
@@ -80,7 +80,7 @@ export default function OwnerDashboardPage() {
               Weekly Booking Volume
             </h2>
             <p className="text-xs text-zinc-500">
-              Aggregated from `bookings` scoped by `owner_id` RLS policy
+              Bookings across your venues
             </p>
           </CardHeader>
           <CardContent>

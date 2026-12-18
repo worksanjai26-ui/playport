@@ -42,3 +42,19 @@ export function PriceTag({
     </div>
   );
 }
+
+/** Whole-number discount, or 0 when there is no offer. */
+export function offerPercent(price: number, original?: number | null) {
+  return typeof original === "number" && original > price ? Math.round(((original - price) / original) * 100) : 0;
+}
+
+/** Small orange "15% off" tag for the corner of a venue photo. */
+export function OfferTag({ price, original, className = "" }: { price: number; original?: number | null; className?: string }) {
+  const pct = offerPercent(price, original);
+  if (!pct) return null;
+  return (
+    <span className={`rounded-md bg-brand px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums ${className}`}>
+      {pct}% off
+    </span>
+  );
+}

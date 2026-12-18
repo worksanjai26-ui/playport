@@ -1,13 +1,15 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { formatINR } from "@/lib/utils";
 
+export const metadata = { title: "Earnings" };
+
 export default function OwnerEarningsPage() {
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
         <h1 className="font-display text-3xl font-extrabold uppercase text-black">Earnings &amp; Reports</h1>
         <p className="text-sm text-zinc-500">
-          Calculated directly from `bookings.commission_snapshot` and `payments` records.
+          Worked out from your paid bookings, after PlayPort&apos;s commission.
         </p>
       </div>
 

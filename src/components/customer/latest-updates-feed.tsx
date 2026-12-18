@@ -68,7 +68,7 @@ export function LatestUpdatesFeed({
               <h3 className="mt-1.5 text-base font-bold leading-snug text-black">
                 {update.title}
               </h3>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-600">
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-zinc-600">
                 {update.description}
               </p>
 

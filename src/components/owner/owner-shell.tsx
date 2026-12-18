@@ -61,23 +61,41 @@ export function OwnerShell({
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="flex items-center justify-between border-b border-black/10 bg-white px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <span className="font-display text-xl font-extrabold uppercase tracking-tight text-black">
-              Owner Studio
-            </span>
-            <Badge variant={isAuthorized ? "success" : "warning"}>
-              {isAuthorized ? `Verified (${ownerEmail})` : "Owner Auth Required"}
-            </Badge>
-          </div>
-          <div className="flex items-center gap-3 lg:hidden">
-            <Link href="/owner/venues" className="text-xs font-bold text-black">
-              Venues
+        <header className="border-b border-black/10 bg-white">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-display text-lg font-extrabold uppercase tracking-tight text-black sm:text-xl">
+                Owner Studio
+              </span>
+              <Badge
+                variant={isAuthorized ? "success" : "warning"}
+                className="max-w-full truncate" title={ownerEmail ?? undefined}
+              >
+                {isAuthorized ? "Verified owner" : "Owner sign-in needed"}
+              </Badge>
+            </div>
+            <Link
+              href="/"
+              className="shrink-0 text-xs font-bold text-zinc-700 hover:text-black lg:hidden"
+            >
+              Customer app
             </Link>
-            <Link href="/" className="text-xs font-bold text-zinc-700">
-              Customer
-            </Link>
           </div>
+          {/* Phones: every section in one swipeable row (desktop has the sidebar). */}
+          <nav
+            className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3 lg:hidden"
+            aria-label="Sections"
+          >
+            {OWNER_NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="shrink-0 rounded-full border border-black/10 px-3 py-1.5 text-xs font-semibold text-black hover:bg-zinc-100"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
         </header>
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>

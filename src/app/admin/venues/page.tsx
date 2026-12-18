@@ -1,6 +1,8 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
+export const metadata = { title: "Venue approvals" };
+
 export default function AdminVenuesPage() {
   return (
     <div className="space-y-6 max-w-5xl">
@@ -21,7 +23,7 @@ export default function AdminVenuesPage() {
       <Card>
         <CardHeader><h2 className="font-display text-xl font-extrabold uppercase text-black">Submitted Venues</h2></CardHeader>
         <CardContent className="text-sm text-slate-500">
-          Admin review actions write an immutable record to `audit_logs`.
+          Every approval or rejection is recorded permanently.
         </CardContent>
       </Card>
     </div>

@@ -2,6 +2,11 @@ import { notFound } from "next/navigation";
 import { UserProfile } from "@/components/customer/user-profile-view";
 import { getSocialUserProfile } from "@/services/social.service";
 
+export async function generateMetadata({ params }: { params: Promise<{ username: string }> }) {
+  const { username } = await params;
+  return { title: `@${decodeURIComponent(username)}` };
+}
+
 export default async function CommunityUserProfilePage({
   params,
 }: {

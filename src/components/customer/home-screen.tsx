@@ -2,13 +2,15 @@
 
 import { RecentlyViewed } from "@/components/customer/recently-viewed";
 import { Reveal } from "@/components/ui/reveal";
-import { PriceTag } from "@/components/ui/price-tag";
+import { OfferTag, PriceTag } from "@/components/ui/price-tag";
+import { SaveVenueButton } from "@/components/customer/save-venue-button";
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, LocateFixed, MapPin, Search, Star } from "lucide-react";
 import { AdCarousel } from "@/components/customer/ad-carousel";
 import { OffersSection } from "@/components/customer/offers-section";
+import { TimedOffers } from "@/components/customer/timed-offers";
 import { LatestUpdatesFeed } from "@/components/customer/latest-updates-feed";
 import { SportTag } from "@/components/customer/sport-tag";
 import { useGeolocation } from "@/hooks/use-geolocation";
@@ -148,6 +150,12 @@ export function HomeScreen({
         </div>
       )}
 
+      {/* Flash deals: live countdowns */}
+      <section id="offers" className="space-y-3 scroll-mt-20">
+        <SectionHeader title="Flash deals" href="/explore?sort=price_asc" />
+        <TimedOffers venues={popularVenues} />
+      </section>
+
       {/* Offers */}
       {offers.length > 0 && (
         <section className="space-y-3">
@@ -248,6 +256,8 @@ function VenueRail({ venues }: { venues: VenueSummary[] }) {
               label={venue.category_name}
               className="absolute top-2 left-2"
             />
+            <OfferTag price={venue.starting_price} original={venue.original_price} className="absolute bottom-2 left-2" />
+            <SaveVenueButton venueId={venue.id} venueName={venue.name} className="absolute top-2 right-2" />
           </div>
           <div className="p-3">
             <p className="truncate text-base font-semibold text-black">{venue.name}</p>
@@ -255,6 +265,10 @@ function VenueRail({ venues }: { venues: VenueSummary[] }) {
               <MapPin className="h-3 w-3 shrink-0" />
               {venue.locality}
               {typeof venue.distance_km === "number" && ` · ${venue.distance_km.toFixed(1)} km`}
+            </p>
+            {/* Two lines, reserved even when short, so cards in a row line up. */}
+            <p className="mt-1.5 line-clamp-2 min-h-[2lh] text-xs leading-snug text-zinc-600">
+              {venue.description}
             </p>
             <div className="mt-2 flex items-start justify-between gap-2">
               <span className="inline-flex items-center gap-1 pt-0.5 text-xs font-bold text-black">

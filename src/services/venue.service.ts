@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { haversineDistanceKm } from "@/lib/location/chennai";
 import { SAMPLE_CATEGORIES, SAMPLE_CHENNAI_VENUES } from "@/lib/sample-data";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -147,7 +148,10 @@ export async function searchVenues(filters: VenueQueryFilters = {}): Promise<{
   return { venues: results, source: "sample" };
 }
 
-export async function getVenueByIdOrSlug(idOrSlug: string): Promise<{
+/** Cached per request: the page and its metadata share one lookup. */
+export const getVenueByIdOrSlug = cache(getVenueByIdOrSlugUncached);
+
+async function getVenueByIdOrSlugUncached(idOrSlug: string): Promise<{
   venue: VenueSummary | null;
   source: "database" | "sample";
 }> {

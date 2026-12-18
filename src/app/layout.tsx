@@ -8,7 +8,10 @@ import "./globals.css";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 
 export const metadata: Metadata = {
-  title: "PlayPort — Discover & Book Sports & Entertainment Arenas",
+  title: {
+    default: "PlayPort — Discover & Book Sports & Entertainment Arenas",
+    template: "%s · PlayPort",
+  },
   description:
     "Discover and book floodlit football turfs, BWF badminton courts, strength gyms, swimming pools, esports arenas, and bowling alleys across India.",
 };

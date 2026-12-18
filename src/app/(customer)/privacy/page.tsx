@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const metadata = { title: "Privacy Policy · PlayPort" };
+export const metadata = { title: "Privacy Policy" };
 
 // Placeholder until the PlayPort team publishes the final document.
 export default function Page() {

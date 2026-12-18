@@ -3,6 +3,7 @@ import { Reveal } from "@/components/ui/reveal";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  Zap,
   MapPin,
   Star,
   Clock,
@@ -12,15 +13,37 @@ import {
   ArrowLeft,
   Layers,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { BookingWidget } from "@/components/customer/booking-widget";
 import { TrackRecentlyViewed } from "@/components/customer/recently-viewed";
 import { VenueBookBar } from "@/components/customer/venue-book-bar";
+import { SaveVenueButton } from "@/components/customer/save-venue-button";
 import { LeafletMap } from "@/components/common/leaflet-map";
 import { getVenueByIdOrSlug } from "@/services/venue.service";
 import { formatINR } from "@/lib/utils";
+import type { PricingModel } from "@/types";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const PRICE_UNIT: Record<PricingModel, string> = {
+  HOURLY: "hr",
+  COURT_HOURLY: "hr",
+  DAILY_PASS: "day",
+  WEEKLY_PASS: "week",
+  MONTHLY_MEMBERSHIP: "month",
+  PER_PERSON: "person",
+  PER_SESSION: "session",
+  PER_GAME: "game",
+};
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { venue } = await getVenueByIdOrSlug(id);
+  if (!venue) return { title: "Arena not found" };
+  return {
+    title: `${venue.name}, ${venue.locality}`,
+    description: venue.description?.slice(0, 160),
+  };
+}
 
 export default async function VenueDetailsPage({
   params,
@@ -36,7 +59,7 @@ export default async function VenueDetailsPage({
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-8 pb-28 sm:px-6 lg:pb-8">
-      <VenueBookBar startingPrice={venue.starting_price} />
+      <VenueBookBar startingPrice={venue.starting_price} originalPrice={venue.original_price} />
       <TrackRecentlyViewed
         venue={{
           id: venue.id,
@@ -56,13 +79,19 @@ export default async function VenueDetailsPage({
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="accent">{venue.category_name}</Badge>
-            <Badge variant={venue.booking_mode === "INSTANT" ? "success" : "default"}>
-              {venue.booking_mode === "INSTANT" ? "Instant booking" : "Confirmed by the venue"}
-            </Badge>
-            {venue.is_sample && <Badge>Sample listing</Badge>}
-          </div>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-zinc-600">
+            <span className="font-semibold text-brand">{venue.category_name}</span>
+            <span aria-hidden>·</span>
+            {venue.booking_mode === "INSTANT" ? (
+              <span className="inline-flex items-center gap-1">
+                <Zap className="h-3.5 w-3.5 fill-brand text-brand" /> Instant booking
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-3.5 w-3.5" /> Confirmed by the venue
+              </span>
+            )}
+          </p>
           <h1 className="mt-2 font-display text-4xl font-extrabold uppercase tracking-tight text-black">
             {venue.name}
           </h1>
@@ -72,16 +101,19 @@ export default async function VenueDetailsPage({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-2xl border border-black/10 bg-white px-4 py-2.5 shadow-xs">
-          <Star className="h-5 w-5 fill-brand text-brand" />
-          <div>
-            <span className="text-lg font-bold tabular-nums text-black">
-              {venue.average_rating.toFixed(1)}
-            </span>
-            <span className="ml-1.5 text-xs text-zinc-500">
-              ({venue.review_count} reviews)
-            </span>
-          </div>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 rounded-2xl border border-black/10 bg-white px-4 py-2.5 shadow-xs">
+            <Star className="h-5 w-5 fill-brand text-brand" />
+            <div>
+              <span className="text-lg font-bold tabular-nums text-black">
+                {venue.average_rating.toFixed(1)}
+              </span>
+              <span className="ml-1.5 text-xs text-zinc-500">
+                ({venue.review_count} reviews)
+              </span>
+            </div>
+          <SaveVenueButton venueId={venue.id} venueName={venue.name} variant="plain" />
+        </div>
         </div>
       </div>
 
@@ -145,56 +177,32 @@ export default async function VenueDetailsPage({
               ))}
             </div>
 
-            {/* Phones: one readable card per pricing plan instead of a cramped table */}
-            <ul className="space-y-2 pt-2 sm:hidden">
-              {venue.pricing_rules.map((r) => (
-                <li key={r.id} className="rounded-xl border border-black/10 p-3">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="text-sm font-semibold text-black">{r.name}</p>
-                    <p className="text-sm font-bold text-black tabular-nums">{formatINR(r.base_price)}</p>
-                  </div>
-                  <p className="text-xs text-zinc-600">{r.pricing_model.toLowerCase().replace(/_/g, " ")}</p>
-                  <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                    <div className="rounded-lg bg-zinc-50 px-2.5 py-1.5">
-                      <dt className="text-zinc-600">Peak hours</dt>
-                      <dd className="font-semibold text-black tabular-nums">{r.peak_hour_price ? formatINR(r.peak_hour_price) : "Same as base"}</dd>
-                    </div>
-                    <div className="rounded-lg bg-zinc-50 px-2.5 py-1.5">
-                      <dt className="text-zinc-600">Weekend</dt>
-                      <dd className="font-semibold text-black tabular-nums">{r.weekend_price ? formatINR(r.weekend_price) : "Same as base"}</dd>
-                    </div>
-                  </dl>
-                </li>
-              ))}
-            </ul>
-
-            <div className="hidden overflow-x-auto pt-2 sm:block">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-black/10 text-zinc-600 uppercase">
-                    <th className="pb-2 font-bold">Rule</th>
-                    <th className="pb-2 font-bold">Model</th>
-                    <th className="pb-2 font-bold">Base</th>
-                    <th className="pb-2 font-bold">Peak</th>
-                    <th className="pb-2 font-bold">Weekend</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-black/5">
-                  {venue.pricing_rules.map((r) => (
-                    <tr key={r.id}>
-                      <td className="py-2.5 font-bold text-black">{r.name}</td>
-                      <td className="py-2.5 text-zinc-600">{r.pricing_model}</td>
-                      <td className="py-2.5 font-bold tabular-nums">{formatINR(r.base_price)}</td>
-                      <td className="py-2.5 tabular-nums">
-                        {r.peak_hour_price ? formatINR(r.peak_hour_price) : "—"}
-                      </td>
-                      <td className="py-2.5 tabular-nums">
-                        {r.weekend_price ? formatINR(r.weekend_price) : "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            {/* Pricing: one clean row per plan (same on phone and desktop). */}
+            <div>
+              <h3 className="text-sm font-semibold text-black">Prices</h3>
+              <ul className="mt-2 divide-y divide-black/5 rounded-xl border border-black/10">
+                {venue.pricing_rules.map((r) => {
+                  const unit = PRICE_UNIT[r.pricing_model];
+                  const extras = [
+                    r.peak_hour_price ? `Peak ${formatINR(r.peak_hour_price)}` : null,
+                    r.weekend_price ? `Weekend ${formatINR(r.weekend_price)}` : null,
+                  ].filter(Boolean);
+                  return (
+                    <li key={r.id} className="flex items-start justify-between gap-4 px-4 py-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-black">{r.name}</p>
+                        {extras.length > 0 && (
+                          <p className="mt-0.5 text-xs text-zinc-600 tabular-nums">{extras.join(" · ")}</p>
+                        )}
+                      </div>
+                      <p className="shrink-0 text-right tabular-nums">
+                        <span className="text-base font-bold text-black">{formatINR(r.base_price)}</span>
+                        {unit && <span className="text-xs text-zinc-600"> / {unit}</span>}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           </section>
 
@@ -260,37 +268,40 @@ export default async function VenueDetailsPage({
             />
           </section>
 
-          <section className="rounded-2xl border border-black/10 bg-white p-6">
-            <h2 className="font-display text-2xl font-extrabold uppercase text-black">
-              Player Reviews
-            </h2>
-            {venue.reviews.length === 0 ? (
-              <p className="mt-2 text-sm text-zinc-500">
-                Verified customer reviews appear here after completed bookings.
-              </p>
-            ) : (
-              <div className="mt-4 space-y-4">
-                {venue.reviews.map((rev) => (
-                  <div key={rev.id} className="border-b border-black/5 pb-3 last:border-0">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-black">
-                        {rev.customer_name}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold tabular-nums text-black">
-                        <Star className="h-3.5 w-3.5 fill-brand" /> {rev.rating}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-sm text-zinc-600">{rev.comment}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
         </div>
 
         <div id="book" className="min-w-0 scroll-mt-20 lg:col-span-4">
           <BookingWidget venue={venue} />
         </div>
+      </div>
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-12">
+            <section className="min-w-0 rounded-2xl border border-black/10 bg-white p-6 lg:col-span-8">
+              <h2 className="font-display text-2xl font-extrabold uppercase text-black">
+                Player Reviews
+              </h2>
+              {venue.reviews.length === 0 ? (
+                <p className="mt-2 text-sm text-zinc-500">
+                  Verified customer reviews appear here after completed bookings.
+                </p>
+              ) : (
+                <div className="mt-4 space-y-4">
+                  {venue.reviews.map((rev) => (
+                    <div key={rev.id} className="border-b border-black/5 pb-3 last:border-0">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-bold text-black">
+                          {rev.customer_name}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs font-bold tabular-nums text-black">
+                          <Star className="h-3.5 w-3.5 fill-brand" /> {rev.rating}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm text-zinc-600">{rev.comment}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
       </div>
     </div>
   );

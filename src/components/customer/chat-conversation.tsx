@@ -5,13 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowLeft,
-  CalendarCheck,
   CheckCheck,
   Image as ImageIcon,
   Send,
   X,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import type { ChatMessage, ConversationSummary } from "@/types";
 
 interface ChatConversationProps {
@@ -72,18 +70,22 @@ export function ChatConversation({
   }
 
   return (
-    <div className="flex h-[calc(100dvh-16rem)] min-h-[480px] flex-col overflow-hidden rounded-3xl border border-black/10 bg-white shadow-2xs">
+    <div
+      /* Phones: a full-screen chat page over everything (like Instagram/WhatsApp).
+         Desktop: the right-hand pane of the inbox. */
+      className="fixed inset-0 z-[55] flex h-dvh flex-col overflow-hidden bg-white md:static md:z-auto md:h-[calc(100dvh-16rem)] md:min-h-[480px] md:rounded-3xl md:border md:border-black/10 md:shadow-2xs"
+    >
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-black/10 px-4 py-3.5">
+      <div className="flex items-center justify-between gap-3 border-b border-black/10 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:px-4 md:py-3.5">
         <div className="flex items-center gap-3 min-w-0">
           {onBackMobile && (
             <button
               type="button"
               onClick={onBackMobile}
               aria-label="Back to conversations"
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-700 hover:bg-zinc-100 md:hidden cursor-pointer"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-black hover:bg-zinc-100 md:hidden cursor-pointer"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-5 w-5" />
             </button>
           )}
           <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-2xl bg-[#09090B]">
@@ -112,12 +114,6 @@ export function ChatConversation({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {conversation.booking_reference && (
-            <Badge variant="accent" className="font-mono-tech text-[10px]">
-              <CalendarCheck className="mr-1 h-3 w-3" />
-              {conversation.booking_reference}
-            </Badge>
-          )}
           {conversation.venue_slug && (
             <Link
               href={`/venues/${conversation.venue_slug}`}
@@ -146,7 +142,7 @@ export function ChatConversation({
       )}
 
       {/* Messages Timeline */}
-      <div className="flex-1 space-y-3 overflow-y-auto p-4 bg-background">
+      <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 bg-background">
         {conversation.messages.map((msg: ChatMessage) => {
           const isSelf = msg.sender_id === "self";
           return (
@@ -227,7 +223,7 @@ export function ChatConversation({
       {/* Composer */}
       <form
         onSubmit={submit}
-        className="flex items-center gap-2 border-t border-black/10 bg-white px-3 py-3"
+        className="flex items-center gap-2 border-t border-black/10 bg-white px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] md:py-3"
       >
         <label
           aria-label="Attach photo or video"
@@ -248,10 +244,10 @@ export function ChatConversation({
           onChange={(e) => setText(e.target.value)}
           placeholder={
             conversation.kind === "ARENA"
-              ? "Message arena desk about booking, timing, or facilities..."
-              : "Send a message..."
+              ? "Message the arena…"
+              : "Message…"
           }
-          className="h-10 min-w-0 flex-1 rounded-xl border border-black/10 px-3.5 text-sm focus:border-brand focus:outline-none"
+          className="h-11 min-w-0 flex-1 rounded-full bg-zinc-100 px-4 text-base focus:outline-none focus:ring-2 focus:ring-black"
         />
 
         <button

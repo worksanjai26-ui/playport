@@ -1,6 +1,8 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
+export const metadata = { title: "Payments" };
+
 export default function AdminPaymentsPage() {
   return (
     <div className="space-y-6 max-w-5xl">
@@ -10,8 +12,7 @@ export default function AdminPaymentsPage() {
             Payments &amp; Commission Settings
           </h1>
           <p className="text-sm text-zinc-500">
-            Commission percentages are stored in `commission_settings` (default 10% platform
-            commission) and snapshotted onto every booking at creation time.
+            PlayPort takes a 10% commission by default. The rate at the time of booking is kept with each booking, so later changes don&apos;t affect it.
           </p>
         </div>
         <Badge variant="accent">Prototype: Simulated Gateway</Badge>
