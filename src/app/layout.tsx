@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "@fontsource/barlow-condensed/600.css";
 import "@fontsource/barlow-condensed/700.css";
 import "@fontsource/barlow-condensed/800.css";
@@ -18,6 +18,13 @@ export const metadata: Metadata = {
     "Discover and book floodlit football turfs, BWF badminton courts, strength gyms, swimming pools, esports arenas, and bowling alleys across India.",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#09090B",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -25,7 +32,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col bg-[#FAFAFA] text-[#09090B]">
+      <body className="min-h-full flex flex-col bg-[#FAFAFA] text-[#09090B] overflow-x-clip">
         {children}
       </body>
     </html>

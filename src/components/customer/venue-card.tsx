@@ -82,16 +82,27 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
                 </span>
               </p>
             </div>
-            <Link href={`/venues/${venue.slug}`} className="shrink-0">
-              <Button
-                size="sm"
-                variant="default"
-                className="group-hover:bg-[#FF5500] group-hover:border-[#FF5500] whitespace-nowrap"
-              >
-                View Details
-                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
-              </Button>
-            </Link>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Link href={`/venues/${venue.slug}`}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-xs whitespace-nowrap"
+                >
+                  Details
+                </Button>
+              </Link>
+              <Link href={`/venues/${venue.slug}#book`}>
+                <Button
+                  size="sm"
+                  variant="accent"
+                  className="text-xs font-bold whitespace-nowrap"
+                >
+                  Book
+                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
       </div>

@@ -126,3 +126,59 @@ export const pricingRuleSchema = z.object({
   minDurationMinutes: z.number().int().positive().default(60),
   maxDurationMinutes: z.number().int().positive().default(240),
 });
+
+export const createCommunityPostSchema = z.object({
+  postType: z.enum(["POST", "REEL"]).default("POST"),
+  mediaUrl: z.string().trim().min(1, "Media image or video URL is required"),
+  mediaType: z.enum(["IMAGE", "VIDEO"]).default("IMAGE"),
+  caption: z.string().trim().min(3, "Write a short caption").max(1000),
+  hashtags: z.array(z.string().trim().max(40)).max(12).default([]),
+  sportCategory: z.string().trim().min(2).max(50).default("Football"),
+  venueId: z.string().optional().nullable(),
+  locationName: z.string().trim().max(120).optional().nullable(),
+});
+
+export const createCommentSchema = z.object({
+  postId: z.string().trim().min(1),
+  body: z.string().trim().min(1, "Comment cannot be empty").max(500),
+});
+
+export const sendMessageSchema = z
+  .object({
+    conversationId: z.string().trim().min(1),
+    body: z.string().trim().max(1500).default(""),
+    attachmentUrl: z.string().trim().optional().nullable(),
+    attachmentType: z.enum(["IMAGE", "VIDEO"]).optional().nullable(),
+  })
+  .refine((d) => d.body.trim().length > 0 || Boolean(d.attachmentUrl), {
+    message: "Enter a message or attach media",
+  });
+
+export const updateProfileSchema = z.object({
+  fullName: z.string().trim().min(2).max(100).optional(),
+  username: z
+    .string()
+    .trim()
+    .min(3, "Username must be at least 3 characters")
+    .max(30)
+    .regex(/^[a-zA-Z0-9._]+$/, "Username may contain letters, numbers, dots, and underscores"),
+  bio: z.string().trim().max(300).default(""),
+  location: z.string().trim().min(2).max(100).default("Chennai, India"),
+  favoriteSports: z.array(z.string().trim().max(40)).max(12).default([]),
+  preferredLocations: z.array(z.string().trim().max(60)).max(10).default([]),
+  notificationSettings: z
+    .object({
+      bookingAlerts: z.boolean(),
+      messageAlerts: z.boolean(),
+      promoOffers: z.boolean(),
+      communityActivity: z.boolean(),
+    })
+    .optional(),
+  privacySettings: z
+    .object({
+      publicProfile: z.boolean(),
+      showOnlineStatus: z.boolean(),
+      allowDirectMessages: z.boolean(),
+    })
+    .optional(),
+});

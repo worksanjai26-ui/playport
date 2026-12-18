@@ -158,3 +158,141 @@ export interface BookingRecord {
   is_test_transaction: boolean;
   created_at: string;
 }
+
+/* =========================================================
+   MOBILE APP: HOME FEED, COMMUNITY, REELS, MESSAGES & PROFILE
+   ========================================================= */
+
+export type FeedItemKind = "SPONSORED_AD" | "SPORTS_UPDATE" | "OFFER";
+
+export interface FeedItem {
+  id: string;
+  kind: FeedItemKind;
+  title: string;
+  subtitle?: string | null;
+  description: string;
+  image_url: string;
+  media_type: "IMAGE" | "VIDEO";
+  sponsor_name?: string | null;
+  venue_id?: string | null;
+  venue_slug?: string | null;
+  venue_name?: string | null;
+  sport_tag?: string | null;
+  city: string;
+  promo_code?: string | null;
+  discount_text?: string | null;
+  valid_until?: string | null;
+  cta_label: string;
+  cta_href: string;
+  is_sponsored: boolean;
+  likes_count: number;
+  liked_by_me?: boolean;
+  saved_by_me?: boolean;
+  created_at: string;
+}
+
+export interface SocialUserProfile {
+  id: string;
+  username: string;
+  full_name: string;
+  avatar_url: string;
+  bio: string;
+  location: string;
+  favorite_sports: string[];
+  preferred_locations: string[];
+  posts_count: number;
+  followers_count: number;
+  following_count: number;
+  is_following?: boolean;
+  is_verified?: boolean;
+}
+
+export interface CommunityComment {
+  id: string;
+  post_id: string;
+  author_id: string;
+  author_name: string;
+  author_username: string;
+  author_avatar: string;
+  body: string;
+  created_at: string;
+}
+
+export interface CommunityPost {
+  id: string;
+  author_id: string;
+  author_name: string;
+  author_username: string;
+  author_avatar: string;
+  author_verified?: boolean;
+  post_type: "POST" | "REEL";
+  media_url: string;
+  media_type: "IMAGE" | "VIDEO";
+  thumbnail_url?: string | null;
+  caption: string;
+  hashtags: string[];
+  sport_category: string;
+  venue_id?: string | null;
+  venue_slug?: string | null;
+  venue_name?: string | null;
+  location_name?: string | null;
+  likes_count: number;
+  comments_count: number;
+  shares_count: number;
+  liked_by_me?: boolean;
+  saved_by_me?: boolean;
+  comments: CommunityComment[];
+  created_at: string;
+}
+
+export type ConversationKind = "ARENA" | "DIRECT";
+
+export interface ChatMessage {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  sender_name: string;
+  body: string;
+  attachment_url?: string | null;
+  attachment_type?: "IMAGE" | "VIDEO" | null;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface ConversationSummary {
+  id: string;
+  kind: ConversationKind;
+  title: string;
+  subtitle?: string | null;
+  avatar_url: string;
+  venue_id?: string | null;
+  venue_slug?: string | null;
+  booking_reference?: string | null;
+  booking_status?: string | null;
+  participant_id?: string | null;
+  participant_username?: string | null;
+  is_online?: boolean;
+  unread_count: number;
+  last_message_preview: string;
+  last_message_at: string;
+  messages: ChatMessage[];
+}
+
+export interface ExtendedProfileSettings {
+  username: string;
+  bio: string;
+  location: string;
+  favorite_sports: string[];
+  preferred_locations: string[];
+  notification_settings: {
+    bookingAlerts: boolean;
+    messageAlerts: boolean;
+    promoOffers: boolean;
+    communityActivity: boolean;
+  };
+  privacy_settings: {
+    publicProfile: boolean;
+    showOnlineStatus: boolean;
+    allowDirectMessages: boolean;
+  };
+}

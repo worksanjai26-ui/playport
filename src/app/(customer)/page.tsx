@@ -8,12 +8,17 @@ import { HeroRealAthleteStage } from "@/components/common/hero-real-athlete-stag
 import { TiltCard } from "@/components/customer/tilt-card";
 import { ScrollReveal } from "@/components/common/scroll-reveal";
 import { HomepageIntro } from "@/components/customer/homepage-intro";
+import { HomeFeedHub } from "@/components/customer/home-screen";
+import { getAuthenticatedUser } from "@/services/auth.service";
+import { getHomeFeedItems } from "@/services/social.service";
 import { getCategories, searchVenues } from "@/services/venue.service";
 
 export default async function CustomerHomePage() {
-  const [{ categories }, { venues }] = await Promise.all([
+  const authUser = await getAuthenticatedUser();
+  const [{ categories }, { venues }, { items: feedItems }] = await Promise.all([
     getCategories(),
     searchVenues({ sort: "popular" }),
+    getHomeFeedItems(authUser?.userId),
   ]);
 
   const popularVenues = venues.slice(0, 4);
@@ -113,6 +118,9 @@ export default async function CustomerHomePage() {
           </div>
         </div>
       </HeroRealAthleteStage>
+
+      {/* PlayPort Home Feed: Sponsored Ads, Offers & Latest Sports Updates */}
+      <HomeFeedHub items={feedItems} />
 
       {/* Entertainment Categories with Real Photos (No Cartoon Icons) & Scroll Reveal */}
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6">

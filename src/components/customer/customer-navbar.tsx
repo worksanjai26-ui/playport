@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   MapPin,
   Search,
@@ -13,8 +13,10 @@ import {
   Building2,
   ShieldCheck,
   CalendarCheck,
+  MessageCircle,
 } from "lucide-react";
 import { BrandLogo } from "@/components/common/brand-logo";
+import { MOBILE_NAV_TABS } from "@/components/customer/main-bottom-navigation";
 import { Button } from "@/components/ui/button";
 import { CHENNAI_LOCALITIES, DISTANCE_OPTIONS_KM } from "@/lib/location/chennai";
 
@@ -22,10 +24,17 @@ interface CustomerNavbarProps {
   userEmail?: string | null;
   userName?: string | null;
   roles?: string[];
+  unreadMessagesCount?: number;
 }
 
-export function CustomerNavbar({ userEmail, userName, roles = [] }: CustomerNavbarProps) {
+export function CustomerNavbar({
+  userEmail,
+  userName,
+  roles = [],
+  unreadMessagesCount = 0,
+}: CustomerNavbarProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedLocality, setSelectedLocality] = useState("All Cities");
   const [radiusKm, setRadiusKm] = useState<number>(25);
@@ -68,25 +77,52 @@ export function CustomerNavbar({ userEmail, userName, roles = [] }: CustomerNavb
 
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur-md">
-      {/* Row 1: Primary Brand, Navigation & Account Actions (Spacious, Zero Collision) */}
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6">
-        <div className="flex items-center gap-8 shrink-0">
+      {/* Row 1: Primary Brand, Desktop 5-Section Navigation & Portals */}
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="flex items-center gap-7 shrink-0">
           <BrandLogo href="/" subtitle="Sports & Arenas" />
-          <nav className="hidden items-center gap-6 text-sm font-semibold text-zinc-700 md:flex">
-            <Link href="/explore" className="whitespace-nowrap hover:text-[#FF5500] transition-colors">
-              Explore Venues
-            </Link>
-            <Link href="/categories" className="whitespace-nowrap hover:text-[#FF5500] transition-colors">
-              Categories
-            </Link>
-            <Link href="/bookings" className="whitespace-nowrap hover:text-[#FF5500] transition-colors">
+          <nav className="hidden items-center gap-5 text-sm font-semibold text-zinc-700 md:flex">
+            {MOBILE_NAV_TABS.filter((tab) => tab.key !== "profile").map((tab) => {
+              const active =
+                tab.href === "/"
+                  ? pathname === "/"
+                  : tab.matchPrefixes.some(
+                      (p) => pathname === p || pathname.startsWith(`${p}/`)
+                    );
+              return (
+                <Link
+                  key={tab.key}
+                  href={tab.href}
+                  className={`relative inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                    active
+                      ? "text-[#FF5500]"
+                      : "text-zinc-700 hover:text-[#FF5500]"
+                  }`}
+                >
+                  {tab.label}
+                  {tab.key === "messages" && unreadMessagesCount > 0 && (
+                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF5500] px-1 text-[10px] font-bold text-white tabular-nums">
+                      {unreadMessagesCount}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+            <Link
+              href="/bookings"
+              className={`whitespace-nowrap transition-colors ${
+                pathname.startsWith("/bookings")
+                  ? "text-[#FF5500]"
+                  : "text-zinc-700 hover:text-[#FF5500]"
+              }`}
+            >
               My Bookings
             </Link>
           </nav>
         </div>
 
-        {/* Right Portals & Auth */}
-        <div className="hidden items-center gap-3 md:flex shrink-0">
+        {/* Right Portals & Auth (Desktop) */}
+        <div className="hidden items-center gap-2.5 md:flex shrink-0">
           <Link
             href="/owner/dashboard"
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 transition-colors"
@@ -113,9 +149,9 @@ export function CustomerNavbar({ userEmail, userName, roles = [] }: CustomerNavb
               </Button>
             </Link>
           ) : (
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <Link href="/login">
-                <Button variant="ghost" size="sm" className="whitespace-nowrap px-3.5 text-sm">
+                <Button variant="ghost" size="sm" className="whitespace-nowrap px-3 text-sm">
                   Log in
                 </Button>
               </Link>
@@ -128,15 +164,34 @@ export function CustomerNavbar({ userEmail, userName, roles = [] }: CustomerNavb
           )}
         </div>
 
-        {/* Mobile Menu Button */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="rounded-xl p-2 text-zinc-800 hover:bg-zinc-100 md:hidden"
-          aria-label="Toggle menu"
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        {/* Mobile Quick Actions (Bottom Bar handles 5 primary destinations) */}
+        <div className="flex items-center gap-1.5 md:hidden">
+          <Link
+            href="/explore"
+            aria-label="Search venues"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-700 hover:bg-zinc-100"
+          >
+            <Search className="h-5 w-5" strokeWidth={1.85} />
+          </Link>
+          <Link
+            href="/messages"
+            aria-label="Messages"
+            className="relative flex h-10 w-10 items-center justify-center rounded-xl text-zinc-700 hover:bg-zinc-100"
+          >
+            <MessageCircle className="h-5 w-5" strokeWidth={1.85} />
+            {unreadMessagesCount > 0 && (
+              <span className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-[#FF5500] ring-2 ring-white" />
+            )}
+          </Link>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-800 hover:bg-zinc-100"
+            aria-label="More options"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Row 2: Dedicated Discovery & Location Search Bar (Desktop/Tablet) */}
@@ -208,6 +263,7 @@ export function CustomerNavbar({ userEmail, userName, roles = [] }: CustomerNavb
         </div>
       )}
 
+      {/* Mobile Utility Drawer (Secondary Portals & Quick Search) */}
       {mobileOpen && (
         <div className="border-t border-zinc-200 bg-white px-4 py-4 space-y-3 md:hidden">
           <form onSubmit={handleSearch} className="flex gap-2">
@@ -216,40 +272,56 @@ export function CustomerNavbar({ userEmail, userName, roles = [] }: CustomerNavb
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search sports & entertainment arenas..."
-              className="flex-1 rounded-xl border border-zinc-200 px-3 py-2 text-sm"
+              className="min-w-0 flex-1 rounded-xl border border-zinc-200 px-3 py-2 text-sm"
             />
             <Button type="submit" variant="accent" size="sm">
               Search
             </Button>
           </form>
           <div className="grid grid-cols-2 gap-2 text-sm font-semibold">
-            <Link href="/explore" className="rounded-xl bg-zinc-100 px-3 py-2.5">
-              Explore Venues
-            </Link>
-            <Link href="/categories" className="rounded-xl bg-zinc-100 px-3 py-2.5">
-              Categories
-            </Link>
-            <Link href="/bookings" className="rounded-xl bg-zinc-100 px-3 py-2.5 flex items-center gap-1.5">
+            <Link
+              href="/bookings"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-xl bg-zinc-100 px-3 py-2.5 flex items-center gap-1.5"
+            >
               <CalendarCheck className="h-4 w-4 text-[#FF5500]" /> My Bookings
             </Link>
-            <Link href="/profile" className="rounded-xl bg-zinc-100 px-3 py-2.5">
-              Profile
+            <Link
+              href="/categories"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-xl bg-zinc-100 px-3 py-2.5"
+            >
+              All Sports
             </Link>
-            <Link href="/owner/dashboard" className="rounded-xl bg-[#09090B] text-white px-3 py-2.5">
+            <Link
+              href="/owner/dashboard"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-xl bg-[#09090B] text-white px-3 py-2.5"
+            >
               Partner Hub
             </Link>
-            <Link href="/admin/dashboard" className="rounded-xl bg-zinc-900 text-[#FF5500] px-3 py-2.5">
+            <Link
+              href="/admin/dashboard"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-xl bg-zinc-900 text-[#FF5500] px-3 py-2.5"
+            >
               Admin
             </Link>
           </div>
-          <div className="flex gap-2 pt-1">
-            <Link href="/login" className="flex-1">
-              <Button variant="outline" className="w-full">Log in</Button>
-            </Link>
-            <Link href="/register" className="flex-1">
-              <Button variant="accent" className="w-full">Sign up</Button>
-            </Link>
-          </div>
+          {!userEmail && (
+            <div className="flex gap-2 pt-1">
+              <Link href="/login" onClick={() => setMobileOpen(false)} className="flex-1">
+                <Button variant="outline" className="w-full">
+                  Log in
+                </Button>
+              </Link>
+              <Link href="/register" onClick={() => setMobileOpen(false)} className="flex-1">
+                <Button variant="accent" className="w-full">
+                  Sign up
+                </Button>
+              </Link>
+            </div>
+          )}
         </div>
       )}
     </header>

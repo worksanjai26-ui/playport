@@ -5,7 +5,16 @@ import {
   ownerRegisterSchema,
   loginSchema,
   createBookingSchema,
+  createCommunityPostSchema,
+  createCommentSchema,
+  sendMessageSchema,
+  updateProfileSchema,
 } from "@/lib/validations";
+import {
+  getHomeFeedItems,
+  getCommunityFeed,
+  getConversationsForUser,
+} from "@/services/social.service";
 import { haversineDistanceKm } from "@/lib/location/chennai";
 import type { PricingRule } from "@/types";
 
@@ -145,5 +154,68 @@ describe("Chennai Spatial Distance Helper", () => {
     const km = haversineDistanceKm(12.9756, 80.2212, 13.0012, 80.2565);
     expect(km).toBeGreaterThan(3);
     expect(km).toBeLessThan(7);
+  });
+});
+
+describe("Mobile Social, Reels, Messaging & Profile Validations", () => {
+  it("validates community post and comment payloads", () => {
+    expect(
+      createCommunityPostSchema.safeParse({
+        postType: "REEL",
+        mediaUrl: "/videos/reels/football-reel.webm",
+        mediaType: "VIDEO",
+        caption: "Floodlit 7v7 strike!",
+        hashtags: ["PlayPort", "ChennaiFootball"],
+        sportCategory: "Football",
+      }).success
+    ).toBe(true);
+
+    expect(
+      createCommentSchema.safeParse({ postId: "post-1", body: "   " }).success
+    ).toBe(false);
+  });
+
+  it("validates messaging and profile update schemas", () => {
+    expect(
+      sendMessageSchema.safeParse({ conversationId: "conv-1", body: "" }).success
+    ).toBe(false);
+    expect(
+      sendMessageSchema.safeParse({
+        conversationId: "conv-1",
+        body: "See you on Court 2 at 8 PM!",
+      }).success
+    ).toBe(true);
+
+    expect(
+      updateProfileSchema.safeParse({
+        username: "bad user!",
+        bio: "hello",
+      }).success
+    ).toBe(false);
+    expect(
+      updateProfileSchema.safeParse({
+        username: "arjun.striker",
+        bio: "Velachery 7v7 regular",
+        location: "Chennai, India",
+        favoriteSports: ["Football", "Badminton"],
+        preferredLocations: ["Velachery", "OMR"],
+      }).success
+    ).toBe(true);
+  });
+
+  it("keeps Arena conversations separated from Personal DMs and loads Reels", async () => {
+    const [{ items }, { posts: reels }, arenaInbox, dmInbox] = await Promise.all([
+      getHomeFeedItems(),
+      getCommunityFeed({ postType: "REEL" }),
+      getConversationsForUser(undefined, "ARENA"),
+      getConversationsForUser(undefined, "DIRECT"),
+    ]);
+
+    expect(items.some((i) => i.kind === "SPONSORED_AD")).toBe(true);
+    expect(items.some((i) => i.kind === "OFFER")).toBe(true);
+    expect(items.some((i) => i.kind === "SPORTS_UPDATE")).toBe(true);
+    expect(reels.length).toBeGreaterThanOrEqual(4);
+    expect(arenaInbox.conversations.every((c) => c.kind === "ARENA")).toBe(true);
+    expect(dmInbox.conversations.every((c) => c.kind === "DIRECT")).toBe(true);
   });
 });
