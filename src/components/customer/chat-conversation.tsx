@@ -72,9 +72,9 @@ export function ChatConversation({
   }
 
   return (
-    <div className="flex h-[calc(100dvh-16rem)] min-h-[480px] flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-2xs">
+    <div className="flex h-[calc(100dvh-16rem)] min-h-[480px] flex-col overflow-hidden rounded-3xl border border-black/10 bg-white shadow-2xs">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3.5">
+      <div className="flex items-center justify-between gap-3 border-b border-black/10 px-4 py-3.5">
         <div className="flex items-center gap-3 min-w-0">
           {onBackMobile && (
             <button
@@ -99,7 +99,7 @@ export function ChatConversation({
             )}
           </div>
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-bold text-[#09090B]">
+            <h2 className="truncate text-sm font-bold text-black">
               {conversation.title}
             </h2>
             <p className="truncate text-[11px] text-zinc-500">
@@ -121,7 +121,7 @@ export function ChatConversation({
           {conversation.venue_slug && (
             <Link
               href={`/venues/${conversation.venue_slug}`}
-              className="hidden sm:inline-flex rounded-xl border border-zinc-200 px-2.5 py-1 text-[11px] font-bold text-[#09090B] hover:border-[#FF5500]"
+              className="hidden sm:inline-flex rounded-xl border border-black/10 px-2.5 py-1 text-[11px] font-bold text-black hover:border-brand"
             >
               View Arena
             </Link>
@@ -131,13 +131,13 @@ export function ChatConversation({
 
       {/* Arena Quick Actions Strip */}
       {conversation.kind === "ARENA" && (
-        <div className="flex gap-2 overflow-x-auto no-scrollbar border-b border-zinc-100 bg-zinc-50 px-4 py-2">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar mask-scroll-x border-b border-black/5 bg-zinc-50 px-4 py-2">
           {ARENA_QUICK_REPLIES.map((prompt) => (
             <button
               key={prompt}
               type="button"
               onClick={() => setText(prompt)}
-              className="whitespace-nowrap rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-semibold text-zinc-700 hover:border-[#FF5500] hover:text-[#FF5500] cursor-pointer"
+              className="whitespace-nowrap rounded-full border border-black/10 bg-white px-3 py-1 text-[11px] font-semibold text-zinc-700 hover:border-brand hover:text-black hover:underline cursor-pointer"
             >
               {prompt}
             </button>
@@ -146,7 +146,7 @@ export function ChatConversation({
       )}
 
       {/* Messages Timeline */}
-      <div className="flex-1 space-y-3 overflow-y-auto p-4 bg-[#FAFAFA]">
+      <div className="flex-1 space-y-3 overflow-y-auto p-4 bg-background">
         {conversation.messages.map((msg: ChatMessage) => {
           const isSelf = msg.sender_id === "self";
           return (
@@ -158,7 +158,7 @@ export function ChatConversation({
                 className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm shadow-2xs ${
                   isSelf
                     ? "bg-[#09090B] text-white rounded-br-sm"
-                    : "border border-zinc-200 bg-white text-[#09090B] rounded-bl-sm"
+                    : "border border-black/10 bg-white text-black rounded-bl-sm"
                 }`}
               >
                 {msg.attachment_url && msg.attachment_type === "IMAGE" && (
@@ -183,7 +183,7 @@ export function ChatConversation({
                 {msg.body && <p className="leading-relaxed">{msg.body}</p>}
               </div>
 
-              <div className="mt-1 flex items-center gap-1 text-[10px] text-zinc-400">
+              <div className="mt-1 flex items-center gap-1 text-[10px] text-zinc-600">
                 <span>
                   {new Intl.DateTimeFormat("en-IN", {
                     hour: "2-digit",
@@ -194,7 +194,7 @@ export function ChatConversation({
                 {isSelf && (
                   <CheckCheck
                     className={`h-3 w-3 ${
-                      msg.is_read ? "text-[#FF5500]" : "text-zinc-400"
+                      msg.is_read ? "text-brand" : "text-zinc-400"
                     }`}
                   />
                 )}
@@ -206,7 +206,7 @@ export function ChatConversation({
 
       {/* Attachment Preview */}
       {attachmentUrl && (
-        <div className="flex items-center justify-between border-t border-zinc-200 bg-zinc-50 px-4 py-2 text-xs">
+        <div className="flex items-center justify-between border-t border-black/10 bg-zinc-50 px-4 py-2 text-xs">
           <span className="font-semibold text-zinc-700">
             Ready to send {attachmentType?.toLowerCase()} attachment
           </span>
@@ -227,11 +227,11 @@ export function ChatConversation({
       {/* Composer */}
       <form
         onSubmit={submit}
-        className="flex items-center gap-2 border-t border-zinc-200 bg-white px-3 py-3"
+        className="flex items-center gap-2 border-t border-black/10 bg-white px-3 py-3"
       >
         <label
           aria-label="Attach photo or video"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 text-zinc-600 hover:border-[#FF5500] hover:text-[#FF5500] cursor-pointer"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-black/10 text-zinc-600 hover:border-brand hover:text-black hover:underline cursor-pointer"
         >
           <ImageIcon className="h-4 w-4" />
           <input
@@ -251,14 +251,14 @@ export function ChatConversation({
               ? "Message arena desk about booking, timing, or facilities..."
               : "Send a message..."
           }
-          className="h-10 min-w-0 flex-1 rounded-xl border border-zinc-200 px-3.5 text-sm focus:border-[#FF5500] focus:outline-none"
+          className="h-10 min-w-0 flex-1 rounded-xl border border-black/10 px-3.5 text-sm focus:border-brand focus:outline-none"
         />
 
         <button
           type="submit"
           disabled={sending || (!text.trim() && !attachmentUrl)}
           aria-label="Send message"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF5500] text-white disabled:opacity-40 hover:bg-[#E04800] cursor-pointer transition-colors"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white disabled:opacity-40 hover:bg-brand-hover cursor-pointer transition-colors"
         >
           <Send className="h-4 w-4" />
         </button>

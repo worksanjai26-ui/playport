@@ -30,7 +30,7 @@ export function OwnerShell({
   isAuthorized: boolean;
 }) {
   return (
-    <div className="min-h-screen flex bg-[#FAFAFA]">
+    <div className="min-h-screen flex bg-background">
       <aside className="hidden w-64 shrink-0 flex-col border-r border-zinc-800 bg-[#09090B] text-zinc-300 lg:flex">
         <div className="p-5 border-b border-zinc-800">
           <BrandLogo href="/owner/dashboard" dark subtitle="Partner Studio" />
@@ -44,7 +44,7 @@ export function OwnerShell({
                 href={item.href}
                 className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-zinc-900 hover:text-white transition-colors"
               >
-                <Icon className="h-4 w-4 text-[#FF5500]" />
+                <Icon className="h-4 w-4 text-brand" />
                 {item.label}
               </Link>
             );
@@ -53,7 +53,7 @@ export function OwnerShell({
         <div className="border-t border-zinc-800 p-4">
           <Link
             href="/"
-            className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-[#FF5500]"
+            className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-brand"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Customer App
           </Link>
@@ -61,9 +61,9 @@ export function OwnerShell({
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-3 sm:px-6">
+        <header className="flex items-center justify-between border-b border-black/10 bg-white px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="font-display text-xl font-extrabold uppercase tracking-tight text-[#09090B]">
+            <span className="font-display text-xl font-extrabold uppercase tracking-tight text-black">
               Owner Studio
             </span>
             <Badge variant={isAuthorized ? "success" : "warning"}>
@@ -71,7 +71,7 @@ export function OwnerShell({
             </Badge>
           </div>
           <div className="flex items-center gap-3 lg:hidden">
-            <Link href="/owner/venues" className="text-xs font-bold text-[#FF5500]">
+            <Link href="/owner/venues" className="text-xs font-bold text-black">
               Venues
             </Link>
             <Link href="/" className="text-xs font-bold text-zinc-700">

@@ -42,16 +42,16 @@ export function UserProfile({
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 space-y-6">
       <Link
         href="/community"
-        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-600 hover:text-[#FF5500]"
+        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-600 hover:text-black hover:underline"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Community
       </Link>
 
-      <div className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-2xs">
+      <div className="rounded-3xl border border-black/10 bg-white p-6 shadow-2xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-3xl bg-[#09090B] ring-2 ring-[#FF5500]">
+            <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-3xl bg-[#09090B] ring-2 ring-brand">
               <Image
                 src={profile.avatar_url}
                 alt={profile.full_name}
@@ -62,18 +62,18 @@ export function UserProfile({
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <h1 className="font-display text-3xl font-black uppercase text-[#09090B]">
+                <h1 className="font-display text-3xl font-extrabold uppercase text-black">
                   {profile.full_name}
                 </h1>
                 {profile.is_verified && (
-                  <CheckCircle2 className="h-5 w-5 text-[#FF5500]" />
+                  <CheckCircle2 className="h-5 w-5 text-brand" />
                 )}
               </div>
               <p className="text-sm font-medium text-zinc-500">
                 @{profile.username}
               </p>
               <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-zinc-600">
-                <MapPin className="h-3.5 w-3.5 text-[#FF5500]" />
+                <MapPin className="h-3.5 w-3.5 text-brand" />
                 {profile.location}
               </p>
             </div>
@@ -107,21 +107,21 @@ export function UserProfile({
           ))}
         </div>
 
-        <div className="mt-5 grid grid-cols-3 gap-3 border-t border-zinc-100 pt-4 text-center">
+        <div className="mt-5 grid grid-cols-3 gap-3 border-t border-black/5 pt-4 text-center">
           <div>
-            <p className="font-display text-2xl font-black text-[#09090B] tabular-nums">
+            <p className="font-display text-2xl font-extrabold text-black tabular-nums">
               {posts.length || profile.posts_count}
             </p>
             <p className="text-xs font-semibold text-zinc-500">Posts</p>
           </div>
           <div>
-            <p className="font-display text-2xl font-black text-[#FF5500] tabular-nums">
+            <p className="font-display text-2xl font-extrabold text-black tabular-nums">
               {followerDisplay}
             </p>
             <p className="text-xs font-semibold text-zinc-500">Followers</p>
           </div>
           <div>
-            <p className="font-display text-2xl font-black text-[#09090B] tabular-nums">
+            <p className="font-display text-2xl font-extrabold text-black tabular-nums">
               {profile.following_count}
             </p>
             <p className="text-xs font-semibold text-zinc-500">Following</p>
@@ -131,7 +131,7 @@ export function UserProfile({
 
       {/* Athlete Posts Grid */}
       <div>
-        <h2 className="mb-4 font-display text-2xl font-extrabold uppercase text-[#09090B]">
+        <h2 className="mb-4 font-display text-2xl font-extrabold uppercase text-black">
           Posts &amp; Highlights
         </h2>
         {posts.length === 0 ? (

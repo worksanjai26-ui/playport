@@ -13,7 +13,7 @@ export default function OwnerPricingPage() {
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
-        <h1 className="font-display text-3xl font-black uppercase text-[#09090B]">
+        <h1 className="font-display text-3xl font-extrabold uppercase text-black">
           Flexible Pricing Management
         </h1>
         <p className="text-sm text-zinc-500">
@@ -26,7 +26,7 @@ export default function OwnerPricingPage() {
         {PRICING_MODELS.map((item) => (
           <Card key={item.model}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <span className="font-mono-tech text-sm font-bold text-[#09090B]">{item.model}</span>
+              <span className="font-mono-tech text-sm font-bold text-black">{item.model}</span>
               <Badge variant="accent">Supported in DB &amp; Pricing Engine</Badge>
             </CardHeader>
             <CardContent>

@@ -86,7 +86,7 @@ export function Sport3DStage() {
                   onClick={() => setActive(scene.id)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-bold tracking-wide transition-all cursor-pointer ${
                     isSelected
-                      ? "bg-[#FF5500] text-white shadow-[0_6px_18px_-4px_rgba(255,85,0,0.75)]"
+                      ? "bg-brand text-white shadow-[0_6px_18px_-4px_rgba(255,85,0,0.75)]"
                       : "bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-white"
                   }`}
                 >
@@ -97,7 +97,7 @@ export function Sport3DStage() {
             })}
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-1 font-mono-tech text-[10px] font-bold uppercase tracking-wider text-zinc-300">
-            <Box className="h-3 w-3 text-[#FF5500]" />
+            <Box className="h-3 w-3 text-brand" />
             WEBGL 3D
           </span>
         </div>
@@ -111,7 +111,7 @@ export function Sport3DStage() {
             <p className="font-mono-tech text-[10px] font-bold tracking-wider text-zinc-400">
               {current.statLabel}
             </p>
-            <p className="font-display text-xl font-black text-[#FF5500]">
+            <p className="font-display text-xl font-extrabold text-brand">
               {current.statValue}
             </p>
           </div>
@@ -125,7 +125,7 @@ export function Sport3DStage() {
         <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/90 px-4 py-3">
           <div>
             <div className="flex items-center gap-2">
-              <Activity className="h-3.5 w-3.5 text-[#FF5500]" />
+              <Activity className="h-3.5 w-3.5 text-brand" />
               <span className="text-sm font-bold text-white">{current.venue}</span>
             </div>
             <p className="mt-0.5 text-xs text-zinc-400">{current.locality}</p>
@@ -136,7 +136,7 @@ export function Sport3DStage() {
             </span>
             <Link
               href={current.href}
-              className="inline-flex items-center gap-1 rounded-xl bg-[#FF5500] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#E04800] transition-colors"
+              className="inline-flex items-center gap-1 rounded-xl bg-brand px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-hover transition-colors"
             >
               <Zap className="h-3.5 w-3.5" />
               Book

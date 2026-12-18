@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Squash } from "@/components/ui/squash";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -18,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import type { CommunityPost } from "@/types";
+import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 
 interface ReelsViewerProps {
   reels: CommunityPost[];
@@ -134,7 +136,7 @@ function ReelSlide({
 
       {/* Top Overlay: Sport badge & Mute button */}
       <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
-        <span className="rounded-full bg-[#FF5500] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm">
+        <span className="rounded-full bg-brand px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm">
           {reel.sport_category} Reel
         </span>
         <button
@@ -150,7 +152,7 @@ function ReelSlide({
       {/* Center Buffering / Paused indicator */}
       {buffering && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <Loader2 className="h-9 w-9 animate-spin text-[#FF5500]" />
+          <Loader2 className="h-9 w-9 animate-spin text-brand" />
         </div>
       )}
       {pausedByUser && !buffering && (
@@ -173,11 +175,11 @@ function ReelSlide({
           className="flex flex-col items-center gap-1 cursor-pointer active:scale-90 transition-transform"
         >
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/55 backdrop-blur-md">
-            <Heart
+            <Squash active={Boolean(reel.liked_by_me)}><Heart
               className={`h-5 w-5 ${
-                reel.liked_by_me ? "fill-[#FF5500] text-[#FF5500]" : "text-white"
+                reel.liked_by_me ? "fill-brand text-brand" : "text-white"
               }`}
-            />
+            /></Squash>
           </span>
           <span className="text-[11px] font-bold tabular-nums">{reel.likes_count}</span>
         </button>
@@ -205,7 +207,7 @@ function ReelSlide({
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/55 backdrop-blur-md">
             <Bookmark
               className={`h-5 w-5 ${
-                reel.saved_by_me ? "fill-[#FF5500] text-[#FF5500]" : "text-white"
+                reel.saved_by_me ? "fill-brand text-brand" : "text-white"
               }`}
             />
           </span>
@@ -232,7 +234,7 @@ function ReelSlide({
             href={`/community/users/${encodeURIComponent(reel.author_username)}`}
             className="flex items-center gap-2 min-w-0"
           >
-            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full ring-2 ring-[#FF5500]">
+            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full ring-2 ring-brand">
               <Image
                 src={reel.author_avatar}
                 alt={reel.author_name}
@@ -245,7 +247,7 @@ function ReelSlide({
               <span className="inline-flex items-center gap-1 text-sm font-bold truncate">
                 @{reel.author_username}
                 {reel.author_verified && (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#FF5500] shrink-0" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-brand shrink-0" />
                 )}
               </span>
             </div>
@@ -257,7 +259,7 @@ function ReelSlide({
             className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
               isFollowing
                 ? "border border-white/30 bg-white/15 text-white"
-                : "bg-[#FF5500] text-white"
+                : "bg-brand text-white"
             }`}
           >
             {isFollowing ? "Following" : "Follow"}
@@ -269,7 +271,7 @@ function ReelSlide({
         </p>
 
         {reel.hashtags.length > 0 && (
-          <p className="text-[11px] font-semibold text-[#FF5500] truncate">
+          <p className="text-[11px] font-semibold text-brand truncate">
             {reel.hashtags.map((h) => `#${h.replace(/^#/, "")}`).join(" ")}
           </p>
         )}
@@ -277,9 +279,9 @@ function ReelSlide({
         {reel.venue_name && reel.venue_slug && (
           <Link
             href={`/venues/${reel.venue_slug}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md hover:border-[#FF5500]"
+            className="max-w-full inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm hover:bg-brand-hover transition-colors"
           >
-            <MapPin className="h-3 w-3 text-[#FF5500]" />
+            <MapPin className="h-3 w-3 shrink-0" />
             <span className="truncate">{reel.venue_name}</span>
           </Link>
         )}
@@ -299,6 +301,7 @@ export function ReelsViewer({
 }: ReelsViewerProps) {
   const [muted, setMuted] = useState(true);
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
+  useHideBottomNav(commentPostId !== null);
   const [commentBody, setCommentBody] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -338,8 +341,8 @@ export function ReelsViewer({
       {/* Bottom Sheet Comments Drawer for Active Reel */}
       {activeReel && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center p-0 sm:p-4">
-          <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white p-5 text-[#09090B] shadow-2xl max-h-[80vh] flex flex-col">
-            <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
+          <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white p-5 text-black shadow-2xl max-h-[80vh] flex flex-col">
+            <div className="flex items-center justify-between border-b border-black/10 pb-3">
               <h3 className="font-display text-lg font-extrabold uppercase">
                 Comments ({activeReel.comments.length})
               </h3>
@@ -371,7 +374,7 @@ export function ReelsViewer({
                       />
                     </div>
                     <div className="flex-1 rounded-2xl bg-zinc-100 px-3 py-2">
-                      <p className="font-bold text-[#09090B]">@{cmt.author_username}</p>
+                      <p className="font-bold text-black">@{cmt.author_username}</p>
                       <p className="mt-0.5 text-zinc-700">{cmt.body}</p>
                     </div>
                   </div>
@@ -379,19 +382,19 @@ export function ReelsViewer({
               )}
             </div>
 
-            <form onSubmit={submitComment} className="flex items-center gap-2 pt-2 border-t border-zinc-200">
+            <form onSubmit={submitComment} className="flex items-center gap-2 pt-2 border-t border-black/10">
               <input
                 type="text"
                 value={commentBody}
                 onChange={(e) => setCommentBody(e.target.value)}
                 placeholder="Add a comment..."
-                className="h-10 flex-1 rounded-xl border border-zinc-200 px-3 text-sm focus:border-[#FF5500] focus:outline-none"
+                className="h-10 flex-1 rounded-xl border border-black/10 px-3 text-sm focus:border-brand focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={sending || !commentBody.trim()}
                 aria-label="Post comment"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF5500] text-white disabled:opacity-40 cursor-pointer"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-white disabled:opacity-40 cursor-pointer"
               >
                 <Send className="h-4 w-4" />
               </button>

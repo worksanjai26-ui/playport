@@ -5,6 +5,8 @@ import {
   SAMPLE_SOCIAL_PROFILES,
 } from "@/lib/social-sample-data";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { DEMO_EXTRA_POSTS } from "@/lib/demo/demo-data";
+import { isDemoMode } from "@/lib/demo/demo-mode";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type {
   CommunityPost,
@@ -198,7 +200,11 @@ export async function getCommunityFeed(
     }
   }
 
-  let posts = [...SAMPLE_COMMUNITY_POSTS];
+  let posts = isDemoMode()
+    ? [...SAMPLE_COMMUNITY_POSTS, ...DEMO_EXTRA_POSTS].sort((a, b) =>
+        b.created_at.localeCompare(a.created_at)
+      )
+    : [...SAMPLE_COMMUNITY_POSTS];
   if (options.postType) {
     posts = posts.filter((p) => p.post_type === options.postType);
   }

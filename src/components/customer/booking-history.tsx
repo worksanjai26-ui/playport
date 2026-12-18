@@ -43,8 +43,8 @@ export function BookingHistory({
   if (!authenticated) {
     return (
       <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center">
-        <CalendarCheck className="mx-auto h-9 w-9 text-[#FF5500]" />
-        <h3 className="mt-3 font-display text-xl font-extrabold uppercase text-[#09090B]">
+        <CalendarCheck className="mx-auto h-9 w-9 text-brand" />
+        <h3 className="mt-3 font-display text-xl font-extrabold uppercase text-black">
           Sign in to sync your live bookings
         </h3>
         <p className="mt-1 text-xs text-zinc-500">
@@ -68,7 +68,7 @@ export function BookingHistory({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar mask-scroll-x pb-1">
         <div className="flex gap-2">
           {TABS.map((t) => (
             <button
@@ -78,7 +78,7 @@ export function BookingHistory({
               className={`whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors ${
                 activeTab === t.key
                   ? "bg-[#09090B] text-white"
-                  : "border border-zinc-200 bg-white text-zinc-600 hover:border-[#FF5500]"
+                  : "border border-black/10 bg-white text-zinc-600 hover:border-brand"
               }`}
             >
               {t.label}
@@ -88,7 +88,7 @@ export function BookingHistory({
 
         <Link
           href="/bookings"
-          className="shrink-0 text-xs font-bold text-[#FF5500] hover:underline inline-flex items-center gap-1"
+          className="shrink-0 text-xs font-bold text-black hover:underline inline-flex items-center gap-1"
         >
           Full view <ArrowRight className="h-3.5 w-3.5" />
         </Link>
@@ -112,18 +112,18 @@ export function BookingHistory({
             return (
               <div
                 key={b.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white p-4"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/10 bg-white p-4"
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono-tech text-xs font-bold text-[#FF5500]">
+                    <span className="font-mono-tech text-xs font-bold text-black">
                       {b.booking_reference}
                     </span>
                     <Badge variant={b.status === "CONFIRMED" ? "success" : "default"}>
                       {b.status}
                     </Badge>
                   </div>
-                  <p className="mt-1 text-sm font-bold text-[#09090B]">
+                  <p className="mt-1 text-sm font-bold text-black">
                     {b.venues?.name ?? "PlayPort Venue"}
                   </p>
                   <p className="text-xs text-zinc-500">
@@ -133,7 +133,7 @@ export function BookingHistory({
                       : ""}
                   </p>
                 </div>
-                <p className="text-base font-extrabold text-[#09090B] tabular-nums">
+                <p className="text-base font-extrabold text-black tabular-nums">
                   {formatINR(b.total_amount)}
                 </p>
               </div>

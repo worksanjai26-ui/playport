@@ -60,7 +60,7 @@ export function LeafletMap({
         L.marker([m.latitude, m.longitude], { icon })
           .addTo(mapInstance!)
           .bindPopup(
-            `<div style="font-family:Plus Jakarta Sans,sans-serif;min-width:165px;">
+            `<div style="font-family:Poppins,system-ui,Arial,sans-serif;min-width:165px;">
               <strong style="color:#09090B;font-size:13px;">${m.title}</strong>
               ${
                 m.subtitle
@@ -85,7 +85,7 @@ export function LeafletMap({
   return (
     <div
       ref={containerRef}
-      className={`w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 ${heightClass}`}
+      className={`w-full overflow-hidden rounded-2xl border border-black/10 bg-zinc-100 ${heightClass}`}
       aria-label="Interactive OpenStreetMap venue locations"
     />
   );

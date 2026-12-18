@@ -5,6 +5,7 @@ import { Film, Image as ImageIcon, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { CommunityPost, VenueSummary } from "@/types";
+import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 
 interface CreatePostProps {
   venues: VenueSummary[];
@@ -28,6 +29,7 @@ export function CreatePost({
   onCreated,
 }: CreatePostProps) {
   const [open, setOpen] = useState(false);
+  useHideBottomNav(open);
   const [postType, setPostType] = useState<"POST" | "REEL">("POST");
   const [mediaUrl, setMediaUrl] = useState("/images/athletes/turf-night.jpg");
   const [mediaType, setMediaType] = useState<"IMAGE" | "VIDEO">("IMAGE");
@@ -138,9 +140,9 @@ export function CreatePost({
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center p-0 sm:p-4">
-          <div className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-white p-5 sm:p-6 text-[#09090B] shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
-              <h2 className="font-display text-2xl font-black uppercase">
+          <div className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-white p-5 sm:p-6 text-black shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-black/10 pb-3">
+              <h2 className="font-display text-2xl font-extrabold uppercase">
                 Share Sports Moment
               </h2>
               <button
@@ -168,7 +170,7 @@ export function CreatePost({
                       : "text-zinc-600"
                   }`}
                 >
-                  <ImageIcon className="h-4 w-4 text-[#FF5500]" /> Feed Post
+                  <ImageIcon className="h-4 w-4 text-brand" /> Feed Post
                 </button>
                 <button
                   type="button"
@@ -183,7 +185,7 @@ export function CreatePost({
                       : "text-zinc-600"
                   }`}
                 >
-                  <Film className="h-4 w-4 text-[#FF5500]" /> 9:16 Reel
+                  <Film className="h-4 w-4 text-brand" /> 9:16 Reel
                 </button>
               </div>
 
@@ -195,7 +197,7 @@ export function CreatePost({
                   type="file"
                   accept="image/*,video/*"
                   onChange={handleFileChange}
-                  className="block w-full text-xs text-zinc-600 file:mr-3 file:rounded-xl file:border-0 file:bg-zinc-900 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-[#FF5500] cursor-pointer"
+                  className="block w-full text-xs text-zinc-600 file:mr-3 file:rounded-xl file:border-0 file:bg-zinc-900 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-brand cursor-pointer"
                 />
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {PRESET_MEDIA.filter((m) =>
@@ -210,7 +212,7 @@ export function CreatePost({
                       }}
                       className={`rounded-full px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
                         mediaUrl === preset.url
-                          ? "bg-[#FF5500] text-white"
+                          ? "bg-brand text-white"
                           : "bg-zinc-100 text-zinc-700"
                       }`}
                     >
@@ -230,7 +232,7 @@ export function CreatePost({
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
                   placeholder="Share match highlights, training PRs, or challenge players..."
-                  className="w-full rounded-xl border border-zinc-200 p-3 text-sm focus:border-[#FF5500] focus:outline-none"
+                  className="w-full rounded-xl border border-black/10 p-3 text-sm focus:border-brand focus:outline-none"
                 />
               </div>
 
@@ -242,7 +244,7 @@ export function CreatePost({
                   <select
                     value={sportCategory}
                     onChange={(e) => setSportCategory(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm"
+                    className="h-10 w-full rounded-xl border border-black/10 bg-white px-3 text-sm"
                   >
                     {[
                       "Football",
@@ -269,7 +271,7 @@ export function CreatePost({
                   <select
                     value={selectedVenueId}
                     onChange={(e) => setSelectedVenueId(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm"
+                    className="h-10 w-full rounded-xl border border-black/10 bg-white px-3 text-sm"
                   >
                     <option value="">None</option>
                     {venues.map((v) => (

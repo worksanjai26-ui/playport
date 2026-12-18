@@ -1,31 +1,28 @@
 "use client";
 
 import { useState } from "react";
+import { requestGpsLocation, saveLocation } from "@/lib/location/saved";
+import { useSavedLocation } from "@/hooks/use-saved-location";
 
+/** Live GPS when asked, falling back to the location the player saved earlier. */
 export function useGeolocation() {
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const saved = useSavedLocation();
+  const [live, setLive] = useState<{ lat: number; lng: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   function requestLocation() {
-    if (!navigator.geolocation) {
-      setError("Geolocation is not supported by your browser.");
-      return;
-    }
     setLoading(true);
     setError(null);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setLoading(false);
-      },
-      () => {
-        setError("Location permission denied. Choose a Chennai area manually.");
-        setLoading(false);
-      },
-      { timeout: 6000 }
-    );
+    requestGpsLocation()
+      .then((loc) => {
+        setLive({ lat: loc.lat, lng: loc.lng });
+        saveLocation(loc);
+      })
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setLoading(false));
   }
 
-  return { coords, error, loading, requestLocation };
+  const coords = live ?? (saved ? { lat: saved.lat, lng: saved.lng } : null);
+  return { coords, label: saved?.label ?? null, error, loading, requestLocation };
 }

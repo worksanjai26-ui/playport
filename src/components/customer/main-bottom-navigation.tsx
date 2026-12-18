@@ -79,7 +79,7 @@ export function MainBottomNavigation({
   return (
     <nav
       aria-label="Primary Mobile Navigation"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-zinc-200 bg-white/95 backdrop-blur-md shadow-[0_-8px_24px_-12px_rgba(9,9,11,0.14)] pb-safe md:hidden"
+      className="bottom-nav fixed inset-x-0 bottom-0 z-50 border-t border-black/10 bg-white/95 backdrop-blur-md shadow-[0_-8px_24px_-12px_rgba(9,9,11,0.14)] pb-safe md:hidden"
     >
       <div className="mx-auto grid h-16 max-w-lg grid-cols-5 items-stretch">
         {MOBILE_NAV_TABS.map((item) => {
@@ -91,18 +91,19 @@ export function MainBottomNavigation({
             <Link
               key={item.key}
               href={item.href}
+              prefetch
               aria-current={active ? "page" : undefined}
               className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold tracking-wide transition-colors active:scale-95 ${
                 active
-                  ? "text-[#FF5500]"
-                  : "text-zinc-500 hover:text-[#09090B]"
+                  ? "text-black"
+                  : "text-black/55"
               }`}
             >
               {/* Top active indicator hairline */}
               <span
                 aria-hidden="true"
-                className={`absolute top-0 h-[2.5px] w-7 rounded-b-full transition-opacity duration-200 ${
-                  active ? "bg-[#FF5500] opacity-100" : "opacity-0"
+                className={`absolute top-0 h-[3px] w-7 rounded-b-full transition-opacity duration-200 ${
+                  active ? "bg-brand opacity-100" : "opacity-0"
                 }`}
               />
 
@@ -114,7 +115,7 @@ export function MainBottomNavigation({
                   strokeWidth={active ? 2.25 : 1.75}
                 />
                 {showBadge && (
-                  <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF5500] px-1 text-[9px] font-extrabold text-white ring-2 ring-white tabular-nums">
+                  <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[9px] font-extrabold text-white ring-2 ring-white tabular-nums">
                     {unreadMessagesCount > 9 ? "9+" : unreadMessagesCount}
                   </span>
                 )}

@@ -5,54 +5,54 @@ const normalizeIndianPhone = (val: string) =>
 
 const passwordRule = z
   .string()
-  .min(8, "Password must be at least 8 characters")
-  .regex(/[A-Za-z]/, "Password must include at least one letter")
-  .regex(/\d/, "Password must include at least one number");
+  .min(8, "Use at least 8 characters — add a few more.")
+  .regex(/[A-Za-z]/, "Add at least one letter (a–z) to your password.")
+  .regex(/\d/, "Add at least one number (0–9) to your password.");
 
 export const customerRegisterSchema = z
   .object({
-    fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(100),
-    email: z.string().trim().email("Enter a valid email address"),
+    fullName: z.string().trim().min(2, "Enter your full name (at least 2 letters).").max(100),
+    email: z.string().trim().email("Enter an email like name@gmail.com (check for a missing @ or dot)."),
     phone: z
       .string()
       .trim()
       .transform(normalizeIndianPhone)
-      .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid 10-digit Indian mobile number"),
+      .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a 10-digit mobile number starting with 6, 7, 8 or 9 (no +91 or spaces)."),
     password: passwordRule,
-    confirmPassword: z.string().min(1, "Please confirm your password"),
+    confirmPassword: z.string().min(1, "Type your password again to confirm it."),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
+    message: "The two passwords don't match. Retype the same password in both boxes.",
     path: ["confirmPassword"],
   });
 
 export const ownerRegisterSchema = z
   .object({
-    fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(100),
-    email: z.string().trim().email("Enter a valid email address"),
+    fullName: z.string().trim().min(2, "Enter your full name (at least 2 letters).").max(100),
+    email: z.string().trim().email("Enter an email like name@gmail.com (check for a missing @ or dot)."),
     phone: z
       .string()
       .trim()
       .transform(normalizeIndianPhone)
-      .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid 10-digit Indian mobile number"),
-    businessName: z.string().trim().min(2, "Business name must be at least 2 characters").max(120),
+      .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a 10-digit mobile number starting with 6, 7, 8 or 9 (no +91 or spaces)."),
+    businessName: z.string().trim().min(2, "Enter your business or facility name (at least 2 letters).").max(120),
     password: passwordRule,
-    confirmPassword: z.string().min(1, "Please confirm your password"),
+    confirmPassword: z.string().min(1, "Type your password again to confirm it."),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
+    message: "The two passwords don't match. Retype the same password in both boxes.",
     path: ["confirmPassword"],
   });
 
 export const loginSchema = z.object({
-  email: z.string().trim().email("Enter a valid email address"),
+  email: z.string().trim().email("Enter an email like name@gmail.com (check for a missing @ or dot)."),
   password: z
     .string()
-    .min(8, "Password must be at least 8 characters"),
+    .min(8, "Passwords are at least 8 characters. Check for a typo, or reset it below."),
 });
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().trim().email("Enter a valid email address"),
+  email: z.string().trim().email("Enter an email like name@gmail.com (check for a missing @ or dot)."),
 });
 
 export const venueSearchSchema = z.object({
@@ -92,14 +92,14 @@ export const createVenueSchema = z.object({
   addressLine: z.string().trim().min(5, "Full address is required").max(300),
   city: z.string().trim().min(2).default("Chennai"),
   locality: z.string().trim().min(2, "Locality is required").max(100),
-  postalCode: z.string().trim().regex(/^\d{6}$/, "Enter valid 6-digit PIN code"),
+  postalCode: z.string().trim().regex(/^\d{6}$/, "Enter a 6-digit PIN code, like 600042."),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
   contactPhone: z
     .string()
     .trim()
     .transform(normalizeIndianPhone)
-    .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid 10-digit Indian mobile number"),
+    .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a 10-digit mobile number starting with 6, 7, 8 or 9 (no +91 or spaces)."),
   contactEmail: z.string().trim().email("Enter a valid contact email"),
   bookingMode: z.enum(["INSTANT", "APPROVAL_REQUIRED"]).default("INSTANT"),
 });
@@ -131,7 +131,7 @@ export const createCommunityPostSchema = z.object({
   postType: z.enum(["POST", "REEL"]).default("POST"),
   mediaUrl: z.string().trim().min(1, "Media image or video URL is required"),
   mediaType: z.enum(["IMAGE", "VIDEO"]).default("IMAGE"),
-  caption: z.string().trim().min(3, "Write a short caption").max(1000),
+  caption: z.string().trim().min(3, "Write a short caption (at least 3 characters).").max(1000),
   hashtags: z.array(z.string().trim().max(40)).max(12).default([]),
   sportCategory: z.string().trim().min(2).max(50).default("Football"),
   venueId: z.string().optional().nullable(),

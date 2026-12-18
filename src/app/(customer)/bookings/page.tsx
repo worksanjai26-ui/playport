@@ -2,7 +2,8 @@ import Link from "next/link";
 import { CalendarCheck, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getAuthenticatedUser } from "@/services/auth.service";
+import { getViewer } from "@/services/viewer.service";
+import { DEMO_BOOKINGS } from "@/lib/demo/demo-data";
 import { getCustomerBookings } from "@/services/booking.service";
 import { formatDateIST, formatINR, formatTimeIST } from "@/lib/utils";
 
@@ -13,14 +14,14 @@ export default async function CustomerBookingsPage({
 }) {
   const params = await searchParams;
   const activeTab = typeof params.tab === "string" ? params.tab : "upcoming";
-  const authUser = await getAuthenticatedUser();
+  const { user: authUser, demo, realUserId } = await getViewer();
 
   if (!authUser) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">
-        <div className="rounded-3xl border border-zinc-200 bg-white p-10 shadow-xs">
-          <CalendarCheck className="mx-auto h-10 w-10 text-[#FF5500]" />
-          <h1 className="mt-4 font-display text-3xl font-black uppercase text-[#09090B]">
+        <div className="rounded-3xl border border-black/10 bg-white p-10 shadow-xs">
+          <CalendarCheck className="mx-auto h-10 w-10 text-brand" />
+          <h1 className="mt-4 font-display text-3xl font-extrabold uppercase text-black">
             My Bookings
           </h1>
           <p className="mt-2 text-sm text-zinc-600">
@@ -40,7 +41,7 @@ export default async function CustomerBookingsPage({
     );
   }
 
-  const bookings = await getCustomerBookings(authUser.userId);
+  const bookings = realUserId ? await getCustomerBookings(realUserId) : demo ? DEMO_BOOKINGS : [];
   const tabs = [
     { key: "upcoming", label: "Upcoming", statuses: ["CONFIRMED"] },
     { key: "pending", label: "Pending", statuses: ["PENDING_PAYMENT", "PENDING_APPROVAL"] },
@@ -57,7 +58,7 @@ export default async function CustomerBookingsPage({
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-black uppercase text-[#09090B]">
+          <h1 className="font-display text-3xl font-extrabold uppercase text-black">
             My Bookings
           </h1>
           <p className="text-sm text-zinc-500">
@@ -69,7 +70,7 @@ export default async function CustomerBookingsPage({
         </Link>
       </div>
 
-      <div className="mt-6 flex gap-2 border-b border-zinc-200 pb-3 overflow-x-auto">
+      <div className="mt-6 flex gap-2 border-b border-black/10 pb-3 overflow-x-auto">
         {tabs.map((tab) => (
           <Link
             key={tab.key}
@@ -92,7 +93,7 @@ export default async function CustomerBookingsPage({
             <p className="mt-3 text-sm font-semibold text-zinc-700">
               No {currentTab.label.toLowerCase()} bookings found.
             </p>
-            <Link href="/explore" className="mt-3 inline-block text-xs font-bold uppercase tracking-wider text-[#FF5500]">
+            <Link href="/explore" className="mt-3 inline-block text-xs font-bold uppercase tracking-wider text-black">
               Discover Chennai arenas &rarr;
             </Link>
           </div>
@@ -113,16 +114,16 @@ export default async function CustomerBookingsPage({
             return (
               <div
                 key={b.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-5"
+                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-black/10 bg-white p-5"
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono-tech text-xs font-bold text-[#FF5500]">
+                    <span className="font-mono-tech text-xs font-bold text-black">
                       {b.booking_reference}
                     </span>
                     <Badge>{b.status}</Badge>
                   </div>
-                  <h3 className="mt-1 font-display text-xl font-bold uppercase text-[#09090B]">
+                  <h3 className="mt-1 font-display text-xl font-bold uppercase text-black">
                     {b.venues?.name ?? "Venue"}
                   </h3>
                   <p className="text-xs text-zinc-500">
@@ -134,7 +135,7 @@ export default async function CustomerBookingsPage({
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="font-mono-tech text-lg font-bold text-[#09090B]">
+                  <p className="font-mono-tech text-lg font-bold text-black">
                     {formatINR(b.total_amount)}
                   </p>
                   <p className="text-[11px] text-zinc-500">Simulated Test Payment</p>

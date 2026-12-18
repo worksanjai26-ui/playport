@@ -1,7 +1,9 @@
 import { CustomerNavbar } from "@/components/customer/customer-navbar";
 import { CustomerFooter } from "@/components/customer/customer-footer";
 import { MainBottomNavigation } from "@/components/customer/main-bottom-navigation";
-import { getAuthenticatedUser } from "@/services/auth.service";
+import { LocationPrompt } from "@/components/common/location-prompt";
+import { MotionHelpers } from "@/components/common/motion-helpers";
+import { getViewer } from "@/services/viewer.service";
 import { getConversationsForUser } from "@/services/social.service";
 
 export default async function CustomerLayout({
@@ -9,8 +11,8 @@ export default async function CustomerLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const authUser = await getAuthenticatedUser();
-  const { conversations } = await getConversationsForUser(authUser?.userId);
+  const { user: authUser, realUserId, demo } = await getViewer();
+  const { conversations } = await getConversationsForUser(realUserId);
   const unreadMessagesCount = conversations.reduce(
     (sum, c) => sum + (c.unread_count ?? 0),
     0
@@ -23,10 +25,13 @@ export default async function CustomerLayout({
         userName={authUser?.fullName ?? null}
         roles={authUser?.roles ?? []}
         unreadMessagesCount={unreadMessagesCount}
+        isDemo={demo}
       />
       <main className="flex-1">{children}</main>
       <CustomerFooter />
       <MainBottomNavigation unreadMessagesCount={unreadMessagesCount} />
+      <LocationPrompt />
+      <MotionHelpers />
     </div>
   );
 }

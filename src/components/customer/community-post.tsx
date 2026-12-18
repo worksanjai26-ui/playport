@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Squash } from "@/components/ui/squash";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -48,14 +49,14 @@ export function CommunityPost({
   }
 
   return (
-    <article className="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-2xs">
+    <article className="overflow-hidden rounded-3xl border border-black/10 bg-white shadow-2xs">
       {/* Header */}
       <div className="flex items-center justify-between gap-3 px-4 py-3.5">
         <Link
           href={`/community/users/${encodeURIComponent(post.author_username)}`}
           className="flex items-center gap-3 min-w-0 group"
         >
-          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full ring-2 ring-[#FF5500]/30 bg-zinc-900">
+          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full ring-2 ring-brand/30 bg-zinc-900">
             <Image
               src={post.author_avatar}
               alt={post.author_name}
@@ -66,11 +67,11 @@ export function CommunityPost({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1">
-              <span className="truncate text-sm font-bold text-[#09090B] group-hover:text-[#FF5500] transition-colors">
+              <span className="truncate text-sm font-bold text-black group-hover:underline transition-colors">
                 {post.author_name}
               </span>
               {post.author_verified && (
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#FF5500]" />
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand" />
               )}
             </div>
             <p className="truncate text-xs text-zinc-500">
@@ -109,10 +110,10 @@ export function CommunityPost({
         {post.venue_name && post.venue_slug && (
           <Link
             href={`/venues/${post.venue_slug}`}
-            className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/80 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md hover:bg-[#FF5500] transition-colors"
+            className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm hover:bg-brand-hover transition-colors"
           >
-            <MapPin className="h-3.5 w-3.5 text-[#FF5500]" />
-            <span>{post.venue_name}</span>
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{post.venue_name}</span>
           </Link>
         )}
       </div>
@@ -127,13 +128,13 @@ export function CommunityPost({
               aria-label="Like post"
               className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                 post.liked_by_me
-                  ? "bg-orange-50 text-[#FF5500]"
+                  ? "bg-brand-tint text-black"
                   : "text-zinc-700 hover:bg-zinc-100"
               }`}
             >
-              <Heart
-                className={`h-4 w-4 ${post.liked_by_me ? "fill-[#FF5500]" : ""}`}
-              />
+              <Squash active={Boolean(post.liked_by_me)}><Heart
+                className={`h-4 w-4 ${post.liked_by_me ? "fill-brand" : ""}`}
+              /></Squash>
               <span className="tabular-nums">{post.likes_count}</span>
             </button>
 
@@ -163,20 +164,20 @@ export function CommunityPost({
             aria-label="Save post"
             className={`inline-flex h-9 w-9 items-center justify-center rounded-xl transition-colors cursor-pointer ${
               post.saved_by_me
-                ? "bg-orange-50 text-[#FF5500]"
+                ? "bg-brand-tint text-black"
                 : "text-zinc-700 hover:bg-zinc-100"
             }`}
           >
             <Bookmark
-              className={`h-4 w-4 ${post.saved_by_me ? "fill-[#FF5500]" : ""}`}
+              className={`h-4 w-4 ${post.saved_by_me ? "fill-brand" : ""}`}
             />
           </button>
         </div>
 
-        <p className="text-sm leading-relaxed text-[#09090B]">
+        <p className="prose-width text-sm leading-relaxed text-black">
           <Link
             href={`/community/users/${encodeURIComponent(post.author_username)}`}
-            className="font-bold mr-1.5 hover:text-[#FF5500]"
+            className="font-bold mr-1.5 hover:text-black hover:underline"
           >
             @{post.author_username}
           </Link>
@@ -188,7 +189,7 @@ export function CommunityPost({
             {post.hashtags.map((tag) => (
               <span
                 key={tag}
-                className="text-xs font-semibold text-[#FF5500]"
+                className="text-xs font-semibold text-black"
               >
                 #{tag.replace(/^#/, "")}
               </span>
@@ -198,7 +199,7 @@ export function CommunityPost({
 
         {/* Expandable Comments */}
         {showComments && (
-          <div className="mt-3 border-t border-zinc-100 pt-3 space-y-3">
+          <div className="mt-3 border-t border-black/5 pt-3 space-y-3">
             {post.comments.length === 0 ? (
               <p className="text-xs text-zinc-500">
                 No comments yet. Start the sports conversation!
@@ -217,7 +218,7 @@ export function CommunityPost({
                       />
                     </div>
                     <div className="flex-1 rounded-xl bg-zinc-50 px-3 py-2">
-                      <span className="font-bold text-[#09090B] mr-1.5">
+                      <span className="font-bold text-black mr-1.5">
                         @{cmt.author_username}
                       </span>
                       <span className="text-zinc-700">{cmt.body}</span>
@@ -233,13 +234,13 @@ export function CommunityPost({
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
                 placeholder="Write a comment..."
-                className="h-9 flex-1 rounded-xl border border-zinc-200 px-3 text-xs focus:border-[#FF5500] focus:outline-none"
+                className="h-9 flex-1 rounded-xl border border-black/10 px-3 text-xs focus:border-brand focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={submitting || !commentText.trim()}
                 aria-label="Send comment"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF5500] text-white disabled:opacity-40 cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white disabled:opacity-40 cursor-pointer"
               >
                 <Send className="h-4 w-4" />
               </button>

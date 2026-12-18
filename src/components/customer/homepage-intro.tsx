@@ -77,7 +77,7 @@ export function HomepageIntro({ children }: { children: React.ReactNode }) {
               className="mt-3 h-[3px] w-44 overflow-hidden rounded-full bg-white/15"
               role="presentation"
             >
-              <div className="animate-intro-loader-bar h-full w-full rounded-full bg-gradient-to-r from-[#FF5500] via-[#FF7A33] to-white" />
+              <div className="animate-intro-loader-bar h-full w-full rounded-full bg-gradient-to-r from-brand via-[#FF7A33] to-white" />
             </div>
           </div>
         </div>

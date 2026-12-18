@@ -31,10 +31,10 @@ export function BrandLogo({
       <span className="flex flex-col leading-none">
         <span
           className={`font-display text-2xl font-extrabold uppercase tracking-tight ${
-            dark ? "text-white" : "text-[#09090B]"
+            dark ? "text-white" : "text-black"
           }`}
         >
-          PLAY<span className="text-[#FF5500]">PORT</span>
+          PLAY<span className="text-brand">PORT</span>
         </span>
         {subtitle && (
           <span

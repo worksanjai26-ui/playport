@@ -101,6 +101,8 @@ export interface VenueSummary {
   latitude: number;
   longitude: number;
   starting_price: number;
+  /** Price before the current offer; when set, starting_price is the discounted price. */
+  original_price?: number | null;
   pricing_label: string;
   average_rating: number;
   review_count: number;
@@ -181,6 +183,9 @@ export interface FeedItem {
   city: string;
   promo_code?: string | null;
   discount_text?: string | null;
+  original_price?: number | null;
+  offer_price?: number | null;
+  price_unit?: string | null;
   valid_until?: string | null;
   cta_label: string;
   cta_href: string;

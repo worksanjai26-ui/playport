@@ -1,18 +1,38 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Building2, MessageCircle } from "lucide-react";
-import { ArenaMessages } from "@/components/customer/arena-messages";
-import { PersonalDMs } from "@/components/customer/personal-dms";
+import { useCallback, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  Bell,
+  BellOff,
+  Building2,
+  CalendarCheck,
+  Inbox,
+  MailOpen,
+  MessageCircle,
+  Pin,
+  PinOff,
+  Search,
+  SquarePen,
+  Trash2,
+} from "lucide-react";
+import { InboxList } from "@/components/customer/inbox-list";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ChatConversation } from "@/components/customer/chat-conversation";
-import { Badge } from "@/components/ui/badge";
+import { GlideTabs } from "@/components/ui/glide-tabs";
+import { UndoToast } from "@/components/ui/undo-toast";
 import type { ConversationSummary, SocialUserProfile } from "@/types";
+import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 
 interface MessagesScreenProps {
   initialConversations: ConversationSummary[];
   discoverPlayers: SocialUserProfile[];
   initialTab?: "arena" | "direct";
 }
+
+const sheetItem =
+  "flex min-h-12 w-full items-center gap-3.5 rounded-xl px-3 text-[15px] font-semibold text-black hover:bg-zinc-100 cursor-pointer";
 
 export function MessagesScreen({
   initialConversations,
@@ -29,18 +49,101 @@ export function MessagesScreen({
     return first?.id ?? null;
   });
   const [mobileShowThread, setMobileShowThread] = useState(false);
+  const [collapsingId, setCollapsingId] = useState<string | null>(null);
+  const [lastDeleted, setLastDeleted] = useState<{ conv: ConversationSummary; index: number } | null>(null);
 
-  const arenaChats = useMemo(
-    () => conversations.filter((c) => c.kind === "ARENA"),
-    [conversations]
-  );
-  const directChats = useMemo(
-    () => conversations.filter((c) => c.kind === "DIRECT"),
-    [conversations]
-  );
+  // Delete: the row collapses, then leaves the list; Undo puts it back where it was.
+  function handleDeleteConversation(id: string) {
+    const index = conversations.findIndex((c) => c.id === id);
+    if (index < 0) return;
+    const conv = conversations[index];
+    setCollapsingId(id);
+    setTimeout(() => {
+      setConversations((prev) => prev.filter((c) => c.id !== id));
+      setCollapsingId(null);
+      setLastDeleted({ conv, index });
+      if (activeId === id) {
+        setActiveId(null);
+        setMobileShowThread(false);
+      }
+    }, 220);
+  }
 
-  const arenaUnread = arenaChats.reduce((s, c) => s + c.unread_count, 0);
-  const directUnread = directChats.reduce((s, c) => s + c.unread_count, 0);
+  function undoDelete() {
+    if (!lastDeleted) return;
+    const { conv, index } = lastDeleted;
+    setConversations((prev) => [...prev.slice(0, index), conv, ...prev.slice(index)]);
+    setLastDeleted(null);
+  }
+  useHideBottomNav(mobileShowThread);
+
+  const [search, setSearch] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [pinned, setPinned] = useState<Set<string>>(() => new Set());
+  const [muted, setMuted] = useState<Set<string>>(() => new Set());
+  const [optionsFor, setOptionsFor] = useState<ConversationSummary | null>(null);
+  const closeOptions = useCallback(() => setOptionsFor(null), []);
+
+  function toggleIn(set: Set<string>, id: string) {
+    const next = new Set(set);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  }
+
+  function runOption(action: "pin" | "mute" | "read" | "delete") {
+    const conv = optionsFor;
+    if (!conv) return;
+    setOptionsFor(null);
+    if (action === "pin") setPinned((p) => toggleIn(p, conv.id));
+    if (action === "mute") setMuted((m) => toggleIn(m, conv.id));
+    if (action === "read")
+      setConversations((prev) =>
+        prev.map((c) => (c.id === conv.id ? { ...c, unread_count: c.unread_count > 0 ? 0 : 1 } : c))
+      );
+    // Let the sheet slide away first, then collapse the row.
+    if (action === "delete") window.setTimeout(() => handleDeleteConversation(conv.id), 120);
+  }
+
+  // Pinned first, then newest; search matches names, usernames and message text.
+  const sorted = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return conversations
+      .filter(
+        (c) =>
+          !q ||
+          c.title.toLowerCase().includes(q) ||
+          (c.participant_username ?? "").toLowerCase().includes(q) ||
+          c.last_message_preview.toLowerCase().includes(q)
+      )
+      .sort(
+        (a, b) =>
+          Number(pinned.has(b.id)) - Number(pinned.has(a.id)) ||
+          new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime()
+      );
+  }, [conversations, search, pinned]);
+  const arenaChats = useMemo(() => sorted.filter((c) => c.kind === "ARENA"), [sorted]);
+  const directChats = useMemo(() => sorted.filter((c) => c.kind === "DIRECT"), [sorted]);
+
+  // "Active now" strip: players you can message in one tap.
+  const activePlayers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return discoverPlayers.filter(
+      (p) => !q || p.full_name.toLowerCase().includes(q) || p.username.toLowerCase().includes(q)
+    );
+  }, [discoverPlayers, search]);
+
+  function openPlayer(player: SocialUserProfile) {
+    const existing = conversations.find((c) => c.participant_id === player.id);
+    if (existing) {
+      setSection("direct");
+      handleSelectConversation(existing.id);
+    } else {
+      setSection("direct");
+      handleStartChatWithPlayer(player);
+    }
+  }
+
 
   const activeConversation =
     conversations.find((c) => c.id === activeId) ?? null;
@@ -125,84 +228,94 @@ export function MessagesScreen({
     );
   }
 
+  const listed = section === "arena" ? arenaChats : directChats;
+  const optionsUnread = (optionsFor && conversations.find((c) => c.id === optionsFor.id)?.unread_count) ?? 0;
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Badge variant="accent" className="mb-1.5">
-            PlayPort Inbox
-          </Badge>
-          <h1 className="font-display text-3xl font-black uppercase tracking-normal text-[#09090B]">
-            Messages
-          </h1>
-        </div>
-      </div>
+    <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
+        <div className={`md:col-span-5 ${mobileShowThread ? "hidden md:block" : "block"}`}>
+          {/* Header */}
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <span className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+                <Inbox className="h-3 w-3" />
+                PlayPort Inbox
+              </span>
+              <h1 className="text-2xl font-bold text-black">Messages</h1>
+            </div>
+            <button
+              type="button"
+              onClick={() => searchRef.current?.focus()}
+              aria-label="New message: search for a player"
+              className="mt-4 flex h-11 w-11 items-center justify-center rounded-full text-black hover:bg-zinc-100 cursor-pointer"
+            >
+              <SquarePen className="h-6 w-6" strokeWidth={1.75} />
+            </button>
+          </div>
 
-      {/* Strict Two-Section Messaging Switcher */}
-      <div className="grid max-w-md grid-cols-2 gap-2 rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-2xs">
-        <button
-          type="button"
-          onClick={() => switchSection("arena")}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-            section === "arena"
-              ? "bg-[#09090B] text-white"
-              : "text-zinc-600 hover:bg-zinc-100"
-          }`}
-        >
-          <Building2
-            className={`h-4 w-4 ${section === "arena" ? "text-[#FF5500]" : ""}`}
-          />
-          <span>Arena Messages</span>
-          {arenaUnread > 0 && (
-            <span className="rounded-full bg-[#FF5500] px-1.5 py-0.5 text-[10px] text-white tabular-nums">
-              {arenaUnread}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => switchSection("direct")}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-            section === "direct"
-              ? "bg-[#09090B] text-white"
-              : "text-zinc-600 hover:bg-zinc-100"
-          }`}
-        >
-          <MessageCircle
-            className={`h-4 w-4 ${section === "direct" ? "text-[#FF5500]" : ""}`}
-          />
-          <span>Personal DMs</span>
-          {directUnread > 0 && (
-            <span className="rounded-full bg-[#FF5500] px-1.5 py-0.5 text-[10px] text-white tabular-nums">
-              {directUnread}
-            </span>
-          )}
-        </button>
-      </div>
-
-      {/* Responsive Split Inbox (Mobile Drill-Down / Desktop Two-Pane) */}
-      <div className="grid gap-5 md:grid-cols-12">
-        <div
-          className={`md:col-span-5 ${
-            mobileShowThread ? "hidden md:block" : "block"
-          }`}
-        >
-          {section === "arena" ? (
-            <ArenaMessages
-              conversations={arenaChats}
-              activeId={activeId}
-              onSelect={handleSelectConversation}
+          {/* Search */}
+          <label className="mt-3 flex h-11 items-center gap-2.5 rounded-xl bg-zinc-100 px-3.5 focus-within:ring-2 focus-within:ring-black">
+            <Search className="h-[18px] w-[18px] shrink-0 text-zinc-600" />
+            <span className="sr-only">Search chats and players</span>
+            <input
+              ref={searchRef}
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search"
+              className="w-full bg-transparent text-[15px] text-black placeholder:text-zinc-600 outline-none"
             />
-          ) : (
-            <PersonalDMs
-              conversations={directChats}
-              discoverPlayers={discoverPlayers}
-              activeId={activeId}
-              onSelect={handleSelectConversation}
-              onStartChatWithPlayer={handleStartChatWithPlayer}
-            />
+          </label>
+
+          {/* Active now */}
+          {activePlayers.length > 0 && (
+            <ul aria-label="Players to message" className="-mx-4 mt-4 flex gap-4 overflow-x-auto no-scrollbar mask-scroll-x px-4 pb-1">
+              {activePlayers.map((p) => (
+                <li key={p.id} className="shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openPlayer(p)}
+                    className="flex w-[72px] flex-col items-center gap-1.5 cursor-pointer"
+                  >
+                    <span className="relative h-16 w-16">
+                      <span className="relative block h-16 w-16 overflow-hidden rounded-full bg-zinc-200 ring-2 ring-brand ring-offset-2 ring-offset-background">
+                        <Image src={p.avatar_url} alt="" fill sizes="64px" className="object-cover" />
+                      </span>
+                      <span className="absolute right-0.5 bottom-0.5 h-4 w-4 rounded-full bg-emerald-500 ring-[3px] ring-background" />
+                    </span>
+                    <span className="w-full truncate text-center text-xs text-black">{p.full_name.split(" ")[0]}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
+
+          {/* Sections */}
+          <GlideTabs
+            ariaLabel="Message sections"
+            className="mt-4"
+            value={section}
+            onChange={switchSection}
+            items={[
+              { key: "arena", label: "Arenas", icon: Building2, badge: arenaChats.reduce((n, c) => n + c.unread_count, 0) },
+              { key: "direct", label: "Players", icon: MessageCircle, badge: directChats.reduce((n, c) => n + c.unread_count, 0) },
+            ]}
+          />
+          <p id="inbox-hold-hint" className="mt-3 mb-1 text-xs text-zinc-600">
+            <span className="md:hidden">Press and hold a chat for options.</span>
+            <span className="hidden md:inline">Right-click a chat, or use its ••• button, for options.</span>
+          </p>
+
+          <InboxList
+            conversations={listed}
+            activeId={activeId}
+            pinned={pinned}
+            muted={muted}
+            collapsingId={collapsingId}
+            onSelect={handleSelectConversation}
+            onOptions={setOptionsFor}
+          />
         </div>
 
         <div
@@ -223,6 +336,51 @@ export function MessagesScreen({
           )}
         </div>
       </div>
+      <BottomSheet open={optionsFor !== null} onClose={closeOptions} title={optionsFor?.title ?? "Chat options"}>
+        {optionsFor && (
+          <ul className="stagger-rows -mx-2 pb-2">
+            <li>
+              <button type="button" className={sheetItem} onClick={() => runOption("pin")}>
+                {pinned.has(optionsFor.id) ? <PinOff className="h-5 w-5" /> : <Pin className="h-5 w-5" />}
+                {pinned.has(optionsFor.id) ? "Unpin chat" : "Pin to top"}
+              </button>
+            </li>
+            <li>
+              <button type="button" className={sheetItem} onClick={() => runOption("mute")}>
+                {muted.has(optionsFor.id) ? <Bell className="h-5 w-5" /> : <BellOff className="h-5 w-5" />}
+                {muted.has(optionsFor.id) ? "Unmute notifications" : "Mute notifications"}
+              </button>
+            </li>
+            <li>
+              <button type="button" className={sheetItem} onClick={() => runOption("read")}>
+                <MailOpen className="h-5 w-5" />
+                {optionsUnread > 0 ? "Mark as read" : "Mark as unread"}
+              </button>
+            </li>
+            {optionsFor.kind === "ARENA" && optionsFor.venue_slug && (
+              <li>
+                <Link href={`/venues/${optionsFor.venue_slug}`} className={sheetItem} onClick={closeOptions}>
+                  <CalendarCheck className="h-5 w-5" /> View arena
+                </Link>
+              </li>
+            )}
+            <li className="my-1 border-t border-black/5" aria-hidden />
+            <li>
+              <button type="button" className={`${sheetItem} text-red-700`} onClick={() => runOption("delete")}>
+                <Trash2 className="h-5 w-5" /> Delete chat
+              </button>
+            </li>
+          </ul>
+        )}
+      </BottomSheet>
+
+      {lastDeleted && (
+        <UndoToast
+          message={`Chat with ${lastDeleted.conv.title} deleted`}
+          onUndo={undoDelete}
+          onExpire={() => setLastDeleted(null)}
+        />
+      )}
     </div>
   );
 }

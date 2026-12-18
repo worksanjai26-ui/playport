@@ -81,7 +81,7 @@ export function VenueCreateForm() {
         <select
           value={categorySlug}
           onChange={(e) => setCategorySlug(e.target.value)}
-          className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm"
+          className="h-10 w-full rounded-xl border border-black/10 bg-white px-3 text-sm"
         >
           <option value="turf">Turf</option>
           <option value="gym">Gym &amp; Fitness</option>
@@ -133,7 +133,7 @@ export function VenueCreateForm() {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
-          className="w-full rounded-xl border border-zinc-200 p-3 text-sm focus:border-[#FF5500] focus:outline-none"
+          className="w-full rounded-xl border border-black/10 p-3 text-sm focus:border-brand focus:outline-none"
           placeholder="Describe pitch/court dimensions, lighting, parking, and facilities..."
           required
         />

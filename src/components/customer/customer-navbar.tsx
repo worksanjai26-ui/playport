@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ArrowLeft,
   MapPin,
   Search,
   Navigation,
@@ -12,12 +13,15 @@ import {
   X,
   Building2,
   ShieldCheck,
-  CalendarCheck,
   MessageCircle,
+  Settings,
+  LogOut,
+  LogIn,
 } from "lucide-react";
 import { BrandLogo } from "@/components/common/brand-logo";
 import { MOBILE_NAV_TABS } from "@/components/customer/main-bottom-navigation";
 import { Button } from "@/components/ui/button";
+import { ThemeSwitchRow, ThemeToggle } from "@/components/ui/theme-toggle";
 import { CHENNAI_LOCALITIES, DISTANCE_OPTIONS_KM } from "@/lib/location/chennai";
 
 interface CustomerNavbarProps {
@@ -25,13 +29,18 @@ interface CustomerNavbarProps {
   userName?: string | null;
   roles?: string[];
   unreadMessagesCount?: number;
+  isDemo?: boolean;
 }
+
+const drawerItem =
+  "flex min-h-12 w-full items-center gap-3 rounded-[10px] px-3 text-sm font-semibold text-black hover:bg-zinc-100 cursor-pointer";
 
 export function CustomerNavbar({
   userEmail,
   userName,
   roles = [],
   unreadMessagesCount = 0,
+  isDemo = false,
 }: CustomerNavbarProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -40,6 +49,67 @@ export function CustomerNavbar({
   const [radiusKm, setRadiusKm] = useState<number>(25);
   const [gpsStatus, setGpsStatus] = useState<string>("");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [barQuery, setBarQuery] = useState("");
+  // Close the drawer as soon as the page changes.
+  const [openedOnPath, setOpenedOnPath] = useState(pathname);
+  if (openedOnPath !== pathname) {
+    setOpenedOnPath(pathname);
+    setMobileOpen(false);
+    setSearchOpen(false);
+  }
+
+  // Header slides away while scrolling down and returns on the first scroll up.
+  const headerRef = useRef<HTMLElement>(null);
+  const keepHeader = mobileOpen || searchOpen;
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = headerRef.current;
+    const ro = el ? new ResizeObserver(() => root.style.setProperty("--header-h", `${el.offsetHeight}px`)) : null;
+    if (el && ro) ro.observe(el);
+    let lastY = window.scrollY;
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        const dy = y - lastY;
+        if (keepHeader || y < 80 || dy < -4) root.dataset.header = "shown";
+        else if (dy > 6) root.dataset.header = "hidden";
+        lastY = y;
+        ticking = false;
+      });
+    };
+    if (keepHeader) root.dataset.header = "shown";
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      ro?.disconnect();
+    };
+  }, [keepHeader]);
+
+  // Header menu closes on outside tap or Escape.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) setMobileOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobileOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [mobileOpen]);
+
+  function submitBarSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const q = barQuery.trim();
+    setSearchOpen(false);
+    router.push(q ? `/explore?q=${encodeURIComponent(q)}` : "/explore");
+  }
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -76,7 +146,40 @@ export function CustomerNavbar({
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur-md">
+    <header ref={headerRef} className="site-header sticky top-0 z-40 border-b border-black/10 bg-white/95 backdrop-blur-md">
+      {searchOpen && (
+        <form
+          role="search"
+          onSubmit={submitBarSearch}
+          onKeyDown={(e) => e.key === "Escape" && setSearchOpen(false)}
+          className="animate-search-expand absolute inset-x-0 top-0 z-50 flex h-16 items-center gap-2 bg-white px-3 sm:px-6"
+        >
+          <button
+            type="button"
+            onClick={() => setSearchOpen(false)}
+            aria-label="Close search"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-black hover:bg-zinc-100 cursor-pointer"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <label className="flex h-11 flex-1 items-center gap-2 rounded-xl bg-zinc-100 px-3.5 focus-within:ring-2 focus-within:ring-black">
+            <Search className="h-4.5 w-4.5 shrink-0 text-zinc-600" />
+            <span className="sr-only">Search venues</span>
+            <input
+              autoFocus
+              type="search"
+              enterKeyHint="search"
+              value={barQuery}
+              onChange={(e) => setBarQuery(e.target.value)}
+              placeholder="Turf, badminton, Velachery…"
+              className="w-full bg-transparent text-sm font-medium text-black placeholder:text-zinc-600 outline-none"
+            />
+          </label>
+          <Button type="submit" variant="accent" size="sm" className="shrink-0">
+            Search
+          </Button>
+        </form>
+      )}
       {/* Row 1: Primary Brand, Desktop 5-Section Navigation & Portals */}
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-7 shrink-0">
@@ -95,13 +198,13 @@ export function CustomerNavbar({
                   href={tab.href}
                   className={`relative inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                     active
-                      ? "text-[#FF5500]"
-                      : "text-zinc-700 hover:text-[#FF5500]"
+                      ? "text-black"
+                      : "text-zinc-700 hover:text-black"
                   }`}
                 >
                   {tab.label}
                   {tab.key === "messages" && unreadMessagesCount > 0 && (
-                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF5500] px-1 text-[10px] font-bold text-white tabular-nums">
+                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white tabular-nums">
                       {unreadMessagesCount}
                     </span>
                   )}
@@ -112,8 +215,8 @@ export function CustomerNavbar({
               href="/bookings"
               className={`whitespace-nowrap transition-colors ${
                 pathname.startsWith("/bookings")
-                  ? "text-[#FF5500]"
-                  : "text-zinc-700 hover:text-[#FF5500]"
+                  ? "text-black"
+                  : "text-zinc-700 hover:text-black"
               }`}
             >
               My Bookings
@@ -123,11 +226,21 @@ export function CustomerNavbar({
 
         {/* Right Portals & Auth (Desktop) */}
         <div className="hidden items-center gap-2.5 md:flex shrink-0">
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Search venues"
+            aria-expanded={searchOpen}
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+          >
+            <Search className="h-5 w-5" strokeWidth={1.85} />
+          </button>
+          <ThemeToggle />
           <Link
             href="/owner/dashboard"
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 transition-colors"
           >
-            <Building2 className="h-4 w-4 text-[#FF5500]" strokeWidth={1.75} />
+            <Building2 className="h-4 w-4 text-brand" strokeWidth={1.75} />
             Partner Hub
           </Link>
           <Link
@@ -166,28 +279,32 @@ export function CustomerNavbar({
 
         {/* Mobile Quick Actions (Bottom Bar handles 5 primary destinations) */}
         <div className="flex items-center gap-1.5 md:hidden">
-          <Link
-            href="/explore"
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
             aria-label="Search venues"
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-700 hover:bg-zinc-100"
+            aria-expanded={searchOpen}
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-700 hover:bg-zinc-100 cursor-pointer"
           >
             <Search className="h-5 w-5" strokeWidth={1.85} />
-          </Link>
+          </button>
           <Link
             href="/messages"
             aria-label="Messages"
-            className="relative flex h-10 w-10 items-center justify-center rounded-xl text-zinc-700 hover:bg-zinc-100"
+            className="relative flex h-11 w-11 items-center justify-center rounded-xl text-zinc-700 hover:bg-zinc-100"
           >
             <MessageCircle className="h-5 w-5" strokeWidth={1.85} />
             {unreadMessagesCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-[#FF5500] ring-2 ring-white" />
+              <span className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-white" />
             )}
           </Link>
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-800 hover:bg-zinc-100"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-800 hover:bg-zinc-100"
             aria-label="More options"
+            aria-haspopup="true"
+            aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -195,19 +312,19 @@ export function CustomerNavbar({
       </div>
 
       {/* Row 2: Dedicated Discovery & Location Search Bar (Desktop/Tablet) */}
-      <div className="hidden border-t border-zinc-100 bg-zinc-50/85 py-2.5 md:block">
+      <div className="hidden border-t border-black/5 bg-zinc-50/85 py-2.5 md:block">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <form
             onSubmit={handleSearch}
-            className="mx-auto flex max-w-4xl items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-2xs focus-within:border-[#FF5500]"
+            className="mx-auto flex max-w-4xl items-center gap-2 rounded-2xl border border-black/10 bg-white p-1.5 shadow-2xs focus-within:border-brand"
           >
-            <div className="flex items-center gap-2 border-r border-zinc-200 pl-2.5 pr-3 shrink-0">
-              <MapPin className="h-4 w-4 text-[#FF5500] shrink-0" strokeWidth={1.75} />
+            <div className="flex items-center gap-2 border-r border-black/10 pl-2.5 pr-3 shrink-0">
+              <MapPin className="h-4 w-4 text-brand shrink-0" strokeWidth={1.75} />
               <select
                 aria-label="Select city or locality"
                 value={selectedLocality}
                 onChange={(e) => setSelectedLocality(e.target.value)}
-                className="bg-transparent text-sm font-semibold text-[#09090B] focus:outline-none cursor-pointer"
+                className="bg-transparent text-sm font-semibold text-black focus:outline-none cursor-pointer"
               >
                 {CHENNAI_LOCALITIES.map((loc) => (
                   <option key={loc.name} value={loc.name}>
@@ -217,7 +334,7 @@ export function CustomerNavbar({
               </select>
             </div>
 
-            <div className="flex items-center border-r border-zinc-200 pr-3 shrink-0">
+            <div className="flex items-center border-r border-black/10 pr-3 shrink-0">
               <select
                 aria-label="Search radius"
                 value={radiusKm}
@@ -235,7 +352,7 @@ export function CustomerNavbar({
             <button
               type="button"
               onClick={handleUseGps}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#FF5500] hover:bg-orange-50 transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold text-black hover:bg-brand-tint transition-colors cursor-pointer shrink-0"
             >
               <Navigation className="h-3.5 w-3.5" strokeWidth={1.75} />
               Near Me
@@ -246,7 +363,7 @@ export function CustomerNavbar({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search football turf, gym, swimming, badminton, or city..."
-              className="min-w-0 flex-1 bg-transparent px-2 text-sm text-[#09090B] placeholder:text-zinc-400 focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent px-2 text-sm text-black placeholder:text-zinc-400 focus:outline-none"
             />
 
             <Button type="submit" variant="accent" size="sm" className="shrink-0 px-4 h-9">
@@ -258,71 +375,59 @@ export function CustomerNavbar({
       </div>
 
       {gpsStatus && (
-        <div className="bg-orange-50 px-4 py-1.5 text-center text-xs font-medium text-orange-900">
+        <div className="bg-brand-tint px-4 py-1.5 text-center text-xs font-medium text-black">
           {gpsStatus}
         </div>
       )}
 
       {/* Mobile Utility Drawer (Secondary Portals & Quick Search) */}
       {mobileOpen && (
-        <div className="border-t border-zinc-200 bg-white px-4 py-4 space-y-3 md:hidden">
-          <form onSubmit={handleSearch} className="flex gap-2">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search sports & entertainment arenas..."
-              className="min-w-0 flex-1 rounded-xl border border-zinc-200 px-3 py-2 text-sm"
-            />
-            <Button type="submit" variant="accent" size="sm">
-              Search
-            </Button>
-          </form>
-          <div className="grid grid-cols-2 gap-2 text-sm font-semibold">
-            <Link
-              href="/bookings"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-xl bg-zinc-100 px-3 py-2.5 flex items-center gap-1.5"
-            >
-              <CalendarCheck className="h-4 w-4 text-[#FF5500]" /> My Bookings
-            </Link>
-            <Link
-              href="/categories"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-xl bg-zinc-100 px-3 py-2.5"
-            >
-              All Sports
-            </Link>
-            <Link
-              href="/owner/dashboard"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-xl bg-[#09090B] text-white px-3 py-2.5"
-            >
-              Partner Hub
-            </Link>
-            <Link
-              href="/admin/dashboard"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-xl bg-zinc-900 text-[#FF5500] px-3 py-2.5"
-            >
-              Admin
-            </Link>
-          </div>
-          {!userEmail && (
-            <div className="flex gap-2 pt-1">
-              <Link href="/login" onClick={() => setMobileOpen(false)} className="flex-1">
-                <Button variant="outline" className="w-full">
-                  Log in
-                </Button>
+        <nav
+          aria-label="More"
+          className="animate-menu-pop origin-top-right absolute right-3 top-[calc(100%+6px)] w-64 rounded-2xl border border-black/10 bg-white p-1.5 shadow-layered-lg md:hidden"
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest("a")) setMobileOpen(false);
+          }}
+        >
+          <ul className="stagger-rows">
+            <li>
+              <Link href="/owner/dashboard" className={drawerItem}>
+                <Building2 className="h-5 w-5 text-brand" strokeWidth={1.75} /> Partner Hub
               </Link>
-              <Link href="/register" onClick={() => setMobileOpen(false)} className="flex-1">
-                <Button variant="accent" className="w-full">
-                  Sign up
-                </Button>
+            </li>
+            <li>
+              <Link href="/admin/dashboard" className={drawerItem}>
+                <ShieldCheck className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Admin
               </Link>
-            </div>
-          )}
-        </div>
+            </li>
+            <li>
+              <Link
+                href="/profile#settings"
+                className={drawerItem}
+                onClick={() => window.setTimeout(() => window.dispatchEvent(new Event("hashchange")), 60)}
+              >
+                <Settings className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Settings
+              </Link>
+            </li>
+            <li className="px-3 py-2.5">
+              <ThemeSwitchRow />
+            </li>
+            <li className="my-1 border-t border-black/5" aria-hidden />
+            <li>
+              {userEmail && !isDemo ? (
+                <form action="/api/auth/logout" method="post">
+                  <button type="submit" className={`${drawerItem} text-red-700`}>
+                    <LogOut className="h-5 w-5" strokeWidth={1.75} /> Log out
+                  </button>
+                </form>
+              ) : (
+                <Link href="/login" className={drawerItem}>
+                  <LogIn className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Log in or sign up
+                </Link>
+              )}
+            </li>
+          </ul>
+        </nav>
       )}
     </header>
   );

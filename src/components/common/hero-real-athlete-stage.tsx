@@ -169,7 +169,7 @@ export function HeroRealAthleteStage({ children }: { children: React.ReactNode }
         {/* Cinematic Dark & Orange Rim Readability Overlays */}
         <div className="absolute inset-0 bg-gradient-to-r from-[#09090B] via-[#09090B]/80 to-[#09090B]/20 lg:via-[#09090B]/65" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-transparent to-[#09090B]/45" />
-        <div className="absolute -right-24 top-1/4 h-96 w-96 rounded-full bg-[#FF5500]/20 blur-3xl mix-blend-screen" />
+        <div className="absolute -right-24 top-1/4 h-96 w-96 rounded-full bg-brand/20 blur-3xl mix-blend-screen" />
 
         {!reducedMotion && (
           <div className="animate-arena-sweep absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/[0.04] to-transparent" />
@@ -190,7 +190,7 @@ export function HeroRealAthleteStage({ children }: { children: React.ReactNode }
               }}
             >
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                <span className="text-xs font-semibold uppercase tracking-widest text-[#FF5500]">
+                <span className="text-xs font-semibold uppercase tracking-widest text-brand">
                   {current.category}
                 </span>
                 <span className="text-sm font-bold tabular-nums text-white">
@@ -203,7 +203,7 @@ export function HeroRealAthleteStage({ children }: { children: React.ReactNode }
                   {current.venue}
                 </h2>
                 <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-zinc-300">
-                  <MapPin className="h-3.5 w-3.5 text-[#FF5500]" strokeWidth={1.75} />
+                  <MapPin className="h-3.5 w-3.5 text-brand" strokeWidth={1.75} />
                   {current.locality}
                 </p>
               </div>
@@ -211,7 +211,7 @@ export function HeroRealAthleteStage({ children }: { children: React.ReactNode }
               <div className="mt-5">
                 <Link
                   href={current.href}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF5500] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#E04800] transition-colors"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover transition-colors"
                 >
                   Book This Arena
                   <ArrowUpRight className="h-4 w-4" strokeWidth={2} />

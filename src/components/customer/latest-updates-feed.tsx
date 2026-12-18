@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { Squash } from "@/components/ui/squash";
 import Link from "next/link";
 import { ArrowRight, Bookmark, Clock, Heart, Share2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -33,7 +34,7 @@ export function LatestUpdatesFeed({
         return (
           <article
             key={update.id}
-            className="flex flex-col gap-4 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs transition-colors hover:border-[#FF5500]/50 sm:flex-row sm:items-center"
+            className="flex flex-col gap-4 overflow-hidden rounded-2xl border border-black/10 bg-white p-4 shadow-2xs transition-colors hover:border-brand/50 sm:flex-row sm:items-center"
           >
             <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-xl bg-[#09090B] sm:h-32 sm:w-48">
               <Image
@@ -53,7 +54,7 @@ export function LatestUpdatesFeed({
                   </Badge>
                 )}
                 <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500">
-                  <Clock className="h-3 w-3 text-[#FF5500]" />
+                  <Clock className="h-3 w-3 text-brand" />
                   {new Intl.DateTimeFormat("en-IN", {
                     day: "2-digit",
                     month: "short",
@@ -64,7 +65,7 @@ export function LatestUpdatesFeed({
                 </span>
               </div>
 
-              <h3 className="mt-1.5 text-base font-bold leading-snug text-[#09090B]">
+              <h3 className="mt-1.5 text-base font-bold leading-snug text-black">
                 {update.title}
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-zinc-600">
@@ -78,11 +79,11 @@ export function LatestUpdatesFeed({
                     onClick={() => onToggleLike(update.id)}
                     className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold cursor-pointer ${
                       liked
-                        ? "bg-orange-50 text-[#FF5500]"
+                        ? "bg-brand-tint text-black"
                         : "text-zinc-600 hover:bg-zinc-100"
                     }`}
                   >
-                    <Heart className={`h-3.5 w-3.5 ${liked ? "fill-[#FF5500]" : ""}`} />
+                    <Squash active={liked}><Heart className={`h-3.5 w-3.5 ${liked ? "fill-brand" : ""}`} /></Squash>
                     <span className="tabular-nums">{likes}</span>
                   </button>
                   <button
@@ -91,11 +92,11 @@ export function LatestUpdatesFeed({
                     aria-label="Save update"
                     className={`inline-flex h-8 w-8 items-center justify-center rounded-xl cursor-pointer ${
                       saved
-                        ? "bg-orange-50 text-[#FF5500]"
+                        ? "bg-brand-tint text-black"
                         : "text-zinc-600 hover:bg-zinc-100"
                     }`}
                   >
-                    <Bookmark className={`h-3.5 w-3.5 ${saved ? "fill-[#FF5500]" : ""}`} />
+                    <Bookmark className={`h-3.5 w-3.5 ${saved ? "fill-brand" : ""}`} />
                   </button>
                   <button
                     type="button"
@@ -109,7 +110,7 @@ export function LatestUpdatesFeed({
 
                 <Link
                   href={update.cta_href}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#FF5500] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-black hover:underline"
                 >
                   {update.cta_label}
                   <ArrowRight className="h-3.5 w-3.5" />

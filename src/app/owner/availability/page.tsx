@@ -5,7 +5,7 @@ export default function OwnerAvailabilityPage() {
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
-        <h1 className="font-display text-3xl font-black uppercase text-[#09090B]">
+        <h1 className="font-display text-3xl font-extrabold uppercase text-black">
           Availability &amp; Operating Hours
         </h1>
         <p className="text-sm text-zinc-500">
@@ -16,7 +16,7 @@ export default function OwnerAvailabilityPage() {
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <h2 className="font-display text-xl font-extrabold uppercase text-[#09090B]">
+          <h2 className="font-display text-xl font-extrabold uppercase text-black">
             Automatic Double-Booking &amp; Block Protection
           </h2>
           <Badge variant="success">Asia/Kolkata IST</Badge>

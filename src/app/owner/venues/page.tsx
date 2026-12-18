@@ -7,7 +7,7 @@ export default function OwnerVenuesPage() {
     <div className="space-y-6 max-w-5xl">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-black uppercase text-[#09090B]">
+          <h1 className="font-display text-3xl font-extrabold uppercase text-black">
             Business &amp; Venue Management
           </h1>
           <p className="text-sm text-zinc-500">
@@ -20,7 +20,7 @@ export default function OwnerVenuesPage() {
 
       <Card>
         <CardHeader>
-          <h2 className="text-base font-bold text-[#09090B]">
+          <h2 className="text-base font-bold text-black">
             Register / Submit New Venue
           </h2>
           <p className="text-xs text-zinc-500">

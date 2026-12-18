@@ -37,7 +37,7 @@ export function Hero3DExperience({ children }: { children: React.ReactNode }) {
           backgroundSize: "52px 52px",
         }}
       />
-      <div className="pointer-events-none absolute -left-24 top-0 h-96 w-96 rounded-full bg-[#FF5500]/15 blur-3xl" />
+      <div className="pointer-events-none absolute -left-24 top-0 h-96 w-96 rounded-full bg-brand/15 blur-3xl" />
 
       {/* Full-Viewport Transparent Real-Time 3D Human Athlete + Cannon-es Football */}
       <HeroHumanBackground
@@ -65,7 +65,7 @@ export function Hero3DExperience({ children }: { children: React.ReactNode }) {
         <div className="mx-auto w-full max-w-7xl px-4 pb-6 sm:px-6">
           <div className="inline-flex max-w-full flex-col gap-2 rounded-2xl border border-zinc-800 bg-black/80 p-2.5 backdrop-blur-md shadow-2xl">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="px-2 font-mono-tech text-[10px] font-bold uppercase tracking-widest text-[#FF5500]">
+              <span className="px-2 font-mono-tech text-[10px] font-bold uppercase tracking-widest text-brand">
                 MOCAP STUDIO
               </span>
 
@@ -78,7 +78,7 @@ export function Hero3DExperience({ children }: { children: React.ReactNode }) {
                     onClick={() => setActiveState(spec.state)}
                     className={`rounded-xl px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wide transition-all cursor-pointer ${
                       selected
-                        ? "bg-[#FF5500] text-white shadow-[0_6px_16px_-4px_rgba(255,85,0,0.75)]"
+                        ? "bg-brand text-white shadow-[0_6px_16px_-4px_rgba(255,85,0,0.75)]"
                         : "bg-zinc-900/90 text-zinc-300 hover:bg-zinc-800 hover:text-white"
                     }`}
                   >
@@ -93,10 +93,10 @@ export function Hero3DExperience({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setPaused((p) => !p)}
                 aria-label={paused ? "Resume 3D animation" : "Pause 3D animation"}
-                className="inline-flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-bold text-zinc-200 hover:border-[#FF5500] cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-bold text-zinc-200 hover:border-brand cursor-pointer"
               >
                 {paused ? (
-                  <Play className="h-3.5 w-3.5 text-[#FF5500]" />
+                  <Play className="h-3.5 w-3.5 text-brand" />
                 ) : (
                   <Pause className="h-3.5 w-3.5" />
                 )}
@@ -107,9 +107,9 @@ export function Hero3DExperience({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setSpeed((s) => (s === 1 ? 1.4 : s === 1.4 ? 0.6 : 1))}
                 title="Cycle animation playback speed"
-                className="inline-flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 font-mono-tech text-[11px] font-bold text-zinc-200 hover:border-[#FF5500] cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 font-mono-tech text-[11px] font-bold text-zinc-200 hover:border-brand cursor-pointer"
               >
-                <Gauge className="h-3.5 w-3.5 text-[#FF5500]" />
+                <Gauge className="h-3.5 w-3.5 text-brand" />
                 {speed}x
               </button>
 
@@ -119,14 +119,14 @@ export function Hero3DExperience({ children }: { children: React.ReactNode }) {
                 aria-label="Show 3D animation asset source details"
                 className="inline-flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-[11px] font-bold text-zinc-300 hover:text-white cursor-pointer"
               >
-                <Info className="h-3.5 w-3.5 text-[#FF5500]" />
+                <Info className="h-3.5 w-3.5 text-brand" />
                 Mocap Info
               </button>
             </div>
 
             {showAssetInfo && activeStatus && (
               <div className="rounded-xl border border-zinc-800 bg-zinc-950/95 px-3 py-2 text-[11px] text-zinc-300">
-                <span className="font-mono-tech font-bold uppercase text-[#FF5500]">
+                <span className="font-mono-tech font-bold uppercase text-brand">
                   [{activeStatus.loaded ? "ACTIVE MOCAP" : "LOADING"}]
                 </span>{" "}
                 {activeStatus.description} • {activeStatus.duration.toFixed(2)}s

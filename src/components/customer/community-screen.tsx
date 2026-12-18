@@ -7,7 +7,7 @@ import { CheckCircle2, Film, LayoutGrid, Users } from "lucide-react";
 import { CommunityPost as CommunityPostCard } from "@/components/customer/community-post";
 import { ReelsViewer } from "@/components/customer/reels-viewer";
 import { CreatePost } from "@/components/customer/create-post";
-import { Badge } from "@/components/ui/badge";
+import { GlideTabs } from "@/components/ui/glide-tabs";
 import type { CommunityPost, SocialUserProfile, VenueSummary } from "@/types";
 
 interface CommunityScreenProps {
@@ -184,10 +184,11 @@ export function CommunityScreen({
       {/* Header & Sub-Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <Badge variant="accent" className="mb-1.5">
+          <span className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm">
+            <Users className="h-3 w-3" />
             PlayPort Sports Network
-          </Badge>
-          <h1 className="font-display text-3xl font-black uppercase tracking-normal text-[#09090B]">
+          </span>
+          <h1 className="font-display text-3xl font-extrabold uppercase tracking-normal text-black">
             Community &amp; Highlights
           </h1>
         </div>
@@ -205,43 +206,19 @@ export function CommunityScreen({
       </div>
 
       {/* Primary View Switcher: Feed | Reels | Players */}
-      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-2xs">
-        <button
-          type="button"
-          onClick={() => setView("feed")}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-            view === "feed" ? "bg-[#09090B] text-white" : "text-zinc-600 hover:bg-zinc-100"
-          }`}
-        >
-          <LayoutGrid className={`h-4 w-4 ${view === "feed" ? "text-[#FF5500]" : ""}`} />
-          <span>Feed</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setView("reels")}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-            view === "reels" ? "bg-[#09090B] text-white" : "text-zinc-600 hover:bg-zinc-100"
-          }`}
-        >
-          <Film className={`h-4 w-4 ${view === "reels" ? "text-[#FF5500]" : ""}`} />
-          <span>Reels</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setView("players")}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-            view === "players" ? "bg-[#09090B] text-white" : "text-zinc-600 hover:bg-zinc-100"
-          }`}
-        >
-          <Users className={`h-4 w-4 ${view === "players" ? "text-[#FF5500]" : ""}`} />
-          <span>Players</span>
-        </button>
-      </div>
+      <GlideTabs
+        ariaLabel="Community sections"
+        value={view}
+        onChange={setView}
+        items={[
+          { key: "feed", label: "Feed", icon: LayoutGrid },
+          { key: "reels", label: "Reels", icon: Film },
+          { key: "players", label: "Players", icon: Users },
+        ]}
+      />
 
       {/* Sport Filter Strip */}
-      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar mask-scroll-x pb-1">
         {SPORT_FILTERS.map((sport) => (
           <button
             key={sport}
@@ -249,8 +226,8 @@ export function CommunityScreen({
             onClick={() => setSportFilter(sport)}
             className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               sportFilter === sport
-                ? "bg-[#FF5500] text-white"
-                : "border border-zinc-200 bg-white text-zinc-700 hover:border-[#FF5500]"
+                ? "bg-brand text-white"
+                : "border border-black/10 bg-white text-zinc-700 hover:border-brand"
             }`}
           >
             {sport}
@@ -259,7 +236,7 @@ export function CommunityScreen({
       </div>
 
       {shareNote && (
-        <div className="rounded-xl border border-[#FF5500]/30 bg-orange-50 px-4 py-2 text-xs font-semibold text-[#09090B]">
+        <div className="rounded-xl border border-brand/30 bg-brand-tint px-4 py-2 text-xs font-semibold text-black">
           {shareNote}
         </div>
       )}
@@ -313,12 +290,12 @@ export function CommunityScreen({
             return (
               <div
                 key={player.id}
-                className="flex flex-col justify-between rounded-3xl border border-zinc-200 bg-white p-5 shadow-2xs"
+                className="flex flex-col justify-between rounded-3xl border border-black/10 bg-white p-5 shadow-2xs"
               >
                 <div className="flex items-start gap-4">
                   <Link
                     href={`/community/users/${encodeURIComponent(player.username)}`}
-                    className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-[#09090B] ring-2 ring-[#FF5500]/30"
+                    className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-[#09090B] ring-2 ring-brand/30"
                   >
                     <Image
                       src={player.avatar_url}
@@ -331,11 +308,11 @@ export function CommunityScreen({
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/community/users/${encodeURIComponent(player.username)}`}
-                      className="inline-flex items-center gap-1 font-bold text-[#09090B] hover:text-[#FF5500]"
+                      className="inline-flex items-center gap-1 font-bold text-black hover:text-black hover:underline"
                     >
                       <span>{player.full_name}</span>
                       {player.is_verified && (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#FF5500]" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-brand" />
                       )}
                     </Link>
                     <p className="text-xs text-zinc-500">
@@ -357,16 +334,16 @@ export function CommunityScreen({
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3">
+                <div className="mt-4 flex items-center justify-between border-t border-black/5 pt-3">
                   <div className="flex gap-4 text-xs">
                     <span>
-                      <strong className="text-[#09090B] tabular-nums">
+                      <strong className="text-black tabular-nums">
                         {player.posts_count}
                       </strong>{" "}
                       <span className="text-zinc-500">posts</span>
                     </span>
                     <span>
-                      <strong className="text-[#09090B] tabular-nums">
+                      <strong className="text-black tabular-nums">
                         {player.followers_count + (following && !player.is_following ? 1 : !following && player.is_following ? -1 : 0)}
                       </strong>{" "}
                       <span className="text-zinc-500">followers</span>
@@ -376,7 +353,7 @@ export function CommunityScreen({
                   <div className="flex gap-2">
                     <Link
                       href={`/community/users/${encodeURIComponent(player.username)}`}
-                      className="rounded-xl border border-zinc-200 px-3 py-1.5 text-xs font-bold text-[#09090B] hover:border-[#FF5500]"
+                      className="rounded-xl border border-black/10 px-3 py-1.5 text-xs font-bold text-black hover:border-brand"
                     >
                       Profile
                     </Link>
@@ -385,8 +362,8 @@ export function CommunityScreen({
                       onClick={() => handleToggleFollow(player.id)}
                       className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                         following
-                          ? "bg-zinc-100 text-[#09090B]"
-                          : "bg-[#FF5500] text-white"
+                          ? "bg-zinc-100 text-black"
+                          : "bg-brand text-white"
                       }`}
                     >
                       {following ? "Following" : "Follow"}

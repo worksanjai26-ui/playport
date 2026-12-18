@@ -41,8 +41,8 @@ export function SportsCategoryCard({
       onClick={() => onSelect(tile)}
       className={`group relative flex w-28 shrink-0 flex-col overflow-hidden rounded-2xl border text-left transition-all cursor-pointer active:scale-95 ${
         active
-          ? "border-[#FF5500] bg-[#09090B] text-white shadow-sm ring-1 ring-[#FF5500]"
-          : "border-zinc-200 bg-white text-[#09090B] hover:border-[#FF5500]/70"
+          ? "border-brand bg-[#09090B] text-white shadow-sm ring-1 ring-brand"
+          : "border-black/10 bg-white text-black hover:border-brand/70"
       }`}
     >
       <div className="relative h-16 w-full overflow-hidden bg-[#09090B]">

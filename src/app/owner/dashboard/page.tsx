@@ -31,7 +31,7 @@ export default function OwnerDashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-black uppercase text-[#09090B]">
+          <h1 className="font-display text-3xl font-extrabold uppercase text-black">
             Partner Overview
           </h1>
           <p className="text-sm text-zinc-500">
@@ -45,7 +45,7 @@ export default function OwnerDashboardPage() {
 
       {!configured && (
         <div className="rounded-2xl border border-zinc-800 bg-[#09090B] p-4 text-xs text-zinc-300">
-          Connect Supabase in <code className="font-mono-tech text-[#FF5500]">.env.local</code>{" "}
+          Connect Supabase in <code className="font-mono-tech text-brand">.env.local</code>{" "}
           and sign in as an <strong className="text-white">OWNER</strong> to populate live
           PostgreSQL metrics.
         </div>
@@ -60,10 +60,10 @@ export default function OwnerDashboardPage() {
                 <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">
                   {m.label}
                 </span>
-                <Icon className="h-4 w-4 text-[#FF5500]" />
+                <Icon className="h-4 w-4 text-brand" />
               </CardHeader>
               <CardContent>
-                <div className="font-mono-tech text-2xl font-extrabold text-[#09090B]">
+                <div className="font-mono-tech text-2xl font-extrabold text-black">
                   {m.value}
                 </div>
                 <p className="mt-1 text-xs text-zinc-500">{m.note}</p>
@@ -76,7 +76,7 @@ export default function OwnerDashboardPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <h2 className="font-display text-xl font-extrabold uppercase text-[#09090B]">
+            <h2 className="font-display text-xl font-extrabold uppercase text-black">
               Weekly Booking Volume
             </h2>
             <p className="text-xs text-zinc-500">
@@ -87,7 +87,7 @@ export default function OwnerDashboardPage() {
             <div className="flex h-44 items-end gap-3 rounded-xl bg-zinc-950 p-4">
               {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
                 <div key={day} className="flex-1 flex flex-col items-center gap-2">
-                  <div className="w-full rounded-t-lg bg-[#FF5500]/40 h-3" />
+                  <div className="w-full rounded-t-lg bg-brand/40 h-3" />
                   <span className="font-mono-tech text-[11px] font-bold text-zinc-400">{day}</span>
                 </div>
               ))}
@@ -97,7 +97,7 @@ export default function OwnerDashboardPage() {
 
         <Card>
           <CardHeader>
-            <h2 className="font-display text-xl font-extrabold uppercase text-[#09090B]">
+            <h2 className="font-display text-xl font-extrabold uppercase text-black">
               Quick Partner Actions
             </h2>
             <p className="text-xs text-zinc-500">
@@ -105,20 +105,20 @@ export default function OwnerDashboardPage() {
             </p>
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
-            <Link href="/owner/venues" className="rounded-xl border border-zinc-200 p-3.5 hover:border-[#FF5500]">
-              <p className="text-sm font-bold text-[#09090B]">Register Business</p>
+            <Link href="/owner/venues" className="rounded-xl border border-black/10 p-3.5 hover:border-brand">
+              <p className="text-sm font-bold text-black">Register Business</p>
               <p className="text-xs text-zinc-500">Submit KYC docs &amp; GPS coordinates</p>
             </Link>
-            <Link href="/owner/pricing" className="rounded-xl border border-zinc-200 p-3.5 hover:border-[#FF5500]">
-              <p className="text-sm font-bold text-[#09090B]">Configure Pricing</p>
+            <Link href="/owner/pricing" className="rounded-xl border border-black/10 p-3.5 hover:border-brand">
+              <p className="text-sm font-bold text-black">Configure Pricing</p>
               <p className="text-xs text-zinc-500">Hourly, Pass, Per-Person or Per-Game</p>
             </Link>
-            <Link href="/owner/availability" className="rounded-xl border border-zinc-200 p-3.5 hover:border-[#FF5500]">
-              <p className="text-sm font-bold text-[#09090B]">Manage Schedule</p>
+            <Link href="/owner/availability" className="rounded-xl border border-black/10 p-3.5 hover:border-brand">
+              <p className="text-sm font-bold text-black">Manage Schedule</p>
               <p className="text-xs text-zinc-500">Set hours, breaks &amp; manual blocks</p>
             </Link>
-            <Link href="/owner/earnings" className="rounded-xl border border-zinc-200 p-3.5 hover:border-[#FF5500]">
-              <p className="text-sm font-bold text-[#09090B]">View Net Payouts</p>
+            <Link href="/owner/earnings" className="rounded-xl border border-black/10 p-3.5 hover:border-brand">
+              <p className="text-sm font-bold text-black">View Net Payouts</p>
               <p className="text-xs text-zinc-500">After platform commission snapshot</p>
             </Link>
           </CardContent>

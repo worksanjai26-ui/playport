@@ -2,12 +2,17 @@
 @import "leaflet/dist/leaflet.css";
 
 :root {
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --header-offset: var(--header-h, 64px);
   --background: #fafafa;
   --foreground: #09090b;
   --obsidian: #09090b;
   --carbon: #141418;
-  --blaze: #ff5500;
-  --blaze-hover: #e04800;
+  /* PlayPort brand palette (UI/UX Design doc, section 2) */
+  --brand: #ff5500;
+  --brand-hover: #e04800;
+  --brand-tint: #fff1ea;
 }
 
 @theme inline {
@@ -15,10 +20,36 @@
   --color-foreground: var(--foreground);
   --color-obsidian: #09090b;
   --color-carbon: #141418;
-  --color-blaze: #ff5500;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Barlow Condensed", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-brand: #ff5500;
+  --color-brand-hover: #e04800;
+  --color-brand-tint: var(--brand-tint);
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Layered shadows: several soft layers read as real depth, one hard layer reads as a sticker. */
+  --shadow-layered: 0 0 0 1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 6px 6px -3px rgb(0 0 0 / 0.04), 0 12px 12px -6px rgb(0 0 0 / 0.04);
+  --shadow-layered-lg: 0 0 0 1px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.05), 0 6px 6px -3px rgb(0 0 0 / 0.05), 0 12px 12px -6px rgb(0 0 0 / 0.05), 0 24px 24px -12px rgb(0 0 0 / 0.06), 0 48px 48px -24px rgb(0 0 0 / 0.06);
+  --font-sans: "Poppins", system-ui, Arial, sans-serif;
+  --font-display: "Poppins", system-ui, Arial, sans-serif;
+  --font-mono: "Poppins", system-ui, Arial, sans-serif;
+}
+
+/* App-style press feedback (UI/UX doc 5.1/7.1: press = scale 0.95, ~100 ms).
+   In the base layer so any explicit active:scale-* utility still wins.
+   Tailwind v4 uses the separate `scale` property, so this never fights translate. */
+@layer base {
+  button:not(:disabled),
+  [role="button"],
+  a[class*="rounded"] {
+    transition-property: scale, color, background-color, border-color, opacity, box-shadow;
+    transition-duration: 100ms;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled):active,
+  [role="button"]:active,
+  a[class*="rounded"]:active {
+    scale: 0.95;
+  }
 }
 
 body {
@@ -34,6 +65,7 @@ body {
 
 .font-mono-tech {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 /* =========================================================
@@ -247,6 +279,29 @@ body {
    MOBILE SAFE AREA & HORIZONTAL SCROLL RAIL UTILITIES
    ========================================================= */
 
+@keyframes sheetUp {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.animate-sheet-up {
+  animation: sheetUp 320ms var(--ease-out-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-up { animation: none; }
+}
+
+/* Bottom nav hide/show (UI/UX doc 5.2), toggled by useHideBottomNav */
+.bottom-nav {
+  transition: transform 200ms ease-out;
+}
+
+html[data-bottom-nav="hidden"] .bottom-nav {
+  transform: translateY(100%);
+  pointer-events: none;
+}
+
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -258,4 +313,262 @@ body {
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* ---------- App motion kit (menus, tabs, toasts, loading, success) ---------- */
+/* Origin-aware menu: grows from the corner nearest its button. */
+@keyframes menuPop {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-menu-pop { animation: menuPop 250ms var(--ease-out-strong) both; }
+
+/* Stacked items: each row slides in a beat after the one before. */
+@keyframes stackIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-stack-in { animation: stackIn 250ms var(--ease-out-strong) both; }
+
+/* Toast / undo bar */
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-toast-in { animation: toastIn 180ms ease-out both; }
+
+/* Skeleton shimmer */
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+.skeleton {
+  border-radius: 0.75rem;
+  background: linear-gradient(90deg, var(--color-zinc-100) 25%, var(--color-zinc-200) 37%, var(--color-zinc-100) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+
+/* Content fades in when it replaces a skeleton */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-up { animation: fadeUp 200ms ease-out both; }
+
+/* Checkmark draw (booking confirmed) */
+@keyframes drawStroke { to { stroke-dashoffset: 0; } }
+@keyframes popCircle {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.check-circle { animation: popCircle 320ms ease-out both; transform-origin: center; }
+.check-path {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: drawStroke 360ms 220ms ease-out forwards;
+}
+
+/* Collapse a removed row smoothly (height to 0) */
+.collapse-row {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 220ms ease, opacity 180ms ease, margin 220ms ease;
+}
+.collapse-row > * { overflow: hidden; min-height: 0; }
+.collapse-row[data-collapsed="true"] { grid-template-rows: 0fr; opacity: 0; margin-top: 0; margin-bottom: 0; }
+
+/* Readable line length for long text */
+.prose-width { max-width: 65ch; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-menu-pop, .animate-stack-in, .animate-toast-in, .animate-fade-up,
+  .check-circle, .check-path, .skeleton { animation: none !important; }
+  .check-path { stroke-dashoffset: 0; }
+  .collapse-row { transition: none; }
+}
+
+/* Page hand-off: opacity only (no transform, so fixed sheets inside pages still work) */
+@keyframes pageIn { from { opacity: 0; } to { opacity: 1; } }
+.animate-page-in { animation: pageIn 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .animate-page-in { animation: none; } }
+
+@keyframes progressSlide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
+/* Search bar expands out of its icon (right edge) to full width */
+@keyframes searchExpand {
+  from { clip-path: inset(0 0 0 82% round 12px); opacity: 0.6; }
+  to { clip-path: inset(0 0 0 0 round 0); opacity: 1; }
+}
+.animate-search-expand { animation: searchExpand 220ms cubic-bezier(0.3, 0.9, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .animate-search-expand { animation: none; } }
+
+@keyframes undoTimer { from { width: 100%; } to { width: 0%; } }
+
+/* ---------- Dark theme ----------
+   Utilities compile to var(--color-*), so remapping the neutral scale flips every page.
+   Surfaces that are dark by design, photos and orange elements keep the light values. */
+html.dark {
+  color-scheme: dark;
+  --background: #09090b;
+  --foreground: #fafafa;
+  --color-white: #131316;
+  --color-black: #fafafa;
+  --color-zinc-50: #18181b;
+  --color-zinc-100: #212126;
+  --color-zinc-200: #2f2f35;
+  --color-zinc-300: #3f3f46;
+  --color-zinc-400: #71717a;
+  --color-zinc-500: #a1a1aa;
+  --color-zinc-600: #b9b9c1;
+  --color-zinc-700: #d4d4d8;
+  --color-zinc-800: #e4e4e7;
+  --color-zinc-900: #f4f4f5;
+  --color-zinc-950: #fafafa;
+  --brand-tint: #2b1408;
+  --color-emerald-50: #06281a;
+  --color-emerald-100: #0a3a26;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-red-50: #2c0b0b;
+  --color-red-100: #3f1212;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-amber-50: #2a1a04;
+  --color-amber-100: #3b2507;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+}
+
+html.dark :is(.bg-brand, .bg-obsidian, .bg-carbon, [class*="bg-[#09090B]"], [class*="bg-[#0A0A0D]"],
+  [class*="bg-[#070709]"], [class*="bg-[#1F1F26]"], .keep-light-palette, :has(> img), :has(> video)) {
+  --color-white: #fff;
+  --color-black: #000;
+  --color-zinc-50: #fafafa;
+  --color-zinc-100: #f4f4f5;
+  --color-zinc-200: #e4e4e7;
+  --color-zinc-300: #d4d4d8;
+  --color-zinc-400: #9f9fa9;
+  --color-zinc-500: #71717b;
+  --color-zinc-600: #52525c;
+  --color-zinc-700: #3f3f46;
+  --color-zinc-800: #27272a;
+  --color-zinc-900: #18181b;
+  --color-zinc-950: #09090b;
+}
+
+html.dark .leaflet-container { filter: brightness(0.8) contrast(1.1); }
+html.dark img { opacity: 0.94; }
+
+/* Smooth swap when toggling (skipped for reduced motion) */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-transition, html.theme-transition * {
+    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease !important;
+  }
+  .animate-theme-swap { display: inline-flex; animation: themeSwap 280ms cubic-bezier(0.3, 1.4, 0.5, 1); }
+}
+@keyframes themeSwap { from { rotate: -90deg; scale: 0.6; opacity: 0; } to { rotate: 0deg; scale: 1; opacity: 1; } }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.animate-fade-in { animation: fadeIn 180ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .animate-fade-in { animation: none; } }
+
+
+/* ---------- Finish & motion details ---------- */
+@layer base {
+  h1, h2, h3, h4 { text-wrap: balance; }
+  p, li, dd { text-wrap: pretty; }
+}
+
+/* Masked scroll edges: content fades out at the rail edges instead of being cut. */
+.mask-scroll-x {
+  mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+}
+.mask-scroll-y {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%);
+}
+
+/* Stagger list rows: each row arrives a beat after the one above. */
+.stagger-rows > * { animation: stackIn 300ms var(--ease-out-strong) both; }
+.stagger-rows > *:nth-child(2) { animation-delay: 40ms; }
+.stagger-rows > *:nth-child(3) { animation-delay: 80ms; }
+.stagger-rows > *:nth-child(4) { animation-delay: 120ms; }
+.stagger-rows > *:nth-child(5) { animation-delay: 160ms; }
+.stagger-rows > *:nth-child(6) { animation-delay: 200ms; }
+.stagger-rows > *:nth-child(n + 7) { animation-delay: 240ms; }
+
+/* Reveal with masks: wiped in from the bottom edge as it scrolls into view. */
+html[data-reveal-ready] .reveal-mask:not([data-revealed]) { clip-path: inset(0 0 100% 0); opacity: 0.001; }
+.reveal-mask {
+  transition: clip-path 700ms var(--ease-out-strong), opacity 400ms var(--ease-out-strong);
+  clip-path: inset(0 0 0 0);
+}
+
+/* Tactile buttons: anticipation on press (sink + squash), spring follow-through on release. */
+.tactile {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.12), 0 4px 10px -4px rgb(0 0 0 / 0.25);
+  transition: scale 380ms var(--ease-spring), translate 380ms var(--ease-spring), box-shadow 200ms var(--ease-out-strong), background-color 150ms;
+}
+.tactile:active:not(:disabled) {
+  scale: 0.96;
+  translate: 0 1px;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.2);
+  transition-duration: 90ms;
+}
+
+/* Squash & stretch: like/save icons squash on hit, stretch up, then settle. */
+@keyframes squashStretch {
+  0% { transform: scale(1, 1); }
+  20% { transform: scale(1.25, 0.75); }
+  45% { transform: scale(0.85, 1.2); }
+  70% { transform: scale(1.06, 0.95); }
+  100% { transform: scale(1, 1); }
+}
+.animate-squash { animation: squashStretch 520ms var(--ease-out-strong); }
+
+/* Staged focus: the pin drops in, lands with a squash, and pulses to draw the eye. */
+@keyframes pinDrop {
+  0% { transform: translateY(-28px) scale(0.9, 1.1); opacity: 0; }
+  55% { transform: translateY(0) scale(1.15, 0.85); opacity: 1; }
+  75% { transform: translateY(-4px) scale(0.96, 1.04); }
+  100% { transform: translateY(0) scale(1); }
+}
+.animate-pin-drop { animation: pinDrop 650ms var(--ease-out-strong) 200ms both; }
+@keyframes pinRipple {
+  from { transform: scale(0.6); opacity: 0.55; }
+  to { transform: scale(2.4); opacity: 0; }
+}
+.animate-pin-ripple { animation: pinRipple 1.6s var(--ease-out-strong) 700ms infinite; }
+@keyframes focusRing {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(255 85 0 / 0); }
+  50% { box-shadow: 0 0 0 6px rgb(255 85 0 / 0.25); }
+}
+.animate-focus-ring { animation: focusRing 1.6s ease-in-out 900ms 2; }
+.stage-in { animation: stackIn 400ms var(--ease-out-strong) both; }
+
+/* Header hides on scroll down and slides back on scroll up. */
+.site-header { transition: translate 300ms var(--ease-out-strong), box-shadow 200ms; }
+html[data-header="hidden"] .site-header { translate: 0 -100%; }
+html[data-header="hidden"] { --header-offset: 0px; }
+.sticky-under-header { top: var(--header-offset); transition: top 300ms var(--ease-out-strong); }
+
+/* Rubber band past the edge (set by the RubberBand helper while dragging). */
+[data-rubber-active] { will-change: translate; }
+
+/* Long-press feedback on chat rows */
+.press-hold { transition: scale 450ms var(--ease-out-strong), background-color 200ms; }
+.press-hold[data-holding="true"] { scale: 0.97; }
+
+/* Navigation that takes longer than ~400 ms shows a thin progress bar (Doherty threshold). */
+@keyframes navProgress { from { transform: scaleX(0.05); } to { transform: scaleX(0.85); } }
+.nav-progress { transform-origin: left; animation: navProgress 2.5s var(--ease-out-strong) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger-rows > *, .animate-squash, .animate-pin-drop, .animate-pin-ripple, .animate-focus-ring, .stage-in, .nav-progress { animation: none !important; }
+  .reveal-mask, .site-header, .sticky-under-header, .tactile, .press-hold { transition: none !important; }
+  html[data-reveal-ready] .reveal-mask:not([data-revealed]) { clip-path: none; opacity: 1; }
 }

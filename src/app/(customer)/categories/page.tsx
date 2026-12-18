@@ -1,67 +1,78 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
-import { TiltCard } from "@/components/customer/tilt-card";
-import { ScrollReveal } from "@/components/common/scroll-reveal";
+import { ArrowLeft } from "lucide-react";
 import { getCategories } from "@/services/venue.service";
 
 export default async function CategoriesPage() {
   const { categories } = await getCategories();
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <ScrollReveal>
-        <div className="mb-8">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#FF5500]">
-            Curated Disciplines
-          </p>
-          <h1 className="mt-1 font-display text-4xl font-black uppercase tracking-tight text-[#09090B]">
-            Entertainment &amp; Sports Categories
-          </h1>
-          <p className="mt-2 text-sm text-zinc-600">
-            Each category supports dedicated pricing models including hourly slots, court
-            rates, daily or weekly passes, per-person sessions, and per-game bookings.
-          </p>
-        </div>
-      </ScrollReveal>
+    <div className="mx-auto max-w-5xl space-y-4 px-4 pt-5 pb-8 sm:px-6">
+      <div className="flex items-center gap-2">
+        <Link
+          href="/explore"
+          aria-label="Back to Explore"
+          className="-ml-2 flex h-10 w-10 items-center justify-center rounded-full hover:bg-zinc-100"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </Link>
+        <h1 className="text-2xl font-bold text-black">All categories</h1>
+      </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {categories.map((cat, idx) => (
-          <ScrollReveal key={cat.slug} delayMs={idx * 65}>
-            <TiltCard>
-              <Link
-                href={`/explore?category=${cat.slug}`}
-                className="group block overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xs transition-all hover:border-[#FF5500] hover:shadow-lg"
-              >
-                <div className="relative h-48 w-full bg-[#09090B]">
-                  <Image
-                    src={cat.image_url ?? "/images/athletes/football-kick.jpg"}
-                    alt={cat.name}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                </div>
-                <div className="p-5">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-bold tracking-tight text-[#09090B]">
-                      {cat.name}
-                    </h2>
-                    <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-xs font-semibold text-white tabular-nums">
-                      {cat.venue_count ?? 1} active
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm text-zinc-600">{cat.description}</p>
-                  <div className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#FF5500]">
-                    Browse {cat.name} <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
-                  </div>
-                </div>
-              </Link>
-            </TiltCard>
-          </ScrollReveal>
+      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
+        <CategoryBox
+          href="/explore"
+          name="All sports"
+          imageUrl="/images/athletes/runner-sprint.jpg"
+        />
+        {categories.map((cat) => (
+          <CategoryBox
+            key={cat.slug}
+            href={`/explore?category=${cat.slug}`}
+            name={cat.name}
+            imageUrl={cat.image_url ?? "/images/athletes/football-kick.jpg"}
+            count={cat.venue_count}
+          />
         ))}
       </div>
     </div>
+  );
+}
+
+function CategoryBox({
+  href,
+  name,
+  imageUrl,
+  count,
+}: {
+  href: string;
+  name: string;
+  imageUrl: string;
+  count?: number;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group flex flex-col overflow-hidden rounded-2xl border border-black/10 bg-white text-black hover:border-brand/70"
+    >
+      <div className="relative h-20 w-full overflow-hidden bg-black">
+        <Image
+          src={imageUrl}
+          alt=""
+          fill
+          sizes="(max-width: 640px) 33vw, 160px"
+          className="object-cover transition-transform duration-300 group-hover:scale-105"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
+      </div>
+      <div className="px-2.5 py-2">
+        <span className="block truncate text-xs font-bold">{name}</span>
+        {typeof count === "number" && (
+          <span className="block text-[10px] font-medium text-zinc-500 tabular-nums">
+            {count} {count === 1 ? "venue" : "venues"}
+          </span>
+        )}
+      </div>
+    </Link>
   );
 }

@@ -1,16 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Edit3, MapPin, User, X } from "lucide-react";
 import {
-  ProfileTabs,
-} from "@/components/customer/profile-tabs";
+  Edit3,
+  MapPin,
+  MoreHorizontal,
+  Share2,
+  User,
+  X,
+} from "lucide-react";
+import { ProfileTabs, type ProfileTabKey } from "@/components/customer/profile-tabs";
+import { MenuPopover, menuItemClass } from "@/components/ui/menu-popover";
 import type { RawProfileBooking } from "@/components/customer/booking-history";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 import type {
   CommunityPost,
   ExtendedProfileSettings,
@@ -19,28 +25,59 @@ import type {
 
 interface ProfileScreenProps {
   authenticated: boolean;
+  /** Showing the sample demo player (demo mode), not a real account. */
+  demo: boolean;
   fullName: string;
-  email: string;
+  avatarUrl: string | null;
   roles: string[];
   initialSettings: ExtendedProfileSettings;
   bookings: RawProfileBooking[];
-  posts: CommunityPost[];
+  userPosts: CommunityPost[];
+  savedPosts: CommunityPost[];
+  likedPosts: CommunityPost[];
   savedVenues: VenueSummary[];
+  followers: number;
+  following: number;
+}
+
+function subscribeHash(cb: () => void) {
+  window.addEventListener("hashchange", cb);
+  return () => window.removeEventListener("hashchange", cb);
 }
 
 export function ProfileScreen({
   authenticated,
   fullName: initialFullName,
-  email,
-  roles,
+  avatarUrl,
   initialSettings,
   bookings,
-  posts,
+  userPosts,
+  savedPosts,
+  likedPosts,
   savedVenues,
+  followers,
+  following,
 }: ProfileScreenProps) {
+  const [tab, setTab] = useState<ProfileTabKey>("bookings");
+  const hash = useSyncExternalStore(subscribeHash, () => window.location.hash, () => "");
+  const [seenHash, setSeenHash] = useState("");
+  if (hash !== seenHash) {
+    setSeenHash(hash);
+    if (hash === "#settings") setTab("settings");
+  }
+  useEffect(() => {
+    if (hash !== "#settings") return;
+    history.replaceState(history.state, "", window.location.pathname);
+    window.dispatchEvent(new Event("hashchange"));
+    document.getElementById("profile-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [hash]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const [fullName, setFullName] = useState(initialFullName);
   const [settings, setSettings] = useState<ExtendedProfileSettings>(initialSettings);
   const [editOpen, setEditOpen] = useState(false);
+  useHideBottomNav(editOpen);
   const [draftName, setDraftName] = useState(initialFullName);
   const [draftUsername, setDraftUsername] = useState(initialSettings.username);
   const [draftBio, setDraftBio] = useState(initialSettings.bio);
@@ -48,9 +85,19 @@ export function ProfileScreen({
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  const userPosts = posts.slice(0, 3);
-  const savedPosts = posts.filter((p) => p.saved_by_me);
-  const likedPosts = posts.filter((p) => p.liked_by_me);
+  async function shareProfile() {
+    const url = `${window.location.origin}/profile`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${fullName} on PlayPort`, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setStatusMsg("Profile link copied.");
+      }
+    } catch {
+      // Share sheet dismissed
+    }
+  }
 
   async function saveSettings(next: ExtendedProfileSettings, updatedName?: string) {
     setStatusMsg(null);
@@ -102,117 +149,127 @@ export function ProfileScreen({
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8 space-y-6">
-      {/* Unified Profile Header */}
-      <div className="rounded-3xl border border-zinc-200 bg-white p-5 sm:p-7 shadow-2xs">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-[#09090B] text-[#FF5500] ring-2 ring-[#FF5500]">
-              {authenticated ? (
-                <Image
-                  src="/images/athletes/football-kick.jpg"
-                  alt={fullName}
-                  fill
-                  sizes="80px"
-                  className="object-cover"
-                />
-              ) : (
-                <User className="h-9 w-9" />
-              )}
-            </div>
-
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-display text-3xl font-black uppercase text-[#09090B]">
-                  {fullName}
-                </h1>
-                {roles.map((r) => (
-                  <Badge key={r} variant="accent">
-                    {r}
-                  </Badge>
-                ))}
-              </div>
-              <p className="text-sm font-semibold text-zinc-500">
-                @{settings.username}
-                {email ? ` • ${email}` : ""}
-              </p>
-              <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-zinc-600">
-                <MapPin className="h-3.5 w-3.5 text-[#FF5500]" />
-                {settings.location}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
+    <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 sm:py-8 space-y-4">
+      {/* Profile header: avatar, name, @username, location, bio, sports, stats */}
+      <section className="relative rounded-2xl border border-black/10 bg-white px-4 pt-5 pb-5 text-center shadow-2xs sm:px-8">
+        <div className="absolute top-3 right-3">
+          <button
+            ref={menuButtonRef}
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="Profile options"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            className="flex h-11 w-11 items-center justify-center rounded-full text-black hover:bg-zinc-100 cursor-pointer"
+          >
+            <MoreHorizontal className="h-5 w-5" />
+          </button>
+          <MenuPopover
+            open={menuOpen}
+            onClose={closeMenu}
+            anchorRef={menuButtonRef}
+            label="Profile options"
+          >
+            <button
               type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setEditOpen(true)}
+              role="menuitem"
+              className={menuItemClass}
+              onClick={() => {
+                setEditOpen(true);
+                closeMenu();
+              }}
             >
-              <Edit3 className="h-4 w-4 text-[#FF5500]" />
-              Edit Profile
-            </Button>
-
-            {!authenticated ? (
-              <Link href="/login">
-                <Button variant="accent" size="sm">
-                  Sign In
-                </Button>
-              </Link>
-            ) : (
-              <form action="/api/auth/logout" method="post">
-                <Button type="submit" variant="default" size="sm">
-                  Log out
-                </Button>
-              </form>
-            )}
-          </div>
+              <Edit3 className="h-4.5 w-4.5" /> Edit profile
+            </button>
+          </MenuPopover>
         </div>
 
-        <p className="mt-4 text-sm leading-relaxed text-zinc-700">{settings.bio}</p>
+        <div className="relative mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-[#09090B] text-brand ring-2 ring-brand ring-offset-2">
+          {avatarUrl ? (
+            <Image src={avatarUrl} alt={fullName} fill sizes="96px" className="object-cover" />
+          ) : authenticated ? (
+            <span className="text-3xl font-bold text-white">
+              {fullName.trim().charAt(0).toUpperCase()}
+            </span>
+          ) : (
+            <User className="h-10 w-10" />
+          )}
+        </div>
 
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {settings.favorite_sports.map((sport) => (
-            <Badge key={sport} variant="default">
-              {sport}
-            </Badge>
+        <h1 className="mt-3 text-xl font-bold text-black">{fullName}</h1>
+        <p className="text-sm font-medium text-zinc-500">@{settings.username}</p>
+        <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-zinc-600">
+          <MapPin className="h-3.5 w-3.5" />
+          {settings.location}
+        </p>
+
+        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-zinc-700">
+          {settings.bio}
+        </p>
+
+        {settings.favorite_sports.length > 0 && (
+          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+            {settings.favorite_sports.map((sport) => (
+              <span
+                key={sport}
+                className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-black"
+              >
+                {sport}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="mx-auto mt-4 grid max-w-sm grid-cols-3 border-t border-black/5 pt-4">
+          {[
+            { label: "Posts", value: userPosts.length },
+            { label: "Followers", value: followers },
+            { label: "Following", value: following },
+          ].map((stat) => (
+            <div key={stat.label}>
+              <p className="text-xl font-bold text-black tabular-nums">{stat.value}</p>
+              <p className="text-xs font-medium text-zinc-500">{stat.label}</p>
+            </div>
           ))}
         </div>
 
-        {/* Social Stats Strip */}
-        <div className="mt-5 grid grid-cols-3 gap-3 border-t border-zinc-100 pt-4 text-center">
-          <div>
-            <p className="font-display text-2xl font-black text-[#09090B] tabular-nums">
-              {userPosts.length}
-            </p>
-            <p className="text-xs font-semibold text-zinc-500">Posts</p>
-          </div>
-          <div>
-            <p className="font-display text-2xl font-black text-[#FF5500] tabular-nums">
-              128
-            </p>
-            <p className="text-xs font-semibold text-zinc-500">Followers</p>
-          </div>
-          <div>
-            <p className="font-display text-2xl font-black text-[#09090B] tabular-nums">
-              94
-            </p>
-            <p className="text-xs font-semibold text-zinc-500">Following</p>
-          </div>
+        <div className="mx-auto mt-4 flex max-w-sm gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="flex-1"
+            onClick={() => setEditOpen(true)}
+          >
+            <Edit3 className="h-4 w-4" />
+            Edit profile
+          </Button>
+          {authenticated ? (
+            <Button type="button" variant="outline" size="sm" className="flex-1" onClick={shareProfile}>
+              <Share2 className="h-4 w-4" />
+              Share profile
+            </Button>
+          ) : (
+            <Link href="/login" className="flex-1">
+              <Button variant="accent" size="sm" className="w-full">
+                Sign in
+              </Button>
+            </Link>
+          )}
         </div>
 
         {statusMsg && (
-          <p className="mt-3 rounded-xl bg-orange-50 px-3 py-2 text-xs font-semibold text-[#09090B]">
+          <p className="mt-3 rounded-xl bg-brand-tint px-3 py-2 text-xs font-semibold text-black">
             {statusMsg}
           </p>
         )}
-      </div>
+      </section>
 
-      {/* Tabs: Bookings | Posts & Reels | Saved & Liked | Settings */}
+      <div id="profile-tabs" className="scroll-mt-20" />
       <ProfileTabs
+        tab={tab}
+        onTabChange={setTab}
         authenticated={authenticated}
-        roles={roles}
         bookings={bookings}
         userPosts={userPosts}
         savedPosts={savedPosts}
@@ -222,12 +279,13 @@ export function ProfileScreen({
         onSaveSettings={(next) => saveSettings(next)}
       />
 
+
       {/* Edit Profile Modal */}
       {editOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center p-0 sm:p-4">
-          <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white p-6 text-[#09090B] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
-              <h2 className="font-display text-2xl font-black uppercase">
+          <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white p-6 text-black shadow-2xl">
+            <div className="flex items-center justify-between border-b border-black/10 pb-3">
+              <h2 className="font-display text-2xl font-extrabold uppercase">
                 Edit Profile
               </h2>
               <button
@@ -279,7 +337,7 @@ export function ProfileScreen({
                   rows={3}
                   value={draftBio}
                   onChange={(e) => setDraftBio(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-200 p-3 text-sm focus:border-[#FF5500] focus:outline-none"
+                  className="w-full rounded-xl border border-black/10 p-3 text-sm focus:border-brand focus:outline-none"
                 />
               </div>
               <Button

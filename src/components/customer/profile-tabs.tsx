@@ -4,17 +4,15 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  ArrowLeft,
   Bookmark,
-  Building2,
   CalendarCheck,
   Check,
+  Clapperboard,
   Film,
   Grid3X3,
   Heart,
-  HelpCircle,
-  LogOut,
-  Settings,
-  ShieldCheck,
+  Trash2,
 } from "lucide-react";
 import {
   BookingHistory,
@@ -22,15 +20,22 @@ import {
 } from "@/components/customer/booking-history";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { GlideTabs } from "@/components/ui/glide-tabs";
+import { UndoToast } from "@/components/ui/undo-toast";
+import { Switch } from "@/components/ui/switch";
+import { ThemeSwitchRow } from "@/components/ui/theme-toggle";
 import type {
   CommunityPost,
   ExtendedProfileSettings,
   VenueSummary,
 } from "@/types";
 
+export type ProfileTabKey = "bookings" | "posts" | "saved" | "settings";
+
 interface ProfileTabsProps {
+  tab: ProfileTabKey;
+  onTabChange: (tab: ProfileTabKey) => void;
   authenticated: boolean;
-  roles: string[];
   bookings: RawProfileBooking[];
   userPosts: CommunityPost[];
   savedPosts: CommunityPost[];
@@ -67,8 +72,9 @@ const AREA_CHOICES = [
 ];
 
 export function ProfileTabs({
+  tab,
+  onTabChange: setTab,
   authenticated,
-  roles,
   bookings,
   userPosts,
   savedPosts,
@@ -77,13 +83,25 @@ export function ProfileTabs({
   settings,
   onSaveSettings,
 }: ProfileTabsProps) {
-  const [tab, setTab] = useState<"bookings" | "posts" | "saved" | "settings">(
-    "bookings"
-  );
   const [localSettings, setLocalSettings] =
     useState<ExtendedProfileSettings>(settings);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [savedList, setSavedList] = useState(savedVenues);
+  const [collapsingVenue, setCollapsingVenue] = useState<string | null>(null);
+  const [removedVenue, setRemovedVenue] = useState<{ venue: VenueSummary; index: number } | null>(null);
+
+  function removeSavedVenue(id: string) {
+    const index = savedList.findIndex((v) => v.id === id);
+    if (index < 0) return;
+    const venue = savedList[index];
+    setCollapsingVenue(id);
+    setTimeout(() => {
+      setSavedList((prev) => prev.filter((v) => v.id !== id));
+      setCollapsingVenue(null);
+      setRemovedVenue({ venue, index });
+    }, 220);
+  }
 
   function toggleArrayItem(
     key: "favorite_sports" | "preferred_locations",
@@ -111,79 +129,77 @@ export function ProfileTabs({
 
   return (
     <div className="space-y-6">
-      {/* Tab Selector */}
-      <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-2xs">
-        {[
-          { key: "bookings" as const, label: "Bookings", icon: CalendarCheck },
-          { key: "posts" as const, label: "Posts", icon: Grid3X3 },
-          { key: "saved" as const, label: "Saved", icon: Bookmark },
-          { key: "settings" as const, label: "Settings", icon: Settings },
-        ].map((item) => {
-          const Icon = item.icon;
-          const active = tab === item.key;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setTab(item.key)}
-              className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 rounded-xl py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors ${
-                active
-                  ? "bg-[#09090B] text-white"
-                  : "text-zinc-600 hover:bg-zinc-100"
-              }`}
-            >
-              <Icon className={`h-4 w-4 ${active ? "text-[#FF5500]" : ""}`} />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Tab bar (icons only). Settings opens from the three-dots menu. */}
+      {tab === "settings" ? (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTab("bookings")}
+            aria-label="Back to profile"
+            className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-zinc-100 cursor-pointer"
+          >
+            <ArrowLeft className="h-5 w-5 text-black" />
+          </button>
+          <h2 className="text-lg font-bold text-black">Settings</h2>
+        </div>
+      ) : (
+        <GlideTabs
+          ariaLabel="Profile sections"
+          iconOnly
+          value={tab}
+          onChange={setTab}
+          items={[
+            { key: "bookings", label: "Bookings", icon: CalendarCheck },
+            { key: "posts", label: "Posts & reels", icon: Grid3X3 },
+            { key: "saved", label: "Saved", icon: Bookmark },
+          ]}
+        />
+      )}
 
       {/* 1. Booking History */}
       {tab === "bookings" && (
         <BookingHistory bookings={bookings} authenticated={authenticated} />
       )}
 
-      {/* 2. User Posts & Uploaded Reels */}
+      {/* 2. User Posts & Reels: 3-column grid like a social profile */}
       {tab === "posts" && (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-2xl font-extrabold uppercase text-[#09090B]">
-              Posts &amp; Sports Reels
-            </h2>
+            <h2 className="text-base font-bold text-black">Posts &amp; reels</h2>
             <Link href="/community">
               <Button variant="accent" size="sm">
-                <Film className="h-4 w-4" /> Share in Community
+                <Film className="h-4 w-4" /> Share
               </Button>
             </Link>
           </div>
 
           {userPosts.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center text-sm text-zinc-500">
-              No uploaded highlights yet. Publish match clips or photos from the Community tab.
+              No posts yet. Share match clips or photos from the Community tab.
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-xl">
               {userPosts.map((post) => (
                 <Link
                   key={post.id}
                   href={`/community?view=${post.post_type === "REEL" ? "reels" : "feed"}`}
-                  className="group relative aspect-square overflow-hidden rounded-2xl bg-[#09090B]"
+                  aria-label={post.caption}
+                  className="group relative aspect-square overflow-hidden bg-[#09090B]"
                 >
                   <Image
                     src={post.thumbnail_url ?? post.media_url}
                     alt={post.caption}
                     fill
-                    sizes="(max-width: 640px) 100vw, 33vw"
+                    sizes="(max-width: 768px) 33vw, 240px"
                     className="object-cover transition-transform duration-300 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                  <span className="absolute top-2.5 right-2.5 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-                    {post.post_type}
+                  {post.post_type === "REEL" && (
+                    <Clapperboard className="absolute top-1.5 right-1.5 h-4 w-4 text-white drop-shadow" />
+                  )}
+                  <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-0.5 text-[11px] font-semibold text-white drop-shadow">
+                    <Heart className="h-3 w-3 fill-white" />
+                    {post.likes_count}
                   </span>
-                  <p className="absolute bottom-2.5 left-3 right-3 text-xs text-white line-clamp-2">
-                    {post.caption}
-                  </p>
                 </Link>
               ))}
             </div>
@@ -195,16 +211,22 @@ export function ProfileTabs({
       {tab === "saved" && (
         <div className="space-y-6">
           <div>
-            <h2 className="mb-3 flex items-center gap-2 font-display text-xl font-extrabold uppercase text-[#09090B]">
-              <Heart className="h-5 w-5 text-[#FF5500]" />
-              Saved Arenas ({savedVenues.length})
+            <h2 className="mb-3 flex items-center gap-2 font-display text-xl font-extrabold uppercase text-black">
+              <Heart className="h-5 w-5 text-brand" />
+              Saved arenas ({savedList.length})
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              {savedVenues.map((venue) => (
+              {savedList.length === 0 && (
+                <p className="rounded-2xl border border-dashed border-zinc-300 bg-white p-6 text-center text-sm text-zinc-600 sm:col-span-2">
+                  Nothing saved yet. Tap the bookmark on any venue to keep it here for quick booking.
+                </p>
+              )}
+              {savedList.map((venue) => (
+                <div key={venue.id} className="collapse-row" data-collapsed={collapsingVenue === venue.id}>
+                <div className="flex items-stretch gap-1.5">
                 <Link
-                  key={venue.id}
                   href={`/venues/${venue.slug}`}
-                  className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3 hover:border-[#FF5500] transition-colors"
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-black/10 bg-white p-3 hover:border-brand transition-colors"
                 >
                   <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-[#09090B]">
                     <Image
@@ -219,7 +241,7 @@ export function ProfileTabs({
                     <Badge variant="default" className="text-[10px]">
                       {venue.category_name}
                     </Badge>
-                    <p className="mt-1 truncate text-sm font-bold text-[#09090B]">
+                    <p className="mt-1 truncate text-sm font-bold text-black">
                       {venue.name}
                     </p>
                     <p className="text-xs text-zinc-500">
@@ -227,13 +249,24 @@ export function ProfileTabs({
                     </p>
                   </div>
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => removeSavedVenue(venue.id)}
+                  aria-label={`Remove ${venue.name} from saved`}
+                  title="Remove from saved"
+                  className="flex w-10 shrink-0 items-center justify-center rounded-2xl text-zinc-500 hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+                </div>
+                </div>
               ))}
             </div>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
             <div>
-              <h3 className="mb-2.5 font-display text-lg font-extrabold uppercase text-[#09090B]">
+              <h3 className="mb-2.5 font-display text-lg font-extrabold uppercase text-black">
                 Saved Community Clips ({savedPosts.length})
               </h3>
               <div className="space-y-2.5">
@@ -241,7 +274,7 @@ export function ProfileTabs({
                   <Link
                     key={p.id}
                     href={`/community?view=${p.post_type === "REEL" ? "reels" : "feed"}`}
-                    className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3 hover:border-[#FF5500]"
+                    className="flex items-center gap-3 rounded-2xl border border-black/10 bg-white p-3 hover:border-brand"
                   >
                     <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-zinc-900">
                       <Image
@@ -253,7 +286,7 @@ export function ProfileTabs({
                       />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#09090B]">@{p.author_username}</p>
+                      <p className="text-xs font-bold text-black">@{p.author_username}</p>
                       <p className="truncate text-xs text-zinc-500">{p.caption}</p>
                     </div>
                   </Link>
@@ -262,7 +295,7 @@ export function ProfileTabs({
             </div>
 
             <div>
-              <h3 className="mb-2.5 font-display text-lg font-extrabold uppercase text-[#09090B]">
+              <h3 className="mb-2.5 font-display text-lg font-extrabold uppercase text-black">
                 Liked Highlights ({likedPosts.length})
               </h3>
               <div className="space-y-2.5">
@@ -270,7 +303,7 @@ export function ProfileTabs({
                   <Link
                     key={p.id}
                     href={`/community?view=${p.post_type === "REEL" ? "reels" : "feed"}`}
-                    className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3 hover:border-[#FF5500]"
+                    className="flex items-center gap-3 rounded-2xl border border-black/10 bg-white p-3 hover:border-brand"
                   >
                     <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-zinc-900">
                       <Image
@@ -282,7 +315,7 @@ export function ProfileTabs({
                       />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#09090B]">@{p.author_username}</p>
+                      <p className="text-xs font-bold text-black">@{p.author_username}</p>
                       <p className="truncate text-xs text-zinc-500">{p.caption}</p>
                     </div>
                   </Link>
@@ -297,8 +330,8 @@ export function ProfileTabs({
       {tab === "settings" && (
         <div className="space-y-5">
           {/* Sports Preferences */}
-          <div className="rounded-3xl border border-zinc-200 bg-white p-5 space-y-4">
-            <h2 className="font-display text-xl font-extrabold uppercase text-[#09090B]">
+          <div className="rounded-3xl border border-black/10 bg-white p-5 space-y-4">
+            <h2 className="font-display text-xl font-extrabold uppercase text-black">
               Favorite Sports &amp; Playing Zones
             </h2>
 
@@ -316,8 +349,8 @@ export function ProfileTabs({
                       onClick={() => toggleArrayItem("favorite_sports", sport)}
                       className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                         active
-                          ? "bg-[#FF5500] text-white"
-                          : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-[#FF5500]"
+                          ? "bg-brand text-white"
+                          : "border border-black/10 bg-zinc-50 text-zinc-700 hover:border-brand"
                       }`}
                     >
                       {sport}
@@ -342,7 +375,7 @@ export function ProfileTabs({
                       className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                         active
                           ? "bg-[#09090B] text-white"
-                          : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-[#09090B]"
+                          : "border border-black/10 bg-zinc-50 text-zinc-700 hover:border-black"
                       }`}
                     >
                       {area}
@@ -353,10 +386,16 @@ export function ProfileTabs({
             </div>
           </div>
 
+          {/* Appearance */}
+          <div className="rounded-3xl border border-black/10 bg-white p-5 space-y-3">
+            <h3 className="font-display text-lg font-extrabold uppercase text-black">Appearance</h3>
+            <ThemeSwitchRow />
+          </div>
+
           {/* Notification & Privacy Toggles */}
           <div className="grid gap-5 md:grid-cols-2">
-            <div className="rounded-3xl border border-zinc-200 bg-white p-5 space-y-3">
-              <h3 className="font-display text-lg font-extrabold uppercase text-[#09090B]">
+            <div className="rounded-3xl border border-black/10 bg-white p-5 space-y-3">
+              <h3 className="font-display text-lg font-extrabold uppercase text-black">
                 Notification Preferences
               </h3>
               {[
@@ -365,31 +404,24 @@ export function ProfileTabs({
                 { key: "promoOffers" as const, label: "Weekend deals & promo passes" },
                 { key: "communityActivity" as const, label: "Likes, comments & followers" },
               ].map((row) => (
-                <label
-                  key={row.key}
-                  className="flex items-center justify-between gap-3 text-sm text-zinc-700 cursor-pointer"
-                >
-                  <span>{row.label}</span>
-                  <input
-                    type="checkbox"
+                <div key={row.key} className="flex items-center justify-between gap-3 text-sm text-zinc-700">
+                  <span id={`lbl-${row.key}`}>{row.label}</span>
+                  <Switch
+                    label={row.label}
                     checked={localSettings.notification_settings[row.key]}
-                    onChange={(e) =>
+                    onChange={(next) =>
                       setLocalSettings((prev) => ({
                         ...prev,
-                        notification_settings: {
-                          ...prev.notification_settings,
-                          [row.key]: e.target.checked,
-                        },
+                        notification_settings: { ...prev.notification_settings, [row.key]: next },
                       }))
                     }
-                    className="h-4 w-4 accent-[#FF5500]"
                   />
-                </label>
+                </div>
               ))}
             </div>
 
-            <div className="rounded-3xl border border-zinc-200 bg-white p-5 space-y-3">
-              <h3 className="font-display text-lg font-extrabold uppercase text-[#09090B]">
+            <div className="rounded-3xl border border-black/10 bg-white p-5 space-y-3">
+              <h3 className="font-display text-lg font-extrabold uppercase text-black">
                 Privacy Settings
               </h3>
               {[
@@ -397,26 +429,19 @@ export function ProfileTabs({
                 { key: "showOnlineStatus" as const, label: "Show active dot in Personal DMs" },
                 { key: "allowDirectMessages" as const, label: "Allow 1-to-1 player DMs" },
               ].map((row) => (
-                <label
-                  key={row.key}
-                  className="flex items-center justify-between gap-3 text-sm text-zinc-700 cursor-pointer"
-                >
-                  <span>{row.label}</span>
-                  <input
-                    type="checkbox"
+                <div key={row.key} className="flex items-center justify-between gap-3 text-sm text-zinc-700">
+                  <span id={`lbl-${row.key}`}>{row.label}</span>
+                  <Switch
+                    label={row.label}
                     checked={localSettings.privacy_settings[row.key]}
-                    onChange={(e) =>
+                    onChange={(next) =>
                       setLocalSettings((prev) => ({
                         ...prev,
-                        privacy_settings: {
-                          ...prev.privacy_settings,
-                          [row.key]: e.target.checked,
-                        },
+                        privacy_settings: { ...prev.privacy_settings, [row.key]: next },
                       }))
                     }
-                    className="h-4 w-4 accent-[#FF5500]"
                   />
-                </label>
+                </div>
               ))}
             </div>
           </div>
@@ -438,39 +463,19 @@ export function ProfileTabs({
                 "Save Preferences"
               )}
             </Button>
-
-            <div className="flex flex-wrap gap-2">
-              <Link href="/owner/dashboard">
-                <Button variant="outline" size="sm">
-                  <Building2 className="h-4 w-4 text-[#FF5500]" />
-                  Partner Hub
-                </Button>
-              </Link>
-              {roles.includes("ADMIN") && (
-                <Link href="/admin/dashboard">
-                  <Button variant="outline" size="sm">
-                    <ShieldCheck className="h-4 w-4" />
-                    Admin Console
-                  </Button>
-                </Link>
-              )}
-              <Link href="/messages">
-                <Button variant="outline" size="sm">
-                  <HelpCircle className="h-4 w-4 text-[#FF5500]" />
-                  Arena Support
-                </Button>
-              </Link>
-              {authenticated && (
-                <form action="/api/auth/logout" method="post">
-                  <Button type="submit" variant="default" size="sm">
-                    <LogOut className="h-4 w-4" />
-                    Log out
-                  </Button>
-                </form>
-              )}
-            </div>
           </div>
         </div>
+      )}
+      {removedVenue && (
+        <UndoToast
+          message={`${removedVenue.venue.name} removed from saved`}
+          onUndo={() => {
+            const { venue, index } = removedVenue;
+            setSavedList((prev) => [...prev.slice(0, index), venue, ...prev.slice(index)]);
+            setRemovedVenue(null);
+          }}
+          onExpire={() => setRemovedVenue(null)}
+        />
       )}
     </div>
   );

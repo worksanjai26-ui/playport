@@ -15,7 +15,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-end px-4 py-5 sm:px-6">
         <Link
           href="/explore"
-          className="text-xs font-bold uppercase tracking-wider text-zinc-300 hover:text-[#FF5500] transition-colors"
+          className="text-xs font-bold uppercase tracking-wider text-zinc-300 hover:text-brand transition-colors"
         >
           Explore Arenas &rarr;
         </Link>
@@ -37,7 +37,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                 />
               </div>
               <p className="mt-2 font-display text-2xl font-extrabold uppercase tracking-wide text-white sm:text-3xl">
-                Your pass to <span className="text-[#FF5500]">every play</span>
+                Your pass to <span className="text-brand">every play</span>
               </p>
             </Link>
           </div>

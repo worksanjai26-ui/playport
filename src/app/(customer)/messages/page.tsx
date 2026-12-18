@@ -1,5 +1,5 @@
 import { MessagesScreen } from "@/components/customer/messages-screen";
-import { getAuthenticatedUser } from "@/services/auth.service";
+import { getViewer } from "@/services/viewer.service";
 import { getCommunityFeed, getConversationsForUser } from "@/services/social.service";
 
 export default async function MessagesPage({
@@ -11,16 +11,16 @@ export default async function MessagesPage({
   const tabParam = typeof params.tab === "string" ? params.tab : "arena";
   const initialTab = tabParam === "direct" ? "direct" : "arena";
 
-  const authUser = await getAuthenticatedUser();
+  const { user, realUserId } = await getViewer();
   const [{ conversations }, { profiles }] = await Promise.all([
-    getConversationsForUser(authUser?.userId),
-    getCommunityFeed({ userId: authUser?.userId }),
+    getConversationsForUser(realUserId),
+    getCommunityFeed({ userId: realUserId }),
   ]);
 
   return (
     <MessagesScreen
       initialConversations={conversations}
-      discoverPlayers={profiles}
+      discoverPlayers={profiles.filter((p) => p.id !== user?.userId && p.full_name !== user?.fullName)}
       initialTab={initialTab}
     />
   );

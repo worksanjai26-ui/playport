@@ -50,8 +50,8 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-white p-7 text-[#09090B] shadow-2xl">
-      <h1 className="font-display text-3xl font-black uppercase tracking-normal text-[#09090B]">
+    <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-white p-7 text-black shadow-2xl">
+      <h1 className="font-display text-3xl font-extrabold uppercase tracking-normal text-black">
         Reset Password
       </h1>
       <p className="mt-1 text-sm text-zinc-500">
@@ -92,7 +92,7 @@ export default function ForgotPasswordPage() {
       </form>
 
       <div className="mt-5 text-center text-xs">
-        <Link href="/login" className="font-bold text-[#FF5500] hover:underline">
+        <Link href="/login" className="font-bold text-black hover:underline">
           Back to Sign in
         </Link>
       </div>

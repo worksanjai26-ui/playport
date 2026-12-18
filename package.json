@@ -11,9 +11,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@fontsource/barlow-condensed": "^5.3.1",
-    "@fontsource/jetbrains-mono": "^5.3.1",
-    "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/poppins": "^5.3.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "cannon-es": "^0.20.0",

@@ -7,8 +7,8 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-zinc-100 text-zinc-900 border border-zinc-200",
-        accent: "bg-[#FF5500]/10 text-[#FF5500] border border-[#FF5500]/20",
+        default: "bg-zinc-100 text-zinc-900 border border-black/10",
+        accent: "bg-brand-tint text-black border border-brand/40",
         success: "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20",
         warning: "bg-amber-500/10 text-amber-800 border border-amber-500/25",
         danger: "bg-rose-500/10 text-rose-700 border border-rose-500/20",

@@ -6,7 +6,7 @@ export default function AdminPaymentsPage() {
     <div className="space-y-6 max-w-5xl">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-black uppercase text-[#09090B]">
+          <h1 className="font-display text-3xl font-extrabold uppercase text-black">
             Payments &amp; Commission Settings
           </h1>
           <p className="text-sm text-zinc-500">
@@ -17,7 +17,7 @@ export default function AdminPaymentsPage() {
         <Badge variant="accent">Prototype: Simulated Gateway</Badge>
       </div>
       <Card>
-        <CardHeader><h2 className="font-display text-xl font-extrabold uppercase text-[#09090B]">Active Commission Rules</h2></CardHeader>
+        <CardHeader><h2 className="font-display text-xl font-extrabold uppercase text-black">Active Commission Rules</h2></CardHeader>
         <CardContent className="text-sm text-slate-600">
           Default configuration: <strong>10.00% Platform Commission</strong> +{" "}
           <strong>₹25 Convenience Fee</strong> + <strong>18% GST on Fee</strong>.

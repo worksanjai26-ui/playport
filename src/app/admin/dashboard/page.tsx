@@ -21,7 +21,7 @@ export default async function AdminDashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-black uppercase text-[#09090B]">
+          <h1 className="font-display text-3xl font-extrabold uppercase text-black">
             Platform Overview
           </h1>
           <p className="text-sm text-zinc-500">
@@ -41,7 +41,7 @@ export default async function AdminDashboardPage() {
               </span>
             </CardHeader>
             <CardContent>
-              <span className="font-mono-tech text-2xl font-extrabold text-[#09090B]">
+              <span className="font-mono-tech text-2xl font-extrabold text-black">
                 {k.value}
               </span>
             </CardContent>
@@ -51,7 +51,7 @@ export default async function AdminDashboardPage() {
 
       <Card>
         <CardHeader>
-          <h2 className="font-display text-xl font-extrabold uppercase text-[#09090B]">
+          <h2 className="font-display text-xl font-extrabold uppercase text-black">
             Security &amp; Provisioning Policy
           </h2>
         </CardHeader>

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { Squash } from "@/components/ui/squash";
 import Link from "next/link";
 import { ArrowUpRight, Bookmark, Heart, Megaphone, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,7 @@ export function AdvertisementCard({
   const displayLikes = item.likes_count + (liked && !item.liked_by_me ? 1 : !liked && item.liked_by_me ? -1 : 0);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-[#09090B] text-white shadow-sm transition-all duration-300 hover:border-[#FF5500]/70">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-[#09090B] text-white shadow-sm transition-all duration-300 hover:border-brand/70">
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-900">
         <Image
           src={item.image_url}
@@ -38,7 +39,7 @@ export function AdvertisementCard({
         <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-black/35 to-transparent" />
 
         <div className="absolute top-3 left-3 flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#FF5500] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+          <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
             <Megaphone className="h-3 w-3" />
             Sponsored
           </span>
@@ -68,10 +69,10 @@ export function AdvertisementCard({
               onClick={() => onToggleLike(item.id)}
               aria-label="Like sponsored post"
               className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                liked ? "text-[#FF5500] bg-white/10" : "text-zinc-400 hover:text-white hover:bg-white/5"
+                liked ? "text-brand bg-white/10" : "text-zinc-400 hover:text-white hover:bg-white/5"
               }`}
             >
-              <Heart className={`h-4 w-4 ${liked ? "fill-[#FF5500]" : ""}`} />
+              <Squash active={liked}><Heart className={`h-4 w-4 ${liked ? "fill-brand" : ""}`} /></Squash>
               <span className="tabular-nums">{displayLikes}</span>
             </button>
             <button
@@ -79,10 +80,10 @@ export function AdvertisementCard({
               onClick={() => onToggleSave(item.id)}
               aria-label="Save sponsored post"
               className={`inline-flex h-8 w-8 items-center justify-center rounded-xl transition-colors cursor-pointer ${
-                saved ? "text-[#FF5500] bg-white/10" : "text-zinc-400 hover:text-white hover:bg-white/5"
+                saved ? "text-brand bg-white/10" : "text-zinc-400 hover:text-white hover:bg-white/5"
               }`}
             >
-              <Bookmark className={`h-4 w-4 ${saved ? "fill-[#FF5500]" : ""}`} />
+              <Bookmark className={`h-4 w-4 ${saved ? "fill-brand" : ""}`} />
             </button>
             <button
               type="button"

@@ -1,8 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { PriceTag } from "@/components/ui/price-tag";
+import { CheckmarkDraw } from "@/components/ui/checkmark-draw";
+import { StepProgress } from "@/components/ui/step-progress";
+import { readBookingPrefs, readPrefsRaw, saveBookingPrefs } from "@/lib/booking-prefs";
+
+const noopSubscribe = () => () => {};
 import Link from "next/link";
-import { Calendar, Clock, Users, ShieldCheck, AlertCircle, CheckCircle2, Zap } from "lucide-react";
+import { Calendar, Clock, Users, ShieldCheck, AlertCircle, Sparkles, Zap, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { calculateBookingPrice } from "@/services/pricing.service";
@@ -54,9 +60,36 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
     return firstValid >= 0 ? firstValid : 5;
   });
   const [participantCount, setParticipantCount] = useState(2);
-  const [submitting, setSubmitting] = useState(false);
+  // 0 choose slot · 1 holding slot · 2 paying · 3 confirmed
+  const [phase, setPhase] = useState(0);
+  const submitting = phase === 1 || phase === 2;
   const [error, setError] = useState<string | null>(null);
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
+
+  // Smart defaults from the last booking (read once on the client, applied during render).
+  const [prefsChecked, setPrefsChecked] = useState(false);
+  const [prefilled, setPrefilled] = useState(false);
+  // Server and hydration render see null, so markup matches; the client then reads storage.
+  const prefsRaw = useSyncExternalStore(noopSubscribe, readPrefsRaw, () => null);
+  if (!prefsChecked && prefsRaw !== null) {
+    setPrefsChecked(true);
+    const prefs = readBookingPrefs();
+    const forVenue = prefs?.byVenue[venue.id];
+    const startHour = forVenue?.startHour ?? prefs?.lastStartHour;
+    const players = forVenue?.players ?? prefs?.lastPlayers;
+    if (forVenue && venue.resources.some((r) => r.id === forVenue.resourceId)) {
+      setSelectedResourceId(forVenue.resourceId);
+    }
+    if (forVenue && venue.pricing_rules.some((r) => r.id === forVenue.ruleId)) {
+      setSelectedRuleId(forVenue.ruleId);
+    }
+    if (startHour !== undefined) {
+      const idx = TIME_SLOTS.findIndex((t) => t.startHour === startHour && t.startHour > currentHourIST);
+      if (idx >= 0) setSelectedSlotIdx(idx);
+    }
+    if (players) setParticipantCount(players);
+    if (forVenue || startHour !== undefined || players) setPrefilled(true);
+  }
 
   const selectedRule =
     venue.pricing_rules.find((r) => r.id === selectedRuleId) ??
@@ -87,7 +120,7 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
 
   async function handleConfirmBooking() {
     if (!selectedResource || !selectedRule) return;
-    setSubmitting(true);
+    setPhase(1);
     setError(null);
     setConfirmedRef(null);
 
@@ -109,9 +142,11 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
 
       const holdData = await holdRes.json();
       if (!holdRes.ok) {
-        setError(holdData.error ?? "Unable to create slot hold.");
+        setPhase(0);
+        setError(explainBookingError(holdData.error, holdRes.status));
         return;
       }
+      setPhase(2);
 
       const payRes = await fetch("/api/payments", {
         method: "POST",
@@ -123,35 +158,82 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
       });
       const payData = await payRes.json();
       if (!payRes.ok) {
-        setError(payData.error ?? "Test payment verification failed.");
+        setPhase(0);
+        setError(
+          `${payData.error ?? "The payment didn't go through"}. You haven't been charged. Tap Book again to retry, or pick another slot.`
+        );
         return;
       }
 
+      saveBookingPrefs(venue.id, {
+        resourceId: selectedResource.id,
+        ruleId: selectedRule.id,
+        startHour: slot.startHour,
+        players: participantCount,
+      });
       setConfirmedRef(holdData.booking.booking_reference);
+      setPhase(3);
     } catch {
-      setError("Network error while contacting booking engine.");
-    } finally {
-      setSubmitting(false);
+      setPhase(0);
+      setError("Couldn't reach PlayPort. Check your internet connection and tap Book again. You haven't been charged.");
     }
   }
 
   return (
-    <div className="sticky top-24 rounded-3xl border border-zinc-200 bg-white p-6 shadow-[0_20px_50px_-20px_rgba(9,9,11,0.18)]">
-      <div className="flex items-center justify-between border-b border-zinc-100 pb-4">
+    <div className="sticky top-24 rounded-3xl border border-black/10 bg-white p-6 shadow-[0_20px_50px_-20px_rgba(9,9,11,0.18)]">
+      <div className="flex items-center justify-between border-b border-black/5 pb-4">
         <div>
-          <span className="text-xs font-medium text-zinc-500">Starts at</span>
-          <div className="text-2xl font-extrabold tabular-nums text-[#09090B]">
-            {formatINR(venue.starting_price)}
-            <span className="text-xs font-medium text-zinc-500">
-              {" "}
-              / {selectedRule?.pricing_model.toLowerCase().replace("_", " ") ?? "slot"}
-            </span>
-          </div>
+          <span className="text-xs font-medium text-zinc-600">Starts at</span>
+          <PriceTag
+            price={venue.starting_price}
+            original={venue.original_price}
+            size="lg"
+            unit={selectedRule?.pricing_model.toLowerCase().replace("_", " ") ?? "slot"}
+          />
         </div>
         <Badge variant="accent">IST</Badge>
       </div>
 
+      <div className="mt-4">
+        <StepProgress steps={["Pick slot", "Hold", "Pay", "Done"]} current={phase} />
+      </div>
+
+      {phase === 3 && confirmedRef ? (
+        <div className="animate-fade-up mt-6 text-center" role="status">
+          <CheckmarkDraw />
+          <h3 className="mt-4 text-xl font-bold text-black">You&apos;re booked!</h3>
+          <p className="mt-1 text-sm text-zinc-700">
+            {selectedResource?.name} · {slot.label}
+          </p>
+          <p className="mt-1 text-xs text-zinc-600">
+            Booking ref <span className="font-semibold text-black tabular-nums">{confirmedRef}</span>
+          </p>
+          <div className="mt-5 grid gap-2">
+            <Link href="/bookings">
+              <Button variant="accent" size="lg" className="w-full">View my bookings</Button>
+            </Link>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full"
+              onClick={() => {
+                setPhase(0);
+                setConfirmedRef(null);
+              }}
+            >
+              Book another slot
+            </Button>
+          </div>
+        </div>
+      ) : (
       <div className="mt-4 space-y-4">
+        {prefilled && (
+          <p className="flex items-center gap-1.5 rounded-xl bg-brand-tint px-3 py-2 text-xs font-medium text-black">
+            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            Pre-filled from your last booking. Change anything below.
+          </p>
+        )}
         <div>
           <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-zinc-600">
             Resource / Court
@@ -159,7 +241,7 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
           <select
             value={selectedResourceId}
             onChange={(e) => setSelectedResourceId(e.target.value)}
-            className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm font-semibold text-[#09090B] focus:border-[#FF5500] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-black focus:border-brand focus:outline-none"
           >
             {venue.resources.map((res) => (
               <option key={res.id} value={res.id}>
@@ -177,7 +259,7 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
             <select
               value={selectedRuleId}
               onChange={(e) => setSelectedRuleId(e.target.value)}
-              className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm font-semibold text-[#09090B]"
+              className="h-10 w-full rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-black"
             >
               {venue.pricing_rules.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -191,19 +273,19 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="mb-1.5 flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-zinc-600">
-              <Calendar className="h-3.5 w-3.5 text-[#FF5500]" /> Date
+              <Calendar className="h-3.5 w-3.5 text-brand" /> Date
             </label>
             <input
               type="date"
               min={defaultDate}
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="h-10 w-full rounded-xl border border-zinc-200 px-3 text-sm font-medium"
+              className="h-10 w-full rounded-xl border border-black/10 px-3 text-sm font-medium"
             />
           </div>
           <div>
             <label className="mb-1.5 flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-zinc-600">
-              <Users className="h-3.5 w-3.5 text-[#FF5500]" /> Players
+              <Users className="h-3.5 w-3.5 text-brand" /> Players
             </label>
             <input
               type="number"
@@ -211,14 +293,14 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
               max={selectedResource?.capacity ?? 30}
               value={participantCount}
               onChange={(e) => setParticipantCount(Math.max(1, Number(e.target.value)))}
-              className="h-10 w-full rounded-xl border border-zinc-200 px-3 text-sm font-medium"
+              className="h-10 w-full rounded-xl border border-black/10 px-3 text-sm font-medium"
             />
           </div>
         </div>
 
         <div>
           <label className="mb-1.5 flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-zinc-600">
-            <Clock className="h-3.5 w-3.5 text-[#FF5500]" /> Time Slots
+            <Clock className="h-3.5 w-3.5 text-brand" /> Time Slots
           </label>
           <div className="grid grid-cols-2 gap-2">
             {TIME_SLOTS.map((s, idx) => {
@@ -229,13 +311,15 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
                   key={s.label}
                   type="button"
                   disabled={isPastSlot}
+                  title={isPastSlot ? "This time has already passed today. Pick a later slot or another date." : undefined}
+                  aria-label={isPastSlot ? `${s.label}, unavailable: already passed` : s.label}
                   onClick={() => setSelectedSlotIdx(idx)}
                   className={`rounded-xl border px-2.5 py-2 text-xs font-semibold tabular-nums transition-all ${
                     isPastSlot
-                      ? "border-zinc-100 bg-zinc-50 text-zinc-300 cursor-not-allowed line-through"
+                      ? "border-black/10 bg-zinc-100 text-zinc-600 cursor-not-allowed line-through"
                       : selectedSlotIdx === idx
-                      ? "border-[#FF5500] bg-[#09090B] text-white shadow-xs cursor-pointer"
-                      : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400 cursor-pointer"
+                      ? "border-brand bg-[#09090B] text-white shadow-xs cursor-pointer"
+                      : "border-black/10 bg-white text-zinc-700 hover:border-zinc-400 cursor-pointer"
                   }`}
                 >
                   {s.label}
@@ -267,17 +351,17 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
             </div>
             <div className="flex items-center justify-between border-t border-zinc-800 pt-2.5 text-sm font-bold text-white">
               <span>Total Payable</span>
-              <span className="text-base font-extrabold tabular-nums text-[#FF5500]">
+              <span className="text-base font-extrabold tabular-nums text-brand">
                 {formatINR(breakdown.total_amount)}
               </span>
             </div>
           </div>
         )}
 
-        <div className="flex items-start gap-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-[11px] text-zinc-600">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-[#FF5500] mt-0.5" />
+        <div className="flex items-start gap-2 rounded-xl border border-black/10 bg-zinc-50 p-3 text-[11px] text-zinc-600">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-brand mt-0.5" />
           <span>
-            <strong className="text-[#09090B]">Test Transaction Mode:</strong> Uses
+            <strong className="text-black">Test Transaction Mode:</strong> Uses
             PostgreSQL slot lock + simulated test verification.
           </span>
         </div>
@@ -296,30 +380,39 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
           </div>
         )}
 
-        {confirmedRef && (
-          <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
-            <div>
-              <p className="font-bold">Booking Confirmed ({confirmedRef})</p>
-              <Link href="/bookings" className="mt-1 inline-block font-bold underline">
-                View in My Bookings &rarr;
-              </Link>
-            </div>
-          </div>
-        )}
 
         <Button
           type="button"
           variant="accent"
           size="lg"
-          className="w-full font-display text-lg uppercase tracking-wider"
+          className="w-full text-base font-bold"
           disabled={submitting}
           onClick={handleConfirmBooking}
         >
-          <Zap className="h-4 w-4" />
-          {submitting ? "Reserving Slot..." : "Book Slot Now"}
+          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
+          {phase === 1 ? "Holding your slot…" : phase === 2 ? "Confirming payment…" : "Book slot now"}
         </Button>
+        {submitting && (
+          <p className="text-center text-xs text-zinc-600" aria-live="polite">
+            Keep this page open. This takes a few seconds.
+          </p>
+        )}
       </div>
+      )}
     </div>
   );
+}
+
+/** Booking-engine errors rewritten to say what to do next. */
+function explainBookingError(raw: string | undefined, status: number): string {
+  const msg = (raw ?? "").toLowerCase();
+  if (status === 401 || msg.includes("sign in") || msg.includes("auth"))
+    return "Sign in to book. Your slot choice stays here while you do.";
+  if (msg.includes("overlap") || msg.includes("unavailable") || msg.includes("already") || status === 409)
+    return "Someone just took this slot. Pick another time or date and tap Book again.";
+  if (msg.includes("capacity") || msg.includes("participant"))
+    return "Too many players for this court. Lower the number of players or choose a bigger court.";
+  if (msg.includes("past"))
+    return "That time has already passed. Pick a later slot.";
+  return `${raw ?? "We couldn't hold this slot"}. Try another slot, or tap Book again in a moment.`;
 }

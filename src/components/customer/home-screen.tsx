@@ -1,34 +1,68 @@
 "use client";
 
+import { RecentlyViewed } from "@/components/customer/recently-viewed";
+import { PriceTag } from "@/components/ui/price-tag";
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Compass, Film, MessageCircle, Sparkles } from "lucide-react";
-import { AdvertisementCard } from "@/components/customer/advertisement-card";
+import { ChevronRight, LocateFixed, MapPin, Search, Star } from "lucide-react";
+import { AdCarousel } from "@/components/customer/ad-carousel";
 import { OffersSection } from "@/components/customer/offers-section";
 import { LatestUpdatesFeed } from "@/components/customer/latest-updates-feed";
-import { Badge } from "@/components/ui/badge";
-import type { FeedItem } from "@/types";
+import { SportTag } from "@/components/customer/sport-tag";
+import { useGeolocation } from "@/hooks/use-geolocation";
+import { haversineDistanceKm } from "@/lib/location/chennai";
+import type { Category, FeedItem, VenueSummary } from "@/types";
 
-export function HomeFeedHub({ items }: { items: FeedItem[] }) {
-  const [activeTab, setActiveTab] = useState<
-    "ALL" | "SPONSORED_AD" | "OFFER" | "SPORTS_UPDATE"
-  >("ALL");
+const CHENNAI_CENTRE = { lat: 13.0827, lng: 80.2707 };
+
+interface HomeScreenProps {
+  categories: Category[];
+  items: FeedItem[];
+  /** Venues from the user's past bookings, most recent first. */
+  bookAgainVenues: VenueSummary[];
+  /** Shown instead of "Book again" when the user has no bookings yet. */
+  popularVenues: VenueSummary[];
+  venues: VenueSummary[];
+}
+
+/**
+ * App-style Home tab (UI/UX doc section 8; PRD H-1 to H-4):
+ * greeting + search, sport chips, ad carousel, offers, book again,
+ * venues near you, latest updates.
+ */
+export function HomeScreen({
+  categories,
+  items,
+  bookAgainVenues,
+  popularVenues,
+  venues,
+}: HomeScreenProps) {
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
   const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
-  const [shareToast, setShareToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const { coords, label: locationLabel, error: locationError, loading: locating, requestLocation } =
+    useGeolocation();
 
-  const ads = useMemo(
-    () => items.filter((item) => item.kind === "SPONSORED_AD"),
-    [items]
-  );
-  const offers = useMemo(
-    () => items.filter((item) => item.kind === "OFFER"),
-    [items]
-  );
-  const updates = useMemo(
-    () => items.filter((item) => item.kind === "SPORTS_UPDATE"),
-    [items]
-  );
+  const ads = useMemo(() => items.filter((i) => i.kind === "SPONSORED_AD"), [items]);
+  const offers = useMemo(() => items.filter((i) => i.kind === "OFFER"), [items]);
+  const updates = useMemo(() => items.filter((i) => i.kind === "SPORTS_UPDATE"), [items]);
+
+  // Until the user shares their location, sort by distance from central
+  // Chennai (the launch city) but don't show distances, since they aren't theirs.
+  const nearbyVenues = useMemo(() => {
+    const origin = coords ?? CHENNAI_CENTRE;
+    return venues
+      .map((v) => ({
+        venue: v,
+        km: haversineDistanceKm(origin.lat, origin.lng, v.latitude, v.longitude),
+      }))
+      .sort((a, b) => a.km - b.km)
+      .slice(0, 8)
+      .map(({ venue, km }) => ({ ...venue, distance_km: coords ? km : null }));
+  }, [coords, venues]);
+
+  const hasHistory = bookAgainVenues.length > 0;
 
   function toggleLike(id: string) {
     setLikedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -38,169 +72,131 @@ export function HomeFeedHub({ items }: { items: FeedItem[] }) {
     setSavedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   }
 
-  async function handleShare(item: FeedItem) {
-    const shareUrl =
-      typeof window !== "undefined"
-        ? `${window.location.origin}${item.cta_href}`
-        : item.cta_href;
-
-    if (typeof navigator !== "undefined" && "share" in navigator) {
-      try {
-        await navigator.share({
-          title: item.title,
-          text: item.description,
-          url: shareUrl,
-        });
-        return;
-      } catch {
-        // Fallback to clipboard
-      }
-    }
-
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(shareUrl).catch(() => {});
-    }
-    setShareToast(`Link copied for "${item.title}"`);
-    setTimeout(() => setShareToast(null), 2400);
+  function showToast(message: string) {
+    setToast(message);
+    window.setTimeout(() => setToast(null), 3000);
   }
 
-  const showAds = activeTab === "ALL" || activeTab === "SPONSORED_AD";
-  const showOffers = activeTab === "ALL" || activeTab === "OFFER";
-  const showUpdates = activeTab === "ALL" || activeTab === "SPORTS_UPDATE";
+  async function handleShare(item: FeedItem) {
+    const shareUrl = `${window.location.origin}${item.cta_href}`;
+    if ("share" in navigator) {
+      try {
+        await navigator.share({ title: item.title, text: item.description, url: shareUrl });
+        return;
+      } catch {
+        // Fall back to copying the link
+      }
+    }
+    navigator.clipboard?.writeText(shareUrl).catch(() => {});
+    showToast("Link copied");
+  }
 
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-10 pb-4 sm:px-6 space-y-10">
-      {/* Mobile Quick App Jump Bar */}
-      <div className="grid grid-cols-3 gap-2.5 sm:hidden">
-        <Link
-          href="/explore"
-          className="flex flex-col items-center gap-1.5 rounded-2xl border border-zinc-200 bg-white p-3 text-center shadow-2xs active:scale-95 transition-transform"
-        >
-          <Compass className="h-5 w-5 text-[#FF5500]" />
-          <span className="text-[11px] font-bold text-[#09090B]">Find Arenas</span>
-        </Link>
-        <Link
-          href="/community?view=reels"
-          className="flex flex-col items-center gap-1.5 rounded-2xl border border-zinc-200 bg-white p-3 text-center shadow-2xs active:scale-95 transition-transform"
-        >
-          <Film className="h-5 w-5 text-[#FF5500]" />
-          <span className="text-[11px] font-bold text-[#09090B]">Sports Reels</span>
-        </Link>
-        <Link
-          href="/messages"
-          className="flex flex-col items-center gap-1.5 rounded-2xl border border-zinc-200 bg-white p-3 text-center shadow-2xs active:scale-95 transition-transform"
-        >
-          <MessageCircle className="h-5 w-5 text-[#FF5500]" />
-          <span className="text-[11px] font-bold text-[#09090B]">Arena Chat</span>
-        </Link>
-      </div>
+    <div className="mx-auto w-full max-w-5xl space-y-7 px-4 pt-5 pb-8 sm:px-6">
+      {/* Heading + search */}
+      <section className="space-y-3">
+        <h1 className="text-2xl font-bold leading-tight text-black">
+          What are you playing today?
+        </h1>
+        <form action="/explore" method="get" role="search" className="md:hidden">
+          <label className="flex h-12 items-center gap-2.5 rounded-xl bg-zinc-100 px-4 focus-within:ring-2 focus-within:ring-black">
+            <Search className="h-5 w-5 shrink-0 text-zinc-500" />
+            <span className="sr-only">Search venues</span>
+            <input
+              type="search"
+              name="q"
+              placeholder="Search turfs, courts, pools, gaming…"
+              className="w-full bg-transparent text-sm font-medium text-black placeholder:text-zinc-500 outline-none"
+            />
+          </label>
+        </form>
+      </section>
 
-      {/* Feed Filter Pills */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <Badge variant="accent" className="mb-2">
-            <Sparkles className="mr-1 h-3 w-3" /> Live PlayPort Pulse
-          </Badge>
-          <h2 className="font-display text-3xl font-black uppercase tracking-normal text-[#09090B] sm:text-4xl">
-            Tournaments, Offers &amp; Updates
-          </h2>
-        </div>
-
-        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-          {[
-            { key: "ALL" as const, label: "All Feed" },
-            { key: "SPONSORED_AD" as const, label: "Sponsored" },
-            { key: "OFFER" as const, label: "Deals & Passes" },
-            { key: "SPORTS_UPDATE" as const, label: "Sports Updates" },
-          ].map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key)}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
-                activeTab === tab.key
-                  ? "bg-[#09090B] text-white"
-                  : "bg-white border border-zinc-200 text-zinc-700 hover:border-[#FF5500]"
-              }`}
+      {/* Sport category chips */}
+      {categories.length > 0 && (
+        <nav
+          aria-label="Sports"
+          className="-mx-4 flex gap-2 overflow-x-auto no-scrollbar mask-scroll-x px-4 sm:-mx-6 sm:px-6"
+        >
+          {categories.map((cat) => (
+            <Link
+              key={cat.slug}
+              href={`/explore?category=${cat.slug}`}
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-black/10 bg-white pl-1 pr-3.5 text-[13px] font-semibold text-black active:scale-95 transition-transform"
             >
-              {tab.label}
-            </button>
+              <span className="relative h-7 w-7 overflow-hidden rounded-full bg-zinc-100">
+                {cat.image_url && (
+                  <Image src={cat.image_url} alt="" fill sizes="28px" className="object-cover" />
+                )}
+              </span>
+              {cat.name}
+            </Link>
           ))}
-        </div>
-      </div>
+        </nav>
+      )}
 
-      {shareToast && (
-        <div className="rounded-xl border border-[#FF5500]/30 bg-orange-50 px-4 py-2.5 text-xs font-semibold text-[#09090B]">
-          {shareToast}
+      <RecentlyViewed />
+      <AdCarousel ads={ads} />
+
+      {toast && (
+        <div
+          role="status"
+          className="fixed inset-x-4 top-4 z-[60] mx-auto max-w-sm rounded-xl bg-black px-4 py-3 text-center text-sm font-semibold text-white shadow-lg"
+        >
+          {toast}
         </div>
       )}
 
-      {/* A. Sponsored Advertisements & Tournament Promos */}
-      {showAds && ads.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-display text-xl font-extrabold uppercase tracking-wide text-[#09090B]">
-              Featured Tournaments &amp; Partner Spotlights
-            </h3>
-            <Link
-              href="/explore"
-              className="text-xs font-bold text-[#FF5500] hover:underline inline-flex items-center gap-1"
-            >
-              See all arenas <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <div className="grid gap-5 md:grid-cols-3">
-            {ads.map((ad) => (
-              <AdvertisementCard
-                key={ad.id}
-                item={ad}
-                liked={Boolean(likedIds[ad.id])}
-                saved={Boolean(savedIds[ad.id])}
-                onToggleLike={toggleLike}
-                onToggleSave={toggleSave}
-                onShare={handleShare}
-              />
-            ))}
-          </div>
-        </div>
+      {/* Offers */}
+      {offers.length > 0 && (
+        <section className="space-y-3">
+          <SectionHeader title="Offers for you" href="/explore?sort=price_asc" />
+          <OffersSection offers={offers} savedIds={savedIds} onToggleSave={toggleSave} />
+        </section>
       )}
 
-      {/* B. Offers & Promotions */}
-      {showOffers && offers.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-display text-xl font-extrabold uppercase tracking-wide text-[#09090B]">
-              Active Arena Offers &amp; Memberships
-            </h3>
-            <Link
-              href="/explore?sort=price_asc"
-              className="text-xs font-bold text-[#FF5500] hover:underline inline-flex items-center gap-1"
-            >
-              Lowest prices <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <OffersSection
-            offers={offers}
-            savedIds={savedIds}
-            onToggleSave={toggleSave}
+      {/* Book again (or popular, for new users) */}
+      {(hasHistory ? bookAgainVenues : popularVenues).length > 0 && (
+        <section className="space-y-3">
+          <SectionHeader
+            title={hasHistory ? "Book again" : "Popular right now"}
+            href={hasHistory ? "/bookings" : "/explore?sort=popular"}
           />
-        </div>
+          <VenueRail venues={hasHistory ? bookAgainVenues : popularVenues} />
+        </section>
       )}
 
-      {/* C. Latest Updates Vertical Feed */}
-      {showUpdates && updates.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-display text-xl font-extrabold uppercase tracking-wide text-[#09090B]">
-              Latest Chennai &amp; Platform Updates
-            </h3>
-            <Link
-              href="/community"
-              className="text-xs font-bold text-[#FF5500] hover:underline inline-flex items-center gap-1"
+      {/* Venues near you */}
+      {nearbyVenues.length > 0 && (
+        <section className="space-y-3">
+          <SectionHeader title="Venues near you" href="/explore?sort=nearest" />
+          {!coords && (
+            <button
+              type="button"
+              onClick={requestLocation}
+              disabled={locating}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border-[1.5px] border-black bg-white px-3.5 text-xs font-bold text-black disabled:opacity-50 cursor-pointer"
             >
-              Open Community <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+              <LocateFixed className="h-4 w-4" />
+              {locating ? "Finding you…" : "Use my location"}
+            </button>
+          )}
+          {coords && locationLabel && (
+            <p className="flex items-center gap-1 text-xs text-zinc-600">
+              <LocateFixed className="h-3.5 w-3.5 text-brand" /> Distances from {locationLabel}
+            </p>
+          )}
+          {locationError && (
+            <p role="alert" className="text-xs font-medium text-red-700">{locationError}</p>
+          )}
+          <VenueRail venues={nearbyVenues} />
+        </section>
+      )}
+
+      {/* Latest updates */}
+      {updates.length > 0 && (
+        <section className="space-y-3">
+          <SectionHeader title="Latest updates" href="/community" />
           <LatestUpdatesFeed
             updates={updates}
             likedIds={likedIds}
@@ -209,8 +205,66 @@ export function HomeFeedHub({ items }: { items: FeedItem[] }) {
             onToggleSave={toggleSave}
             onShare={handleShare}
           />
-        </div>
+        </section>
       )}
-    </section>
+    </div>
+  );
+}
+
+function SectionHeader({ title, href }: { title: string; href: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="reveal-mask text-xl font-bold text-black">{title}</h2>
+      <Link
+        href={href}
+        className="inline-flex items-center gap-0.5 text-sm font-bold text-black hover:underline"
+      >
+        See all <ChevronRight className="h-4 w-4" />
+      </Link>
+    </div>
+  );
+}
+
+function VenueRail({ venues }: { venues: VenueSummary[] }) {
+  return (
+    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar mask-scroll-x px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6">
+      {venues.map((venue) => (
+        <Link
+          key={venue.id}
+          href={`/venues/${venue.slug}`}
+          className="w-[62%] max-w-[240px] shrink-0 snap-start overflow-hidden rounded-xl border border-black/10 bg-white active:scale-[0.98] transition-transform"
+        >
+          <div className="relative aspect-[16/10] bg-zinc-100">
+            <Image
+              src={venue.primary_image_url}
+              alt={venue.name}
+              fill
+              sizes="240px"
+              className="object-cover"
+            />
+            <SportTag
+              slug={venue.category_slug}
+              label={venue.category_name}
+              className="absolute top-2 left-2"
+            />
+          </div>
+          <div className="p-3">
+            <p className="truncate text-base font-semibold text-black">{venue.name}</p>
+            <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium text-zinc-500">
+              <MapPin className="h-3 w-3 shrink-0" />
+              {venue.locality}
+              {typeof venue.distance_km === "number" && ` · ${venue.distance_km.toFixed(1)} km`}
+            </p>
+            <div className="mt-2 flex items-start justify-between gap-2">
+              <span className="inline-flex items-center gap-1 pt-0.5 text-xs font-bold text-black">
+                <Star className="h-3.5 w-3.5 fill-brand text-brand" />
+                {venue.average_rating.toFixed(1)}
+              </span>
+              <PriceTag price={venue.starting_price} original={venue.original_price} unit="hr" size="sm" className="text-right [&>p]:justify-end" />
+            </div>
+          </div>
+        </Link>
+      ))}
+    </div>
   );
 }
