@@ -43,10 +43,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const booking = await createBookingHold({
-      customerId: authUser.userId,
-      ...parsed.data,
-    });
+    const booking = await createBookingHold(parsed.data);
     return NextResponse.json({ booking }, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Slot reservation failed";

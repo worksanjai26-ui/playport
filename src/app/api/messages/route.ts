@@ -63,14 +63,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
-    await supabase
-      .from("conversations")
-      .update({
-        last_message_preview: parsed.data.body || "Shared attachment",
-        last_message_at: new Date().toISOString(),
-      })
-      .eq("id", parsed.data.conversationId);
-
     return NextResponse.json({ message: data, persisted: true }, { status: 201 });
   }
 

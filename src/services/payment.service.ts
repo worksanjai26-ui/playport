@@ -20,7 +20,6 @@ export interface PaymentVerificationResult {
  */
 export async function processSimulatedBookingPayment(
   bookingId: string,
-  customerId: string,
   simulateSuccess: boolean
 ): Promise<PaymentVerificationResult> {
   if (!isSupabaseConfigured()) {
@@ -36,7 +35,6 @@ export async function processSimulatedBookingPayment(
 
   const { data, error } = await supabase.rpc("confirm_test_booking_payment", {
     p_booking_id: bookingId,
-    p_customer_id: customerId,
     p_simulate_success: simulateSuccess,
   });
 

@@ -2,7 +2,6 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export interface CreateHoldInput {
-  customerId: string;
   venueId: string;
   resourceId: string;
   pricingRuleId: string;
@@ -27,7 +26,6 @@ export async function createBookingHold(input: CreateHoldInput) {
   const holdMinutes = Number(process.env.BOOKING_HOLD_MINUTES ?? 10);
 
   const { data, error } = await supabase.rpc("create_booking_with_hold", {
-    p_customer_id: input.customerId,
     p_venue_id: input.venueId,
     p_resource_id: input.resourceId,
     p_pricing_rule_id: input.pricingRuleId,

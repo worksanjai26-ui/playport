@@ -21,7 +21,6 @@ export async function POST(request: NextRequest) {
   try {
     const result = await processSimulatedBookingPayment(
       parsed.data.bookingId,
-      authUser.userId,
       parsed.data.simulateSuccess
     );
     return NextResponse.json({
