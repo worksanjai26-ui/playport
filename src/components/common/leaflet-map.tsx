@@ -85,7 +85,7 @@ export function LeafletMap({
   return (
     <div
       ref={containerRef}
-      className={`w-full overflow-hidden rounded-2xl border border-black/10 bg-zinc-100 ${heightClass}`}
+      className={`relative z-0 isolate w-full overflow-hidden rounded-2xl border border-black/10 bg-zinc-100 ${heightClass}`}
       aria-label="Interactive OpenStreetMap venue locations"
     />
   );
