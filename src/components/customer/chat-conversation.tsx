@@ -1,25 +1,26 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Building2,
   CheckCheck,
   ChevronRight,
   Image as ImageIcon,
   MoreHorizontal,
   Send,
-  UserRound,
   X,
 } from "lucide-react";
-import { MenuPopover, menuItemClass } from "@/components/ui/menu-popover";
 import type { ChatMessage, ConversationSummary } from "@/types";
 
 interface ChatConversationProps {
   conversation: ConversationSummary;
   onBackMobile?: () => void;
+  /** Opens the chat's options sheet (view profile, mute, block, report, delete). */
+  onOptions?: () => void;
+  blocked?: boolean;
+  onUnblock?: () => void;
   onSendMessage: (
     conversationId: string,
     body: string,
@@ -37,11 +38,12 @@ const ARENA_QUICK_REPLIES = [
 export function ChatConversation({
   conversation,
   onBackMobile,
+  onOptions,
+  blocked = false,
+  onUnblock,
   onSendMessage,
 }: ChatConversationProps) {
   const [text, setText] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLButtonElement>(null);
   const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null);
   const [attachmentType, setAttachmentType] = useState<"IMAGE" | "VIDEO" | null>(
     null
@@ -140,35 +142,14 @@ export function ChatConversation({
 
         <div className="mt-1">
           <button
-            ref={menuRef}
             type="button"
-            onClick={() => setMenuOpen((v) => !v)}
+            onClick={onOptions}
             aria-label="Chat options"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
+            aria-haspopup="dialog"
             className="flex h-11 w-11 items-center justify-center rounded-full bg-zinc-100 text-black hover:bg-zinc-200 cursor-pointer"
           >
             <MoreHorizontal className="h-5 w-5" />
           </button>
-          <MenuPopover open={menuOpen} onClose={() => setMenuOpen(false)} anchorRef={menuRef} label="Chat options">
-            {conversation.kind === "DIRECT" && conversation.participant_username && (
-              <Link
-                role="menuitem"
-                className={menuItemClass}
-                href={`/community/users/${encodeURIComponent(conversation.participant_username)}`}
-              >
-                <UserRound className="h-4.5 w-4.5" /> View profile
-              </Link>
-            )}
-            {conversation.venue_slug && (
-              <Link role="menuitem" className={menuItemClass} href={`/venues/${conversation.venue_slug}`}>
-                <Building2 className="h-4.5 w-4.5" /> View arena
-              </Link>
-            )}
-            <Link role="menuitem" className={menuItemClass} href="/bookings">
-              <CheckCheck className="h-4.5 w-4.5" /> My bookings
-            </Link>
-          </MenuPopover>
         </div>
       </div>
 
@@ -268,7 +249,21 @@ export function ChatConversation({
         </div>
       )}
 
-      {/* Composer */}
+      {/* Composer (or, once blocked, a note with Unblock) */}
+      {blocked ? (
+        <div className="border-t border-black/10 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center">
+          <p className="text-sm text-zinc-600">
+            You blocked <span className="font-semibold text-black">{conversation.title}</span>. They can&apos;t message you.
+          </p>
+          <button
+            type="button"
+            onClick={onUnblock}
+            className="mt-2 inline-flex h-10 items-center rounded-xl bg-zinc-100 px-4 text-sm font-semibold text-black hover:bg-zinc-200 cursor-pointer"
+          >
+            Unblock
+          </button>
+        </div>
+      ) : (
       <form
         onSubmit={submit}
         className="flex items-center gap-2 border-t border-black/10 bg-white px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] md:py-3"
@@ -307,6 +302,7 @@ export function ChatConversation({
           <Send className="h-4 w-4" />
         </button>
       </form>
+      )}
     </div>
   );
 }

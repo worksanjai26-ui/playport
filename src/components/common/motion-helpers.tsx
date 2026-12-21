@@ -5,73 +5,90 @@ import { usePathname } from "next/navigation";
 
 /**
  * Site-wide motion helpers, mounted once:
- * - Rubber band: horizontal rails stretch a little past their edges and spring back.
+ * - Scroll memory: coming back to a page puts you where you left it.
  * - Doherty threshold: a navigation that takes longer than 400 ms shows a progress bar.
  */
 export function MotionHelpers() {
-  useRubberBand();
+  useScrollMemory();
   return <NavigationProgress />;
 }
 
-function useRubberBand() {
+/** Pages you move between with the bottom tabs: always reopen where you left them. */
+const TAB_PAGES = new Set(["/", "/explore", "/community", "/messages", "/profile", "/bookings"]);
+const STORE_KEY = "pp-scroll";
+
+function readScrollStore(): Record<string, number> {
+  try {
+    return JSON.parse(sessionStorage.getItem(STORE_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Remembers how far down each page you were (for this visit). Going Back, or
+ * returning to a bottom-tab page, scrolls you straight back there; any other
+ * new page still opens at the top.
+ */
+function useScrollMemory() {
+  const pathname = usePathname();
+  const viaBack = useRef(false);
+
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let el: HTMLElement | null = null;
-    let startX = 0;
-    let startY = 0;
-    let decided: "x" | "y" | null = null;
-
-    const onStart = (e: TouchEvent) => {
-      const rail = (e.target as HTMLElement).closest<HTMLElement>(".overflow-x-auto");
-      if (!rail || rail.scrollWidth <= rail.clientWidth) return;
-      el = rail;
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-      decided = null;
-      el.style.transition = "none";
-    };
-    const onMove = (e: TouchEvent) => {
-      if (!el) return;
-      const dx = e.touches[0].clientX - startX;
-      const dy = e.touches[0].clientY - startY;
-      if (!decided && Math.hypot(dx, dy) > 6) decided = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-      if (decided !== "x") return;
-      const atStart = el.scrollLeft <= 0 && dx > 0;
-      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 && dx < 0;
-      if (!atStart && !atEnd) {
-        el.style.translate = "";
-        return;
-      }
-      // iOS-style resistance: the further you pull, the less it moves.
-      const d = el.clientWidth;
-      const pull = (1 - 1 / ((Math.abs(dx) * 0.55) / d + 1)) * d * 0.5;
-      el.dataset.rubberActive = "";
-      el.style.translate = `${Math.sign(dx) * pull}px 0`;
-    };
-    const onEnd = () => {
-      if (!el) return;
-      const rail = el;
-      rail.style.transition = "translate 520ms var(--ease-spring)";
-      rail.style.translate = "0px 0";
-      window.setTimeout(() => {
-        rail.style.transition = "";
-        rail.style.translate = "";
-        delete rail.dataset.rubberActive;
-      }, 540);
-      el = null;
-    };
-
-    document.addEventListener("touchstart", onStart, { passive: true });
-    document.addEventListener("touchmove", onMove, { passive: true });
-    document.addEventListener("touchend", onEnd);
-    document.addEventListener("touchcancel", onEnd);
-    return () => {
-      document.removeEventListener("touchstart", onStart);
-      document.removeEventListener("touchmove", onMove);
-      document.removeEventListener("touchend", onEnd);
-      document.removeEventListener("touchcancel", onEnd);
-    };
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    const onPop = () => (viaBack.current = true);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
   }, []);
+
+  useEffect(() => {
+    const key = pathname + window.location.search;
+    const store = readScrollStore();
+    const target = store[key];
+    const restore = typeof target === "number" && target > 0 && (viaBack.current || TAB_PAGES.has(pathname));
+    viaBack.current = false;
+
+    let tries = 0;
+    let raf = 0;
+    let settled = !restore;
+    // The page may still be filling in: keep trying for a moment until it is tall enough.
+    const tryRestore = () => {
+      if (settled) return;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      window.scrollTo({ top: Math.min(target!, max), behavior: "instant" as ScrollBehavior });
+      if (max >= target! || ++tries > 40) settled = true;
+      else raf = requestAnimationFrame(tryRestore);
+    };
+    if (restore) raf = requestAnimationFrame(tryRestore);
+
+    // Stop fighting the user if they start scrolling themselves.
+    const stop = () => (settled = true);
+    window.addEventListener("wheel", stop, { passive: true });
+    window.addEventListener("touchstart", stop, { passive: true });
+
+    let pending = 0;
+    const save = () => {
+      if (pending || !settled) return;
+      pending = requestAnimationFrame(() => {
+        pending = 0;
+        const next = readScrollStore();
+        next[key] = Math.round(window.scrollY);
+        try {
+          sessionStorage.setItem(STORE_KEY, JSON.stringify(next));
+        } catch {
+          // Storage full or blocked: just don't remember.
+        }
+      });
+    };
+    window.addEventListener("scroll", save, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      cancelAnimationFrame(pending);
+      window.removeEventListener("scroll", save);
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+    };
+  }, [pathname]);
 }
 
 function NavigationProgress() {

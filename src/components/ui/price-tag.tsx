@@ -35,7 +35,7 @@ export function PriceTag({
         )}
       </p>
       {discounted && (
-        <p className="mt-0.5 text-xs font-semibold text-emerald-700 tabular-nums">
+        <p className="mt-0.5 text-xs font-bold text-emerald-700 tabular-nums">
           Save {formatINR(saving)} ({pct}% off)
         </p>
       )}

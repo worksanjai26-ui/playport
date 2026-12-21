@@ -12,7 +12,10 @@ import {
   Pin,
   PinOff,
   Search,
+  Ban,
+  Flag,
   Trash2,
+  UserRound,
 } from "lucide-react";
 import { InboxList } from "@/components/customer/inbox-list";
 import { GlideTabs } from "@/components/ui/glide-tabs";
@@ -21,6 +24,7 @@ import { ChatConversation } from "@/components/customer/chat-conversation";
 import { UndoToast } from "@/components/ui/undo-toast";
 import type { ConversationSummary } from "@/types";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
+import { setBlocked, useBlockedKeys } from "@/lib/blocked-chats";
 
 interface MessagesScreenProps {
   initialConversations: ConversationSummary[];
@@ -103,7 +107,20 @@ export function MessagesScreen({
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
   const [muted, setMuted] = useState<Set<string>>(() => new Set());
   const [optionsFor, setOptionsFor] = useState<ConversationSummary | null>(null);
-  const closeOptions = useCallback(() => setOptionsFor(null), []);
+  // Blocked players, remembered on this device (keyed by username, or chat id for arenas).
+  const blocked = new Set(useBlockedKeys());
+  const [reporting, setReporting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const closeOptions = useCallback(() => {
+    setOptionsFor(null);
+    setReporting(false);
+  }, []);
+  const blockKey = (c: ConversationSummary) => (c.participant_username ?? c.id).toLowerCase();
+
+  function setBlockedFor(conv: ConversationSummary, on: boolean) {
+    setBlocked(blockKey(conv), on);
+    setNotice(on ? `${conv.title} is blocked` : `${conv.title} is unblocked`);
+  }
 
   function toggleIn(set: Set<string>, id: string) {
     const next = new Set(set);
@@ -112,10 +129,11 @@ export function MessagesScreen({
     return next;
   }
 
-  function runOption(action: "pin" | "mute" | "read" | "delete") {
+  function runOption(action: "pin" | "mute" | "read" | "delete" | "block") {
     const conv = optionsFor;
     if (!conv) return;
     setOptionsFor(null);
+    if (action === "block") setBlockedFor(conv, !blocked.has(blockKey(conv)));
     if (action === "pin") setPinned((p) => toggleIn(p, conv.id));
     if (action === "mute") setMuted((m) => toggleIn(m, conv.id));
     if (action === "read")
@@ -264,6 +282,9 @@ export function MessagesScreen({
             <ChatConversation
               conversation={activeConversation}
               onBackMobile={() => setMobileShowThread(false)}
+              onOptions={() => setOptionsFor(activeConversation)}
+              blocked={blocked.has(blockKey(activeConversation))}
+              onUnblock={() => setBlockedFor(activeConversation, false)}
               onSendMessage={handleSendMessage}
             />
           ) : (
@@ -274,8 +295,40 @@ export function MessagesScreen({
         </div>
       </div>
       <BottomSheet open={optionsFor !== null} onClose={closeOptions} title={optionsFor?.title ?? "Chat options"}>
-        {optionsFor && (
+        {optionsFor && reporting && (
+          <div className="pb-2">
+            <p className="mb-2 text-sm text-zinc-600">Why are you reporting this chat? We won&apos;t tell them.</p>
+            <ul className="-mx-2">
+              {["Spam or scam", "Harassment or bullying", "Fake account", "Something else"].map((reason) => (
+                <li key={reason}>
+                  <button
+                    type="button"
+                    className={sheetItem}
+                    onClick={() => {
+                      closeOptions();
+                      setNotice("Thanks. Our team will review this chat.");
+                    }}
+                  >
+                    {reason}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {optionsFor && !reporting && (
           <ul className="stagger-rows -mx-2 pb-2">
+            {optionsFor.kind === "DIRECT" && optionsFor.participant_username && (
+              <li>
+                <Link
+                  href={`/community/users/${encodeURIComponent(optionsFor.participant_username)}`}
+                  className={sheetItem}
+                  onClick={closeOptions}
+                >
+                  <UserRound className="h-5 w-5" /> View profile
+                </Link>
+              </li>
+            )}
             <li>
               <button type="button" className={sheetItem} onClick={() => runOption("pin")}>
                 {pinned.has(optionsFor.id) ? <PinOff className="h-5 w-5" /> : <Pin className="h-5 w-5" />}
@@ -302,6 +355,19 @@ export function MessagesScreen({
               </li>
             )}
             <li className="my-1 border-t border-black/5" aria-hidden />
+            {optionsFor.kind === "DIRECT" && (
+              <li>
+                <button type="button" className={`${sheetItem} text-red-700`} onClick={() => runOption("block")}>
+                  <Ban className="h-5 w-5" />
+                  {blocked.has(blockKey(optionsFor)) ? "Unblock" : "Block"}
+                </button>
+              </li>
+            )}
+            <li>
+              <button type="button" className={`${sheetItem} text-red-700`} onClick={() => setReporting(true)}>
+                <Flag className="h-5 w-5" /> Report
+              </button>
+            </li>
             <li>
               <button type="button" className={`${sheetItem} text-red-700`} onClick={() => runOption("delete")}>
                 <Trash2 className="h-5 w-5" /> Delete chat
@@ -310,6 +376,17 @@ export function MessagesScreen({
           </ul>
         )}
       </BottomSheet>
+
+      {notice && (
+        <div
+          role="status"
+          className="fixed inset-x-4 bottom-24 z-[80] mx-auto max-w-sm rounded-2xl bg-[#09090B] px-4 py-3 text-center text-sm font-semibold text-white shadow-lg"
+          onAnimationEnd={() => setNotice(null)}
+          style={{ animation: "pp-notice 2.6s ease forwards" }}
+        >
+          {notice}
+        </div>
+      )}
 
       {lastDeleted && (
         <UndoToast

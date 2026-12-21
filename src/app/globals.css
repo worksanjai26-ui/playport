@@ -308,6 +308,17 @@ body {
   transition: transform 200ms ease-out;
 }
 
+/* Sideways rows: a swipe past the end stays inside the row (no page pan, no
+   browser back/forward swipe), and nothing can make the page wider than the screen. */
+.overflow-x-auto,
+.overflow-x-scroll {
+  overscroll-behavior-x: contain;
+}
+html,
+body {
+  overflow-x: clip;
+}
+
 html[data-bottom-nav="hidden"] .bottom-nav {
   transform: translateY(100%);
   pointer-events: none;
@@ -567,7 +578,6 @@ html[data-header="hidden"] { --header-offset: 0px; }
 .sticky-under-header { top: var(--header-offset); transition: top 300ms var(--ease-out-strong); }
 
 /* Rubber band past the edge (set by the RubberBand helper while dragging). */
-[data-rubber-active] { will-change: translate; }
 
 /* Long-press feedback on chat rows */
 .press-hold { transition: scale 450ms var(--ease-out-strong), background-color 200ms; }
@@ -635,4 +645,11 @@ html[data-header="hidden"] { --header-offset: 0px; }
 @media (prefers-reduced-motion: reduce) {
   .like-sparkle { display: none; }
   .photo-like-burst { animation: photo-like-fade 600ms ease forwards; }
+}
+
+/* Short confirmation pill (chat block / report) */
+@keyframes pp-notice {
+  0% { opacity: 0; transform: translateY(8px); }
+  10%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(4px); }
 }

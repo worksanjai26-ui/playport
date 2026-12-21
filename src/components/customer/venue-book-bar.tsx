@@ -53,7 +53,7 @@ export function VenueBookBar({
                 <del className="text-xs font-medium text-zinc-500">
                   {formatINR(originalPrice!)}
                 </del>{" "}
-                <span className="text-xs font-semibold text-emerald-700">{pct}% off</span>
+                <span className="text-xs font-bold text-emerald-700">{pct}% off</span>
               </>
             )}
           </p>
