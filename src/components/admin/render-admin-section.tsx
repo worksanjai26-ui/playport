@@ -19,6 +19,7 @@ export async function renderAdminSection(section: AdminSection) {
       initialAudits={snapshot.audits}
       initialAdminEmails={snapshot.adminEmails}
       primaryAdminEmails={snapshot.primaryAdminEmails}
+      gdriveStatus={snapshot.gdriveStatus}
       source={snapshot.source}
     />
   );

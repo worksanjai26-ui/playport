@@ -7,7 +7,7 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { DEMO_EXTRA_POSTS } from "@/lib/demo/demo-data";
 import { isDemoMode } from "@/lib/demo/demo-mode";
-import { readLocalCreatedPosts } from "@/lib/portal-auth";
+import { readCreatedPostsAsync } from "@/lib/portal-auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type {
   CommunityPost,
@@ -201,7 +201,7 @@ export async function getCommunityFeed(
     }
   }
 
-  const createdLocalPosts = readLocalCreatedPosts();
+  const createdLocalPosts = await readCreatedPostsAsync();
   let posts = isDemoMode()
     ? [...createdLocalPosts, ...SAMPLE_COMMUNITY_POSTS, ...DEMO_EXTRA_POSTS].sort((a, b) =>
         b.created_at.localeCompare(a.created_at)

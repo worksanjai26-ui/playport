@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { isGoogleDriveConfigured } from "@/lib/gdrive-store";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export async function GET() {
   const configured = isSupabaseConfigured();
+  const googleDriveConfigured = isGoogleDriveConfigured();
   let dbConnected = false;
 
   if (configured) {
@@ -25,6 +27,7 @@ export async function GET() {
     timezone: "Asia/Kolkata",
     supabaseConfigured: configured,
     databaseConnected: dbConnected,
+    googleDriveConfigured,
     timestamp: new Date().toISOString(),
   });
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { appendLocalCreatedPost } from "@/lib/portal-auth";
+import { appendCreatedPostAsync } from "@/lib/portal-auth";
 import { getAdminSession, getAuthenticatedUser } from "@/services/auth.service";
 import { getCommunityFeed } from "@/services/social.service";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -193,7 +193,7 @@ export async function POST(request: Request) {
       comments: [],
       created_at: new Date().toISOString(),
     };
-    appendLocalCreatedPost(createdPost);
+    await appendCreatedPostAsync(createdPost);
 
     return NextResponse.json({ ok: true, persisted: true, post: createdPost, data: parsed.data }, { status: 201 });
   }

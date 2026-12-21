@@ -39,18 +39,47 @@ export function CreatePost({
   const [sportCategory, setSportCategory] = useState("Football");
   const [selectedVenueId, setSelectedVenueId] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [uploadLabel, setUploadLabel] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
       setError("Only image files are supported for posts.");
       return;
     }
+
     setError(null);
-    setMediaUrl(URL.createObjectURL(file));
-    setMediaType("IMAGE");
+    setUploadingMedia(true);
+    setUploadLabel("Uploading photo...");
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/storage/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        setError(data.error ?? "Photo upload failed.");
+        setUploadLabel(null);
+        return;
+      }
+      setMediaUrl(data.url);
+      setMediaType("IMAGE");
+      setUploadLabel(
+        data.storage === "gdrive"
+          ? "Saved to 5 TB Google Drive"
+          : "Attached to post"
+      );
+    } catch {
+      setError("Network error while uploading image.");
+      setUploadLabel(null);
+    } finally {
+      setUploadingMedia(false);
+    }
   }
 
   async function handlePublish(e: React.FormEvent) {
@@ -197,12 +226,20 @@ export function CreatePost({
                     onChange={handleFileChange}
                     className="block w-full text-xs text-zinc-600 file:mr-3 file:rounded-xl file:border-0 file:bg-zinc-900 file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-brand cursor-pointer"
                   />
+                  {uploadLabel && (
+                    <p className="mt-1.5 text-[11px] font-semibold text-emerald-700">
+                      {uploadLabel}
+                    </p>
+                  )}
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {PRESET_PHOTOS.map((preset) => (
                       <button
                         key={preset.url}
                         type="button"
-                        onClick={() => setMediaUrl(preset.url)}
+                        onClick={() => {
+                          setMediaUrl(preset.url);
+                          setUploadLabel(null);
+                        }}
                         className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                           mediaUrl === preset.url
                             ? "bg-brand text-white"
@@ -220,7 +257,11 @@ export function CreatePost({
                         src={mediaUrl}
                         alt="Selected preview"
                         fill
-                        unoptimized={mediaUrl.startsWith("blob:")}
+                        unoptimized={
+                          mediaUrl.startsWith("blob:") ||
+                          mediaUrl.startsWith("data:") ||
+                          mediaUrl.startsWith("/api/")
+                        }
                         sizes="480px"
                         className="object-cover"
                       />
@@ -303,10 +344,10 @@ export function CreatePost({
                 type="submit"
                 variant="accent"
                 size="lg"
-                disabled={submitting}
+                disabled={submitting || uploadingMedia}
                 className="w-full font-bold"
               >
-                {submitting ? "Publishing..." : "Publish Post"}
+                {uploadingMedia ? "Uploading photo..." : submitting ? "Publishing..." : "Publish Post"}
               </Button>
             </form>
           </div>

@@ -3,7 +3,7 @@ import { isAllowlistedAdminEmail } from "@/lib/admin-auth";
 import { AUTH_NOT_CONFIGURED, friendlyAuthError } from "@/lib/auth-errors";
 import {
   createSignedUserToken,
-  registerLocalPortalAccount,
+  registerLocalPortalAccountAsync,
   USER_COOKIE_NAME,
 } from "@/lib/portal-auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -80,8 +80,8 @@ export async function POST(request: Request) {
     });
   }
 
-  // Prototype mode (Supabase not configured): store salted scrypt account + set signed session cookie
-  const registered = registerLocalPortalAccount({
+  // Prototype mode (Supabase not configured): store salted scrypt account (local + 5TB Drive if linked)
+  const registered = await registerLocalPortalAccountAsync({
     email: normalizedEmail,
     fullName: parsed.data.fullName,
     phone: parsed.data.phone,

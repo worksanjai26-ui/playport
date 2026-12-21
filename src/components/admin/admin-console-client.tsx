@@ -6,6 +6,7 @@ import {
   Building2,
   CalendarCheck,
   CheckCircle2,
+  HardDrive,
   KeyRound,
   MailPlus,
   Search,
@@ -46,6 +47,13 @@ interface AdminConsoleClientProps {
   initialAudits: AdminAuditEntry[];
   initialAdminEmails: string[];
   primaryAdminEmails: string[];
+  gdriveStatus?: {
+    hasOAuthClient: boolean;
+    connected: boolean;
+    hasEnvRefreshToken: boolean;
+    connectedEmail: string | null;
+    folderId: string | null;
+  };
   source: "database" | "prototype";
 }
 
@@ -59,6 +67,7 @@ export function AdminConsoleClient({
   initialAudits,
   initialAdminEmails,
   primaryAdminEmails,
+  gdriveStatus,
   source,
 }: AdminConsoleClientProps) {
   const [users, setUsers] = useState(initialUsers);
@@ -291,6 +300,67 @@ export function AdminConsoleClient({
               </Card>
             ))}
           </div>
+
+          {/* 5 TB Google Drive Cloud Storage Card */}
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="flex items-center gap-2 font-display text-xl font-extrabold uppercase text-black">
+                    <HardDrive className="h-5 w-5 text-brand" />
+                    5 TB Google Drive Prototype Storage
+                  </h2>
+                  <p className="mt-0.5 text-xs text-zinc-500">
+                    Connect your 5 TB Google account via OAuth2 so uploaded post photos, accounts, and prototype records save directly in Google Drive.
+                  </p>
+                </div>
+                <Badge variant={gdriveStatus?.connected ? "success" : "warning"}>
+                  {gdriveStatus?.connected
+                    ? "Connected (5 TB Drive)"
+                    : gdriveStatus?.hasOAuthClient
+                      ? "Sign-In Needed"
+                      : "Env Vars Needed"}
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {gdriveStatus?.hasOAuthClient ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/10 bg-zinc-50 p-3.5">
+                  <div className="text-xs text-zinc-700 space-y-0.5">
+                    <p className="font-bold text-black">
+                      {gdriveStatus.connected
+                        ? "Google Drive OAuth2 active (folder PlayPort-Prototype-Storage)"
+                        : "OAuth Client ready — sign in with your 5 TB Google account to link Drive."}
+                    </p>
+                    {gdriveStatus.folderId && (
+                      <p className="font-mono text-[11px] text-zinc-500">
+                        Folder ID: {gdriveStatus.folderId}
+                      </p>
+                    )}
+                    {gdriveStatus.connected && !gdriveStatus.hasEnvRefreshToken && (
+                      <p className="text-[11px] text-amber-700 font-semibold">
+                        Tip: Add GOOGLE_REFRESH_TOKEN to Vercel Environment Variables for cross-instance deploys.
+                      </p>
+                    )}
+                  </div>
+                  <a
+                    href="/api/storage/gdrive/connect"
+                    className="inline-flex h-10 items-center justify-center rounded-xl bg-brand px-4 text-xs font-bold text-white hover:opacity-90 transition-opacity"
+                  >
+                    {gdriveStatus.connected ? "Switch Google Account" : "Connect 5 TB Google Account"}
+                  </a>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-black/15 bg-zinc-50 p-4 text-xs text-zinc-600 space-y-1.5">
+                  <p className="font-bold text-black">Step 1: Add Google OAuth Credentials to .env.local (and Vercel)</p>
+                  <p>
+                    Set <code className="font-mono text-black">GOOGLE_CLIENT_ID</code> and{" "}
+                    <code className="font-mono text-black">GOOGLE_CLIENT_SECRET</code> in server environment variables, then return here to sign into your 5 TB Google account with one click.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
           {/* Admin Email Allowlist ("Add Mail ID") */}
           <Card>

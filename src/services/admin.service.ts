@@ -2,9 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { getAdminAllowlistEmails } from "@/lib/admin-auth";
 import {
-  readLocalPortalAccounts,
-  removeLocalPortalAccountByIdOrEmail,
-  setLocalPortalAccountStatus,
+  getGoogleDriveStatus,
+  isGoogleDriveConfigured,
+  readDriveJson,
+  writeDriveJson,
+} from "@/lib/gdrive-store";
+import {
+  readPortalAccountsAsync,
+  removeLocalPortalAccountAsync,
+  setLocalPortalAccountStatusAsync,
 } from "@/lib/portal-auth";
 import { DEMO_BOOKINGS, DEMO_USER } from "@/lib/demo/demo-data";
 import { SAMPLE_CHENNAI_VENUES } from "@/lib/sample-data";
@@ -226,6 +232,28 @@ function writeLocalState(state: LocalAdminState) {
   }
 }
 
+const DRIVE_ADMIN_STATE_FILE = "playport-admin-state.json";
+
+async function readPrototypeAdminStateAsync(): Promise<LocalAdminState> {
+  const local = readLocalState();
+  if (isGoogleDriveConfigured()) {
+    const driveState = await readDriveJson<LocalAdminState>(DRIVE_ADMIN_STATE_FILE);
+    if (driveState && Array.isArray(driveState.users) && Array.isArray(driveState.owners)) {
+      writeLocalState(driveState);
+      return driveState;
+    }
+    await writeDriveJson(DRIVE_ADMIN_STATE_FILE, local);
+  }
+  return local;
+}
+
+async function writePrototypeAdminStateAsync(state: LocalAdminState) {
+  writeLocalState(state);
+  if (isGoogleDriveConfigured()) {
+    await writeDriveJson(DRIVE_ADMIN_STATE_FILE, state);
+  }
+}
+
 function appendAudit(state: LocalAdminState, actorEmail: string, action: string, target: string) {
   state.audits.unshift({
     id: `aud-${Date.now()}`,
@@ -239,6 +267,7 @@ function appendAudit(state: LocalAdminState, actorEmail: string, action: string,
 
 export async function getAdminSnapshot() {
   const { primaryEmails, extraEmails, allEmails } = await getAdminAllowlistEmails();
+  const gdriveStatus = getGoogleDriveStatus();
 
   if (isSupabaseConfigured()) {
     const adminClient = createAdminSupabaseClient();
@@ -364,6 +393,7 @@ export async function getAdminSnapshot() {
             adminEmails: allEmails,
             primaryAdminEmails: primaryEmails,
             extraAdminEmails: extraEmails,
+            gdriveStatus,
             source: "database" as const,
           };
         }
@@ -373,8 +403,8 @@ export async function getAdminSnapshot() {
     }
   }
 
-  const local = readLocalState();
-  const portalAccounts = readLocalPortalAccounts();
+  const local = await readPrototypeAdminStateAsync();
+  const portalAccounts = await readPortalAccountsAsync();
 
   const existingUserEmails = new Set(local.users.map((u) => u.email.toLowerCase()));
   const extraUsers: AdminUserRecord[] = portalAccounts
@@ -412,6 +442,7 @@ export async function getAdminSnapshot() {
     adminEmails: allEmails,
     primaryAdminEmails: primaryEmails,
     extraAdminEmails: extraEmails,
+    gdriveStatus,
     source: "prototype" as const,
   };
 }
@@ -454,8 +485,9 @@ export async function removeUserAccount(idOrEmail: string, actorEmail: string) {
     }
   }
 
-  const state = readLocalState();
-  const portalTarget = readLocalPortalAccounts().find(
+  const state = await readPrototypeAdminStateAsync();
+  const portalAccounts = await readPortalAccountsAsync();
+  const portalTarget = portalAccounts.find(
     (a) => a.id.toLowerCase() === cleanLower || a.email.toLowerCase() === cleanLower
   );
   const target = state.users.find(
@@ -471,10 +503,10 @@ export async function removeUserAccount(idOrEmail: string, actorEmail: string) {
   const removedName = target?.full_name ?? portalTarget!.fullName;
 
   state.users = state.users.filter((u) => u.id !== removedId && u.email.toLowerCase() !== removedEmail.toLowerCase());
-  removeLocalPortalAccountByIdOrEmail(removedId);
-  removeLocalPortalAccountByIdOrEmail(removedEmail);
+  await removeLocalPortalAccountAsync(removedId);
+  await removeLocalPortalAccountAsync(removedEmail);
   appendAudit(state, actorEmail, "REMOVE_USER", `${removedName} (${removedId})`);
-  writeLocalState(state);
+  await writePrototypeAdminStateAsync(state);
   return { ok: true, removedId, removedEmail };
 }
 
@@ -491,13 +523,13 @@ export async function toggleUserAccountStatus(
     }
   }
 
-  const state = readLocalState();
+  const state = await readPrototypeAdminStateAsync();
   state.users = state.users.map((u) =>
     u.id === userId ? { ...u, account_status: status } : u
   );
-  setLocalPortalAccountStatus(userId, status);
+  await setLocalPortalAccountStatusAsync(userId, status);
   appendAudit(state, actorEmail, `USER_${status}`, userId);
-  writeLocalState(state);
+  await writePrototypeAdminStateAsync(state);
   return { ok: true };
 }
 
@@ -537,8 +569,9 @@ export async function removeOwnerAccount(idOrEmail: string, actorEmail: string) 
     }
   }
 
-  const state = readLocalState();
-  const portalTarget = readLocalPortalAccounts().find(
+  const state = await readPrototypeAdminStateAsync();
+  const portalAccounts = await readPortalAccountsAsync();
+  const portalTarget = portalAccounts.find(
     (a) =>
       a.role === "OWNER" &&
       (`own-${a.id}`.toLowerCase() === cleanLower ||
@@ -562,10 +595,10 @@ export async function removeOwnerAccount(idOrEmail: string, actorEmail: string) 
     target?.business_name ?? portalTarget?.businessName ?? `${portalTarget?.fullName}'s Arena`;
 
   state.owners = state.owners.filter((o) => o.id !== removedId);
-  removeLocalPortalAccountByIdOrEmail(removedUserId);
-  removeLocalPortalAccountByIdOrEmail(removedEmail);
+  await removeLocalPortalAccountAsync(removedUserId);
+  await removeLocalPortalAccountAsync(removedEmail);
   appendAudit(state, actorEmail, "REMOVE_OWNER", `${businessName} (${removedId})`);
-  writeLocalState(state);
+  await writePrototypeAdminStateAsync(state);
   return { ok: true, removedId, businessName };
 }
 
@@ -585,12 +618,12 @@ export async function updateOwnerVerificationStatus(
     }
   }
 
-  const state = readLocalState();
+  const state = await readPrototypeAdminStateAsync();
   state.owners = state.owners.map((o) =>
     o.id === ownerId ? { ...o, verification_status: status } : o
   );
   appendAudit(state, actorEmail, `OWNER_${status}`, ownerId);
-  writeLocalState(state);
+  await writePrototypeAdminStateAsync(state);
   return { ok: true };
 }
 
@@ -610,13 +643,13 @@ export async function updateVenueStatus(
     }
   }
 
-  const state = readLocalState();
+  const state = await readPrototypeAdminStateAsync();
   state.venues = state.venues.map((v) =>
     v.id === venueId
       ? { ...v, approval_status: status, is_active: status === "APPROVED" }
       : v
   );
   appendAudit(state, actorEmail, `VENUE_${status}`, venueId);
-  writeLocalState(state);
+  await writePrototypeAdminStateAsync(state);
   return { ok: true };
 }

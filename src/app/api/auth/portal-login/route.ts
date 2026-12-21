@@ -8,7 +8,7 @@ import {
 } from "@/lib/admin-auth";
 import { AUTH_NOT_CONFIGURED, friendlyAuthError } from "@/lib/auth-errors";
 import {
-  authenticateLocalPortalAccount,
+  authenticateLocalPortalAccountAsync,
   createSignedUserToken,
   USER_COOKIE_NAME,
 } from "@/lib/portal-auth";
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   // Signing in via the User portal stays strictly a customer login.
   if (portal === "USER") {
     if (!isSupabaseConfigured()) {
-      const localAuth = authenticateLocalPortalAccount(normalizedEmail, password, "USER");
+      const localAuth = await authenticateLocalPortalAccountAsync(normalizedEmail, password, "USER");
       if (!localAuth.ok) {
         return NextResponse.json({ error: localAuth.error }, { status: localAuth.status });
       }
@@ -247,7 +247,7 @@ export async function POST(request: Request) {
     return res;
   }
 
-  const localOwnerAuth = authenticateLocalPortalAccount(normalizedEmail, password, "OWNER");
+  const localOwnerAuth = await authenticateLocalPortalAccountAsync(normalizedEmail, password, "OWNER");
   if (!localOwnerAuth.ok) {
     return NextResponse.json(
       { error: localOwnerAuth.error },

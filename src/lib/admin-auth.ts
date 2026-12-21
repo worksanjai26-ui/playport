@@ -2,10 +2,16 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { cookies } from "next/headers";
+import {
+  isGoogleDriveConfigured,
+  readDriveJson,
+  writeDriveJson,
+} from "@/lib/gdrive-store";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const ADMIN_COOKIE_NAME = "pp_admin_session";
+const DRIVE_ALLOWLIST_FILE = "playport-admin-allowlist.json";
 const RUNTIME_ADMIN_STORE = path.join(
   process.env.VERCEL ? "/tmp" : process.cwd(),
   ".playport-admin-allowlist.json"
@@ -87,6 +93,14 @@ export async function getAdminAllowlistEmails(): Promise<{
     } catch {
       // fall back cleanly to local runtime allowlist
     }
+  } else if (isGoogleDriveConfigured()) {
+    const driveList = await readDriveJson<{ emails?: unknown[] }>(DRIVE_ALLOWLIST_FILE);
+    if (Array.isArray(driveList?.emails)) {
+      extraEmails = driveList.emails
+        .map((e) => String(e).trim().toLowerCase())
+        .filter(Boolean);
+      writeLocalExtraEmails(extraEmails);
+    }
   }
 
   const allEmails = [...new Set([...primaryEmails, ...extraEmails])];
@@ -112,6 +126,10 @@ export async function addAdminAllowlistEmail(email: string): Promise<{
 
   const nextExtra = [...new Set([...extraEmails, normalized])];
   writeLocalExtraEmails(nextExtra);
+
+  if (isGoogleDriveConfigured() && !isSupabaseConfigured()) {
+    await writeDriveJson(DRIVE_ALLOWLIST_FILE, { emails: nextExtra });
+  }
 
   if (isSupabaseConfigured()) {
     try {
@@ -162,6 +180,10 @@ export async function removeAdminAllowlistEmail(email: string): Promise<{
 
   const nextExtra = extraEmails.filter((e) => e !== normalized);
   writeLocalExtraEmails(nextExtra);
+
+  if (isGoogleDriveConfigured() && !isSupabaseConfigured()) {
+    await writeDriveJson(DRIVE_ALLOWLIST_FILE, { emails: nextExtra });
+  }
 
   if (isSupabaseConfigured()) {
     try {

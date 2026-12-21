@@ -38,6 +38,7 @@ yarn-error.log*
 .vercel
 .playport-admin-*.json
 .playport-portal-*.json
+.playport-gdrive-*.json
 
 # typescript
 *.tsbuildinfo

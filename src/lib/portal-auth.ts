@@ -2,6 +2,11 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { cookies } from "next/headers";
+import {
+  isGoogleDriveConfigured,
+  readDriveJson,
+  writeDriveJson,
+} from "@/lib/gdrive-store";
 import type { CommunityPost } from "@/types";
 
 export const USER_COOKIE_NAME = "pp_user_session";
@@ -15,6 +20,9 @@ const POSTS_PATH = path.join(
   process.env.VERCEL ? "/tmp" : process.cwd(),
   ".playport-portal-posts.json"
 );
+
+const DRIVE_ACCOUNTS_FILE = "playport-accounts.json";
+const DRIVE_POSTS_FILE = "playport-posts.json";
 
 export type PortalAccountRole = "CUSTOMER" | "OWNER";
 
@@ -125,11 +133,10 @@ export async function getUserCookieSession(): Promise<UserCookiePayload | null> 
     const session = verifySignedUserToken(raw);
     if (!session) return null;
 
-    const accounts = readLocalPortalAccounts();
+    const accounts = await readPortalAccountsAsync();
     const matching = accounts.find(
       (a) => a.id === session.userId || a.email.toLowerCase() === session.email.toLowerCase()
     );
-    // If the account exists in our local store and was suspended or deleted, reject
     if (accounts.length > 0 && matching && matching.status !== "ACTIVE") {
       return null;
     }
@@ -157,16 +164,38 @@ function writeLocalPortalAccounts(accounts: LocalPortalAccount[]) {
   }
 }
 
-export function registerLocalPortalAccount(input: {
+export async function readPortalAccountsAsync(): Promise<LocalPortalAccount[]> {
+  const local = readLocalPortalAccounts();
+  if (isGoogleDriveConfigured()) {
+    const driveAccounts = await readDriveJson<LocalPortalAccount[]>(DRIVE_ACCOUNTS_FILE);
+    if (Array.isArray(driveAccounts)) {
+      writeLocalPortalAccounts(driveAccounts);
+      return driveAccounts;
+    }
+    if (local.length > 0) {
+      await writeDriveJson(DRIVE_ACCOUNTS_FILE, local);
+    }
+  }
+  return local;
+}
+
+async function writePortalAccountsAsync(accounts: LocalPortalAccount[]) {
+  writeLocalPortalAccounts(accounts);
+  if (isGoogleDriveConfigured()) {
+    await writeDriveJson(DRIVE_ACCOUNTS_FILE, accounts);
+  }
+}
+
+export async function registerLocalPortalAccountAsync(input: {
   email: string;
   fullName: string;
   phone: string;
   password: string;
   role: PortalAccountRole;
   businessName?: string;
-}): { ok: true; account: LocalPortalAccount } | { ok: false; error: string } {
+}): Promise<{ ok: true; account: LocalPortalAccount } | { ok: false; error: string }> {
   const normalizedEmail = input.email.trim().toLowerCase();
-  const accounts = readLocalPortalAccounts();
+  const accounts = await readPortalAccountsAsync();
 
   if (accounts.some((a) => a.email.toLowerCase() === normalizedEmail)) {
     return { ok: false, error: "An account with this email already exists. Please sign in." };
@@ -186,17 +215,19 @@ export function registerLocalPortalAccount(input: {
   };
 
   accounts.unshift(account);
-  writeLocalPortalAccounts(accounts);
+  await writePortalAccountsAsync(accounts);
   return { ok: true, account };
 }
 
-export function authenticateLocalPortalAccount(
+export async function authenticateLocalPortalAccountAsync(
   email: string,
   password: string,
   portal: "USER" | "OWNER"
-): { ok: true; account: LocalPortalAccount } | { ok: false; error: string; status: number } {
+): Promise<
+  { ok: true; account: LocalPortalAccount } | { ok: false; error: string; status: number }
+> {
   const normalizedEmail = email.trim().toLowerCase();
-  const accounts = readLocalPortalAccounts();
+  const accounts = await readPortalAccountsAsync();
   const match = accounts.find((a) => a.email.toLowerCase() === normalizedEmail);
 
   if (!match) {
@@ -238,23 +269,23 @@ export function authenticateLocalPortalAccount(
   return { ok: true, account: match };
 }
 
-export function removeLocalPortalAccountByIdOrEmail(idOrEmail: string): void {
+export async function removeLocalPortalAccountAsync(idOrEmail: string): Promise<void> {
   const needle = idOrEmail.trim().toLowerCase();
-  const accounts = readLocalPortalAccounts();
+  const accounts = await readPortalAccountsAsync();
   const next = accounts.filter(
     (a) => a.id.toLowerCase() !== needle && a.email.toLowerCase() !== needle
   );
   if (next.length !== accounts.length) {
-    writeLocalPortalAccounts(next);
+    await writePortalAccountsAsync(next);
   }
 }
 
-export function setLocalPortalAccountStatus(
+export async function setLocalPortalAccountStatusAsync(
   idOrEmail: string,
   status: "ACTIVE" | "SUSPENDED"
-): void {
+): Promise<void> {
   const needle = idOrEmail.trim().toLowerCase();
-  const accounts = readLocalPortalAccounts();
+  const accounts = await readPortalAccountsAsync();
   let changed = false;
   const next = accounts.map((a) => {
     if (a.id.toLowerCase() === needle || a.email.toLowerCase() === needle) {
@@ -263,7 +294,7 @@ export function setLocalPortalAccountStatus(
     }
     return a;
   });
-  if (changed) writeLocalPortalAccounts(next);
+  if (changed) await writePortalAccountsAsync(next);
 }
 
 export function readLocalCreatedPosts(): CommunityPost[] {
@@ -283,5 +314,37 @@ export function appendLocalCreatedPost(post: CommunityPost): void {
     fs.writeFileSync(POSTS_PATH, JSON.stringify(current.slice(0, 100), null, 2), "utf8");
   } catch {
     // ignore read-only errors
+  }
+}
+
+export async function readCreatedPostsAsync(): Promise<CommunityPost[]> {
+  const local = readLocalCreatedPosts();
+  if (isGoogleDriveConfigured()) {
+    const drivePosts = await readDriveJson<CommunityPost[]>(DRIVE_POSTS_FILE);
+    if (Array.isArray(drivePosts)) {
+      try {
+        fs.writeFileSync(POSTS_PATH, JSON.stringify(drivePosts.slice(0, 100), null, 2), "utf8");
+      } catch {
+        // ignore read-only errors
+      }
+      return drivePosts;
+    }
+    if (local.length > 0) {
+      await writeDriveJson(DRIVE_POSTS_FILE, local.slice(0, 100));
+    }
+  }
+  return local;
+}
+
+export async function appendCreatedPostAsync(post: CommunityPost): Promise<void> {
+  const current = await readCreatedPostsAsync();
+  const next = [post, ...current].slice(0, 100);
+  try {
+    fs.writeFileSync(POSTS_PATH, JSON.stringify(next, null, 2), "utf8");
+  } catch {
+    // ignore read-only errors
+  }
+  if (isGoogleDriveConfigured()) {
+    await writeDriveJson(DRIVE_POSTS_FILE, next);
   }
 }
