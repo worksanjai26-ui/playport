@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { favoriteSportsSchema, usernameSchema } from "@/lib/username";
 
 const normalizeIndianPhone = (val: string) =>
   val.replace(/[\s\-()]/g, "").replace(/^(\+91|91)/, "");
@@ -12,6 +13,8 @@ const passwordRule = z
 export const customerRegisterSchema = z
   .object({
     fullName: z.string().trim().min(2, "Enter your full name (at least 2 letters).").max(100),
+    username: usernameSchema,
+    favoriteSports: favoriteSportsSchema,
     email: z.string().trim().email("Enter an email like name@gmail.com (check for a missing @ or dot)."),
     phone: z
       .string()
@@ -130,17 +133,14 @@ export const pricingRuleSchema = z.object({
 export const createCommunityPostSchema = z
   .object({
     postType: z.enum(["POST"]).default("POST"),
-    mediaUrl: z.string().trim().default(""),
-    mediaType: z.enum(["IMAGE", "NONE"]).default("NONE"),
+    // Every moment has a photo.
+    mediaUrl: z.string().trim().min(1, "Add a photo to your moment."),
+    mediaType: z.literal("IMAGE").default("IMAGE"),
     caption: z.string().trim().min(3, "Write a short caption (at least 3 characters).").max(1000),
     hashtags: z.array(z.string().trim().max(40)).max(12).default([]),
     sportCategory: z.string().trim().min(2).max(50).default("Football"),
     venueId: z.string().optional().nullable(),
     locationName: z.string().trim().max(120).optional().nullable(),
-  })
-  .refine((d) => d.mediaType === "NONE" || d.mediaUrl.length > 0, {
-    message: "Please select or upload a photo, or switch to a text post.",
-    path: ["mediaUrl"],
   });
 
 export const createCommentSchema = z.object({
@@ -161,12 +161,18 @@ export const sendMessageSchema = z
 
 export const updateProfileSchema = z.object({
   fullName: z.string().trim().min(2).max(100).optional(),
-  username: z
+  username: usernameSchema,
+  /** Profile photo: an uploaded file URL, or a small resized image from the browser. */
+  avatarUrl: z
     .string()
     .trim()
-    .min(3, "Username must be at least 3 characters")
-    .max(30)
-    .regex(/^[a-zA-Z0-9._]+$/, "Username may contain letters, numbers, dots, and underscores"),
+    .max(600_000, "That photo is too large. Try a smaller one.")
+    .refine(
+      (v) => v === "" || /^https:\/\//.test(v) || v.startsWith("/api/storage/") || /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v),
+      "Use a JPG, PNG or WebP photo."
+    )
+    .optional()
+    .nullable(),
   bio: z.string().trim().max(300).default(""),
   location: z.string().trim().min(2).max(100).default("Chennai, India"),
   favoriteSports: z.array(z.string().trim().max(40)).max(12).default([]),

@@ -38,7 +38,7 @@ export function InboxList({
   if (conversations.length === 0) {
     return (
       <p className="px-1 py-8 text-center text-sm text-zinc-600">
-        No chats here yet. Book an arena or tap a player above to start one.
+        No chats yet. Message a player from their profile, or book an arena to chat with it.
       </p>
     );
   }
@@ -93,7 +93,6 @@ function InboxRow({
         type="button"
         onClick={onSelect}
         aria-current={active ? "true" : undefined}
-        aria-describedby="inbox-hold-hint"
         className="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 py-2 text-left cursor-pointer"
       >
         <span className="relative h-14 w-14 shrink-0">
@@ -119,11 +118,11 @@ function InboxRow({
             {isPinned && <Pin className="h-3.5 w-3.5 shrink-0 rotate-45 text-zinc-600" aria-label="Pinned" />}
             {isMuted && <BellOff className="h-3.5 w-3.5 shrink-0 text-zinc-600" aria-label="Muted" />}
           </span>
-          <span className={`mt-0.5 flex min-w-0 items-center gap-1 text-[13px] ${unread ? "font-semibold text-black" : "text-zinc-600"}`}>
-            <span className="truncate">{conv.last_message_preview}</span>
-            <span aria-hidden>·</span>
-            <span className="shrink-0" suppressHydrationWarning>
-              {shortTimeAgo(conv.last_message_at)}
+          {/* Message, then " · 3d" tight against it (no wide gap). */}
+          <span className={`mt-0.5 flex min-w-0 items-baseline text-[13px] ${unread ? "font-semibold text-black" : "text-zinc-600"}`}>
+            <span className="min-w-0 truncate">{conv.last_message_preview}</span>
+            <span className="shrink-0 pl-1 font-normal text-zinc-500" suppressHydrationWarning>
+              · {shortTimeAgo(conv.last_message_at)}
             </span>
           </span>
           {status && (

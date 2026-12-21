@@ -1,8 +1,9 @@
 "use client";
+import { VerifiedTick } from "@/components/ui/verified-tick";
 
 import { useState } from "react";
 import Image from "next/image";
-import { Building2, CheckCircle2, Heart, MapPin, ShieldAlert } from "lucide-react";
+import { Building2, Heart, MapPin, ShieldAlert } from "lucide-react";
 import { CreatePost } from "@/components/customer/create-post";
 import { Badge } from "@/components/ui/badge";
 import type { CommunityPost, VenueSummary } from "@/types";
@@ -81,7 +82,7 @@ export function OwnerPostsClient({
                         {post.author_name}
                       </span>
                       {post.author_verified && (
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand" />
+                        <VerifiedTick />
                       )}
                     </div>
                     <p className="truncate text-[11px] text-zinc-500">

@@ -1,4 +1,3 @@
-import { CustomerFooter } from "@/components/customer/customer-footer";
 import { HomepageIntro } from "@/components/customer/homepage-intro";
 import { HomeScreen } from "@/components/customer/home-screen";
 import { DEMO_BOOKINGS } from "@/lib/demo/demo-data";
@@ -43,8 +42,6 @@ export default async function CustomerHomePage() {
           venues={venues}
         />
       </HomepageIntro>
-      {/* The full site footer lives on Home only; other screens end cleanly above the tab bar. */}
-      <CustomerFooter />
     </>
   );
 }

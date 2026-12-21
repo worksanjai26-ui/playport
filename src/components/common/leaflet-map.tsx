@@ -50,7 +50,7 @@ export function LeafletMap({
       markers.forEach((m) => {
         const icon = L.divIcon({
           className: "playport-map-pin",
-          html: `<div style="background:#09090B;color:#fff;padding:4px 10px;border-radius:9999px;font-size:11px;font-weight:800;border:2px solid #FF5500;white-space:nowrap;box-shadow:0 6px 16px rgba(9,9,11,0.45);">${
+          html: `<div style="background:#FF5500;color:#fff;padding:4px 10px;border-radius:9999px;font-size:11px;font-weight:800;border:2px solid #fff;white-space:nowrap;box-shadow:0 4px 12px rgba(255,85,0,0.35);">${
             m.priceLabel ?? m.title
           }</div>`,
           iconSize: [84, 28],

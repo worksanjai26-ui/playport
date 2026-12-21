@@ -31,13 +31,13 @@ export function OffersSection({
   }
 
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto no-scrollbar mask-scroll-x px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:[mask-image:none]">
+    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:overflow-visible md:px-0">
       {offers.map((offer) => {
         const isSaved = Boolean(savedIds[offer.id]);
         return (
           <div
             key={offer.id}
-            className="flex w-[82%] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-brand/30 bg-brand-tint transition-all hover:border-brand sm:w-[46%] md:w-auto"
+            className="group relative flex w-[82%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-black border-brand/30 bg-brand-tint transition-all hover:border-brand sm:w-[46%] md:w-auto"
           >
             <div className="relative h-28 w-full bg-[#09090B]">
               <Image
@@ -59,7 +59,7 @@ export function OffersSection({
                 type="button"
                 onClick={() => onToggleSave(offer.id)}
                 aria-label="Save offer"
-                className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-xs hover:bg-brand transition-colors cursor-pointer"
+                className="absolute top-3 right-3 z-[2] flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-xs hover:bg-brand transition-colors cursor-pointer"
               >
                 <Bookmark
                   className={`h-4 w-4 ${isSaved ? "fill-white" : ""}`}
@@ -71,8 +71,10 @@ export function OffersSection({
             </div>
 
             <div className="flex flex-1 flex-col p-4">
-              <h3 className="text-base font-bold leading-snug text-black">
-                {offer.title}
+              <h3 className="text-base font-bold leading-snug text-black group-hover:underline">
+                <Link href={offer.cta_href} className={`after:absolute after:inset-0 after:z-[1] after:content-[""] focus-visible:outline-none`}>
+                  {offer.title}
+                </Link>
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 line-clamp-2">
                 {offer.description}
@@ -86,7 +88,7 @@ export function OffersSection({
                 />
               )}
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-black/25 bg-white px-3 py-2">
+              <div className="relative z-[2] mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-black/25 bg-white px-3 py-2">
                 <div className="flex items-center gap-1.5">
                   <Tag className="h-3.5 w-3.5 text-brand" />
                   <span className="font-mono-tech text-xs font-bold text-black">
@@ -122,7 +124,7 @@ export function OffersSection({
                       }).format(new Date(offer.valid_until))}`
                     : "Limited time"}
                 </span>
-                <Link href={offer.cta_href}>
+                <Link href={offer.cta_href} className="relative z-[2]">
                   <Button variant="accent" size="sm" className="text-xs font-bold">
                     {offer.cta_label}
                     <ArrowRight className="h-3.5 w-3.5" />

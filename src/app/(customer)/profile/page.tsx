@@ -26,7 +26,7 @@ export default async function CustomerProfilePage() {
         icon={UserRound}
         title="Your PlayPort profile"
         body="Log in to see your bookings, saved arenas and posts in one place."
-        perks={["Track upcoming and past bookings", "Save arenas and offers for later", "Post highlights and follow players"]}
+        perks={["Track upcoming and past bookings", "Save arenas and offers for later", "Post moments and follow players"]}
         next="/profile"
       />
     );

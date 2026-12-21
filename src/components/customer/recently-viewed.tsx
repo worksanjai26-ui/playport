@@ -64,7 +64,7 @@ export function RecentlyViewed({ excludeId }: { excludeId?: string }) {
       <h2 id="recently-viewed" className="flex items-center gap-1.5 text-sm font-semibold text-zinc-700">
         <History className="h-4 w-4" /> Recently viewed
       </h2>
-      <ul className="-mx-4 flex gap-2 overflow-x-auto no-scrollbar mask-scroll-x px-4 sm:-mx-6 sm:px-6 md:mx-0 md:px-0">
+      <ul className="-mx-4 flex gap-2 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:px-6 md:mx-0 md:px-0">
         {items.map((v) => (
           <li key={v.id} className="shrink-0">
             <Link

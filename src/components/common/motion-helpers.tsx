@@ -22,7 +22,7 @@ function useRubberBand() {
     let decided: "x" | "y" | null = null;
 
     const onStart = (e: TouchEvent) => {
-      const rail = (e.target as HTMLElement).closest<HTMLElement>(".mask-scroll-x");
+      const rail = (e.target as HTMLElement).closest<HTMLElement>(".overflow-x-auto");
       if (!rail || rail.scrollWidth <= rail.clientWidth) return;
       el = rail;
       startX = e.touches[0].clientX;

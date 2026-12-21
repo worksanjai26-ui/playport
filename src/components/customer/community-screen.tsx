@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { CheckCircle2, LayoutGrid, Search, Users } from "lucide-react";
+import { VerifiedTick } from "@/components/ui/verified-tick";
+import { LayoutGrid, Search, Users } from "lucide-react";
 import { CommunityPost as CommunityPostCard } from "@/components/customer/community-post";
 import { forgivingFilter } from "@/lib/search/forgiving";
 import { CreatePost } from "@/components/customer/create-post";
@@ -166,19 +167,22 @@ export function CommunityScreen({
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8 space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-brand">
-            PlayPort Network
-          </p>
-          <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-black sm:text-3xl">
-            Community
-          </h1>
-        </div>
-
+    <div className="mx-auto max-w-5xl px-4 pt-3 pb-6 sm:px-6 sm:pt-5 sm:pb-8 space-y-5">
+      <h1 className="sr-only">Community</h1>
+      {/* Feed | Athletes tabs, with the + New moment button beside them */}
+      <div className="flex items-center gap-3">
+        <GlideTabs
+          ariaLabel="Community sections"
+          value={view}
+          onChange={setView}
+          className="min-w-0 flex-1"
+          items={[
+            { key: "feed", label: "Feed", icon: LayoutGrid },
+            { key: "players", label: "Athletes", icon: Users },
+          ]}
+        />
         <CreatePost
+          iconOnly
           venues={venues}
           authorName={currentUserName}
           authorUsername={currentUsername}
@@ -189,32 +193,21 @@ export function CommunityScreen({
         />
       </div>
 
-      {/* Two clean sections: Feed (Text & Photo posts) | Players */}
-      <GlideTabs
-        ariaLabel="Community sections"
-        value={view}
-        onChange={setView}
-        items={[
-          { key: "feed", label: "Feed", icon: LayoutGrid },
-          { key: "players", label: "Players", icon: Users },
-        ]}
-      />
-
       {view === "players" ? (
-        <label className="flex h-11 items-center gap-2 rounded-xl bg-zinc-100 px-3.5 focus-within:ring-2 focus-within:ring-black">
+        <label className="flex h-11 items-center gap-2 rounded-2xl bg-zinc-100 px-3.5 focus-within:ring-2 focus-within:ring-black">
           <Search className="h-4 w-4 shrink-0 text-zinc-600" />
-          <span className="sr-only">Search players</span>
+          <span className="sr-only">Search athletes</span>
           <input
             type="search"
             enterKeyHint="search"
             value={playerQuery}
             onChange={(e) => setPlayerQuery(e.target.value)}
-            placeholder="Search players or a sport, e.g. badminton"
+            placeholder="Search"
             className="w-full bg-transparent text-sm font-medium text-black placeholder:text-zinc-500 outline-none"
           />
         </label>
       ) : (
-        <div className="flex gap-2 overflow-x-auto no-scrollbar mask-scroll-x pb-1">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
           {SPORT_FILTERS.map((sport) => (
             <button
               key={sport}
@@ -233,7 +226,7 @@ export function CommunityScreen({
       )}
 
       {shareNote && (
-        <div className="rounded-xl border border-brand/30 bg-brand-tint px-4 py-2 text-xs font-semibold text-black">
+        <div className="rounded-2xl border border-brand/30 bg-brand-tint px-4 py-2 text-xs font-semibold text-black">
           {shareNote}
         </div>
       )}
@@ -242,7 +235,7 @@ export function CommunityScreen({
         <div className="mx-auto max-w-2xl space-y-5">
           {feedPosts.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center text-sm text-zinc-500">
-              No community posts for {sportFilter} yet. Share the first text or photo update!
+              No {sportFilter} moments yet. Share the first one!
             </div>
           ) : (
             feedPosts.map((post) => (
@@ -259,40 +252,38 @@ export function CommunityScreen({
         </div>
       )}
 
+      {/* Athletes: plain, compact account rows (no boxes, no Follow button). */}
       {view === "players" && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <ul className="-mx-1 divide-y divide-black/[0.04]">
           {shownPlayers.length === 0 && (
-            <p className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center text-sm text-zinc-600 sm:col-span-2">
-              No players match &ldquo;{playerQuery}&rdquo;. Try a name, @username, sport or area.
-            </p>
+            <li className="py-10 text-center text-sm text-zinc-600">
+              No athletes match &ldquo;{playerQuery}&rdquo;. Try a name, @username, sport or area.
+            </li>
           )}
           {shownPlayers.map((player) => (
-            <Link
-              key={player.id}
-              href={`/community/users/${encodeURIComponent(player.username)}`}
-              className="flex items-center gap-4 rounded-2xl border border-black/10 bg-white p-4 transition-colors hover:border-black/25"
-            >
-              <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-zinc-100 sm:h-16 sm:w-16">
-                <Image src={player.avatar_url} alt="" fill sizes="64px" className="object-cover" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 text-base font-bold text-black">
-                  <span className="truncate">{player.full_name}</span>
-                  {player.is_verified && (
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-brand" aria-label="Verified" />
-                  )}
+            <li key={player.id}>
+              <Link
+                href={`/community/users/${encodeURIComponent(player.username)}`}
+                className="flex items-center gap-3 rounded-xl px-1 py-2 transition-colors hover:bg-black/[0.03]"
+              >
+                <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-zinc-100">
+                  <Image src={player.avatar_url} alt="" fill sizes="44px" className="object-cover" />
                 </span>
-                <span className="block truncate text-sm text-zinc-600">@{player.username}</span>
-                <span className="block truncate text-xs text-zinc-500">{player.location}</span>
-                {player.favorite_sports.length > 0 && (
-                  <span className="mt-1.5 block truncate text-xs font-semibold text-black">
-                    {player.favorite_sports.join(" · ")}
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1 text-sm font-semibold text-black">
+                    <span className="truncate">{player.username}</span>
+                    {player.is_verified && (
+                      <VerifiedTick />
+                    )}
                   </span>
-                )}
-              </span>
-            </Link>
+                  <span className="block truncate text-xs text-zinc-500">
+                    {[player.full_name, player.favorite_sports.slice(0, 2).join(", ")].filter(Boolean).join(" • ")}
+                  </span>
+                </span>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

@@ -33,6 +33,12 @@ export interface LocalPortalAccount {
   phone: string;
   role: PortalAccountRole;
   businessName?: string;
+  /** Unique, lowercase @username the player chose at sign-up. */
+  username?: string;
+  favoriteSports?: string[];
+  avatarUrl?: string | null;
+  bio?: string;
+  location?: string;
   passwordHash: string;
   status: "ACTIVE" | "SUSPENDED";
   createdAt: string;
@@ -193,12 +199,18 @@ export async function registerLocalPortalAccountAsync(input: {
   password: string;
   role: PortalAccountRole;
   businessName?: string;
+  username?: string;
+  favoriteSports?: string[];
 }): Promise<{ ok: true; account: LocalPortalAccount } | { ok: false; error: string }> {
   const normalizedEmail = input.email.trim().toLowerCase();
   const accounts = await readPortalAccountsAsync();
 
   if (accounts.some((a) => a.email.toLowerCase() === normalizedEmail)) {
     return { ok: false, error: "An account with this email already exists. Please sign in." };
+  }
+  const username = input.username?.toLowerCase();
+  if (username && accounts.some((a) => a.username?.toLowerCase() === username)) {
+    return { ok: false, error: `@${username} is already taken. Try another username.` };
   }
 
   const prefix = input.role === "OWNER" ? "owner" : "usr";
@@ -209,6 +221,8 @@ export async function registerLocalPortalAccountAsync(input: {
     phone: input.phone.trim(),
     role: input.role,
     businessName: input.businessName?.trim() || undefined,
+    username,
+    favoriteSports: input.favoriteSports,
     passwordHash: hashPortalPassword(input.password),
     status: "ACTIVE",
     createdAt: new Date().toISOString(),
@@ -267,6 +281,36 @@ export async function authenticateLocalPortalAccountAsync(
   }
 
   return { ok: true, account: match };
+}
+
+/** True when no local account uses this username (optionally ignoring one account). */
+export async function isLocalUsernameFreeAsync(username: string, exceptUserId?: string): Promise<boolean> {
+  const u = username.toLowerCase();
+  const accounts = await readPortalAccountsAsync();
+  return !accounts.some((a) => a.id !== exceptUserId && a.username?.toLowerCase() === u);
+}
+
+export async function findLocalPortalAccountAsync(userId: string): Promise<LocalPortalAccount | null> {
+  const accounts = await readPortalAccountsAsync();
+  return accounts.find((a) => a.id === userId) ?? null;
+}
+
+/** Saves profile details for a local account. Fails if the new username is taken. */
+export async function updateLocalPortalProfileAsync(
+  userId: string,
+  patch: Partial<Pick<LocalPortalAccount, "fullName" | "username" | "favoriteSports" | "avatarUrl" | "bio" | "location">>
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const accounts = await readPortalAccountsAsync();
+  const index = accounts.findIndex((a) => a.id === userId);
+  if (index < 0) return { ok: false, error: "Account not found. Please sign in again." };
+  const username = patch.username?.toLowerCase();
+  if (username && accounts.some((a) => a.id !== userId && a.username?.toLowerCase() === username)) {
+    return { ok: false, error: `@${username} is already taken. Try another username.` };
+  }
+  const clean = Object.fromEntries(Object.entries({ ...patch, username }).filter(([, v]) => v !== undefined));
+  accounts[index] = { ...accounts[index], ...clean };
+  await writePortalAccountsAsync(accounts);
+  return { ok: true };
 }
 
 export async function removeLocalPortalAccountAsync(idOrEmail: string): Promise<void> {

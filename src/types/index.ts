@@ -285,6 +285,8 @@ export interface ConversationSummary {
 
 export interface ExtendedProfileSettings {
   username: string;
+  /** Profile photo URL, or null for the letter avatar. */
+  avatar_url?: string | null;
   bio: string;
   location: string;
   favorite_sports: string[];

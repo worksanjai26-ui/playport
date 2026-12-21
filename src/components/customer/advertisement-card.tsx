@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { Squash } from "@/components/ui/squash";
 import Link from "next/link";
-import { ArrowUpRight, Bookmark, Heart, Megaphone, Share2 } from "lucide-react";
+import { ArrowUpRight, Bookmark, Heart, Megaphone, Share } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { FeedItem } from "@/types";
 
@@ -91,7 +91,7 @@ export function AdvertisementCard({
               aria-label="Share promotion"
               className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
             >
-              <Share2 className="h-4 w-4" />
+              <Share className="h-4 w-4" />
             </button>
           </div>
 

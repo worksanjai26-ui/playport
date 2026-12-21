@@ -8,6 +8,7 @@ import {
   Bookmark,
   CalendarCheck,
   TicketPercent,
+  Info,
   MapPin,
   Search,
   Navigation,
@@ -186,6 +187,12 @@ export function CustomerNavbar({
             >
               My Bookings
             </Link>
+            <Link
+              href="/about"
+              className={`whitespace-nowrap transition-colors ${pathname === "/about" ? "text-black" : "text-zinc-700 hover:text-black"}`}
+            >
+              About
+            </Link>
           </nav>
         </div>
 
@@ -296,7 +303,8 @@ export function CustomerNavbar({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search football turf, gym, swimming, badminton, or city..."
+              placeholder="Search"
+              aria-label="Search arenas, sports or city"
               className="min-w-0 flex-1 bg-transparent px-2 text-sm text-black placeholder:text-zinc-400 focus:outline-none"
             />
 
@@ -342,6 +350,11 @@ export function CustomerNavbar({
             <li>
               <Link href="/profile#settings" className={drawerItem} onClick={pokeHash}>
                 <Settings className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Settings
+              </Link>
+            </li>
+            <li>
+              <Link href="/about" className={drawerItem}>
+                <Info className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> About us
               </Link>
             </li>
             <li className="px-3 py-2.5">

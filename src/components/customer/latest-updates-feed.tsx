@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { Squash } from "@/components/ui/squash";
 import Link from "next/link";
-import { ArrowRight, Bookmark, Clock, Heart, Share2 } from "lucide-react";
+import { ArrowRight, Bookmark, Clock, Heart, Share } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { FeedItem } from "@/types";
 
@@ -104,7 +104,7 @@ export function LatestUpdatesFeed({
                     aria-label="Share update"
                     className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100 cursor-pointer"
                   >
-                    <Share2 className="h-3.5 w-3.5" />
+                    <Share className="h-3.5 w-3.5" />
                   </button>
                 </div>
 

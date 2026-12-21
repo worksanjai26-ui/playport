@@ -93,6 +93,13 @@ export function MainBottomNavigation({
               href={item.href}
               prefetch
               aria-current={active ? "page" : undefined}
+              onClick={(e) => {
+                // Tapping the tab you're already on takes you back to the top.
+                if (!active || window.location.pathname !== item.href) return;
+                e.preventDefault();
+                const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+              }}
               className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold tracking-wide transition-colors active:scale-95 ${
                 active
                   ? "text-black"

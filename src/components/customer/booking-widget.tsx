@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Select } from "@/components/ui/select";
 import { PriceTag } from "@/components/ui/price-tag";
 import { CheckmarkDraw } from "@/components/ui/checkmark-draw";
@@ -13,6 +13,7 @@ import { Calendar, Clock, Users, ShieldCheck, AlertCircle, CheckCircle2, ArrowRi
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { calculateBookingPrice } from "@/services/pricing.service";
+import { publishSelectedSlot } from "@/lib/selected-slot";
 import { formatINR } from "@/lib/utils";
 import type { VenueSummary } from "@/types";
 
@@ -131,6 +132,18 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
       participantCount,
     });
   }, [selectedRule, startAt, endAt, participantCount]);
+
+  // Let the phone's bottom bar show this slot's price (one price on the page, not two).
+  useEffect(() => {
+    if (!breakdown) return;
+    publishSelectedSlot({
+      venueId: venue.id,
+      label: slot.label,
+      price: breakdown.base_amount,
+      peak: Boolean(breakdown.is_peak || breakdown.is_weekend),
+    });
+  }, [breakdown, slot.label, venue.id]);
+  useEffect(() => () => publishSelectedSlot(null), []);
 
   async function handleConfirmBooking() {
     if (!selectedResource || !selectedRule) return;
@@ -381,7 +394,7 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
           </div>
         )}
 
-        <div className="flex items-start gap-2 rounded-xl border border-black/10 bg-zinc-50 p-3 text-[11px] text-zinc-600">
+        <div className="flex items-start gap-2 rounded-2xl border border-black/10 bg-zinc-50 p-3 text-[11px] text-zinc-600">
           <ShieldCheck className="h-4 w-4 shrink-0 text-brand mt-0.5" />
           <span>
             <strong className="text-black">Your slot is held for you.</strong> No one else
@@ -390,7 +403,7 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
         </div>
 
         {error && (
-          <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+          <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
             <div>
               <p>{error}</p>

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { ArrowRight } from "lucide-react";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 import { formatINR } from "@/lib/utils";
 import { offerPercent } from "@/components/ui/price-tag";
+import { getSelectedSlot, subscribeSelectedSlot } from "@/lib/selected-slot";
 
 /**
  * Phones (< 768px): keeps the primary Book action pinned cleanly at the bottom
@@ -12,13 +13,18 @@ import { offerPercent } from "@/components/ui/price-tag";
  * directly beside details so the bottom navigation remains accessible.
  */
 export function VenueBookBar({
+  venueId,
   startingPrice,
   originalPrice,
 }: {
+  venueId: string;
   startingPrice: number;
   originalPrice?: number | null;
 }) {
-  const pct = offerPercent(startingPrice, originalPrice);
+  // The next open hour picked in the booking box; until it loads, the lowest price.
+  const picked = useSyncExternalStore(subscribeSelectedSlot, getSelectedSlot, () => null);
+  const slot = picked?.venueId === venueId ? picked : null;
+  const pct = slot ? 0 : offerPercent(startingPrice, originalPrice);
   const [isPhone, setIsPhone] = useState(false);
 
   useEffect(() => {
@@ -35,9 +41,11 @@ export function VenueBookBar({
     <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white/95 backdrop-blur-md md:hidden">
       <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-zinc-600">From</p>
+          <p className="truncate text-xs text-zinc-600 tabular-nums">
+            {slot ? `${slot.label}${slot.peak ? " · Peak" : ""}` : "From"}
+          </p>
           <p className="text-lg font-bold text-black tabular-nums">
-            {formatINR(startingPrice)}
+            {formatINR(slot ? slot.price : startingPrice)}
             <span className="text-xs font-medium text-zinc-600"> /hr</span>
             {pct > 0 && (
               <>

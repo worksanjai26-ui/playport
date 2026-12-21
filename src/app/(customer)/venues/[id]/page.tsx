@@ -1,6 +1,4 @@
 import { notFound } from "next/navigation";
-import { Reveal } from "@/components/ui/reveal";
-import Image from "next/image";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -11,18 +9,17 @@ import {
   Mail,
   CheckCircle2,
   ArrowLeft,
-  Layers,
 } from "lucide-react";
 import { BookingWidget } from "@/components/customer/booking-widget";
 import { TrackRecentlyViewed } from "@/components/customer/recently-viewed";
 import { VenueBookBar } from "@/components/customer/venue-book-bar";
+import { VenueGallery } from "@/components/customer/venue-gallery";
 import { SaveVenueButton } from "@/components/customer/save-venue-button";
 import { LeafletMap } from "@/components/common/leaflet-map";
 import { getVenueByIdOrSlug } from "@/services/venue.service";
 import { formatINR } from "@/lib/utils";
 import type { PricingModel } from "@/types";
 
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const PRICE_UNIT: Record<PricingModel, string> = {
   HOURLY: "hr",
@@ -57,9 +54,39 @@ export default async function VenueDetailsPage({
     notFound();
   }
 
+  const gallery = Array.from(new Set([venue.primary_image_url, ...venue.images].filter(Boolean)));
+
+  // Courts and prices as small colour tiles (PlayPort orange, black, warm tint), in one row.
+  const tiles = [
+    ...venue.resources.map((res) => ({
+      key: res.id,
+      title: res.name,
+      lead: `${res.resource_type} · up to ${res.capacity} players`,
+      body: res.description ?? `${res.slot_duration_minutes}-minute slots`,
+    })),
+    ...venue.pricing_rules.map((r) => {
+      const unit = PRICE_UNIT[r.pricing_model];
+      const extras = [
+        r.peak_hour_price ? `Peak ${formatINR(r.peak_hour_price)}` : null,
+        r.weekend_price ? `Weekend ${formatINR(r.weekend_price)}` : null,
+      ].filter(Boolean);
+      return {
+        key: r.id,
+        title: `${formatINR(r.base_price)}${unit ? ` / ${unit}` : ""}`,
+        lead: r.name,
+        body: extras.length > 0 ? extras.join(" · ") : "Same price all week",
+      };
+    }),
+  ];
+  const TILE_STYLES = [
+    "bg-brand text-white [--num:rgba(255,255,255,0.18)] [--sub:rgba(255,255,255,0.85)]",
+    "bg-[#09090B] text-white [--num:rgba(255,255,255,0.12)] [--sub:rgba(255,255,255,0.72)]",
+    "bg-brand-tint text-black border border-brand/25 [--num:rgba(255,85,0,0.16)] [--sub:rgb(82,82,91)]",
+  ];
+
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-8 pb-28 sm:px-6 lg:pb-8">
-      <VenueBookBar startingPrice={venue.starting_price} originalPrice={venue.original_price} />
+    <div className="mx-auto max-w-7xl px-4 pt-2 pb-28 sm:px-6 sm:pt-4 lg:pb-8">
+      <VenueBookBar venueId={venue.id} startingPrice={venue.starting_price} originalPrice={venue.original_price} />
       <TrackRecentlyViewed
         venue={{
           id: venue.id,
@@ -71,190 +98,142 @@ export default async function VenueDetailsPage({
       />
       <Link
         href="/explore"
-        className="mb-5 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-600 hover:text-black"
+        className="-ml-1 inline-flex min-h-10 items-center gap-1.5 px-1 text-xs font-bold uppercase tracking-wider text-zinc-600 hover:text-black"
       >
         <ArrowLeft className="h-4 w-4" /> Back to Explore
       </Link>
 
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-zinc-600">
-            <span className="font-semibold text-brand">{venue.category_name}</span>
-            <span aria-hidden>·</span>
-            {venue.booking_mode === "INSTANT" ? (
-              <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="h-3.5 w-3.5 text-brand" /> Instant booking
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5" /> Confirmed by the venue
-              </span>
-            )}
-          </p>
-          <h1 className="mt-2 font-display text-4xl font-extrabold uppercase tracking-tight text-black">
-            {venue.name}
-          </h1>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-zinc-600">
-            <MapPin className="h-4 w-4 text-brand" />
-            {venue.address_line}
-          </p>
-        </div>
+      {/* Header: sport and booking type, the arena's name (two lines at most), then where it is. */}
+      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium text-zinc-600">
+        <span className="font-semibold text-brand">{venue.category_name}</span>
+        <span aria-hidden>·</span>
+        {venue.booking_mode === "INSTANT" ? (
+          <span className="inline-flex items-center gap-1">
+            <ShieldCheck className="h-3.5 w-3.5 text-brand" /> Instant booking
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1">
+            <Clock className="h-3.5 w-3.5" /> Confirmed by the venue
+          </span>
+        )}
+      </p>
+      {/* Name on the left, Save on the right */}
+      <div className="mt-1 flex items-start justify-between gap-3">
+        <h1
+          title={venue.name}
+          className="min-w-0 line-clamp-2 font-display text-[26px] leading-[1.1] font-extrabold uppercase tracking-tight text-black sm:text-4xl"
+        >
+          {venue.name}
+        </h1>
+        <SaveVenueButton venueId={venue.id} venueName={venue.name} variant="plain" className="shrink-0" />
+      </div>
+      <p className="mt-1.5 flex items-start gap-1.5 text-sm text-zinc-600">
+        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+        {venue.address_line}
+      </p>
 
-        <div className="flex items-center gap-2.5">
-          <div className="flex items-center gap-2 rounded-2xl border border-black/10 bg-white px-4 py-2.5 shadow-xs">
-            <Star className="h-4 w-4 fill-brand text-brand" />
-            <div>
-              <span className="text-base font-bold tabular-nums text-black">
-                {venue.average_rating.toFixed(1)}
-              </span>
-              <span className="ml-1.5 text-xs text-zinc-500">
-                ({venue.review_count} reviews)
-              </span>
-            </div>
-          </div>
-          <SaveVenueButton venueId={venue.id} venueName={venue.name} variant="plain" />
-        </div>
+      <div className="mt-4">
+        <VenueGallery images={gallery} venueName={venue.name} />
       </div>
 
-      {/* Hero Visual */}
-      <div className="mt-6 relative h-72 sm:h-96 w-full overflow-hidden rounded-3xl bg-[#09090B] shadow-md">
-        <Image
-          src={venue.primary_image_url}
-          alt={venue.name}
-          fill
-          className="object-cover"
-          priority
-        />
-      </div>
-
-      <div className="mt-8 grid gap-8 md:grid-cols-12">
-        <div className="min-w-0 md:col-span-7 lg:col-span-8 space-y-8">
-          <section className="rounded-2xl border border-black/10 bg-white p-6">
-            <h2 className="font-display text-2xl font-extrabold uppercase text-black">
-              About this Arena
-            </h2>
-            <p className="prose-width mt-2 text-sm leading-relaxed text-zinc-700">
-              {venue.description}
-            </p>
+      <div className="mt-6 grid gap-6 md:grid-cols-12 md:gap-8">
+        <div className="min-w-0 space-y-6 md:col-span-7 lg:col-span-8">
+          <section aria-label="About this arena">
+            <p className="line-clamp-2 text-[15px] leading-relaxed text-zinc-700">{venue.description}</p>
 
             {venue.amenities.length > 0 && (
-              <div className="mt-5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-                  Facilities &amp; Amenities
-                </h3>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <div className="mt-4">
+                <h2 className="text-sm font-bold text-black">Facilities &amp; amenities</h2>
+                <ul className="mt-2 flex flex-wrap gap-2">
                   {venue.amenities.map((a) => (
-                    <div key={a} className="flex items-center gap-2 text-sm font-medium text-zinc-800">
-                      <CheckCircle2 className="h-4 w-4 text-brand shrink-0" />
+                    <li
+                      key={a}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand" />
                       {a}
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             )}
           </section>
 
-          <section className="rounded-2xl border border-black/10 bg-white p-6 space-y-4">
-            <div className="flex items-center gap-2">
-              <Layers className="h-5 w-5 text-brand" />
-              <h2 className="font-display text-2xl font-extrabold uppercase text-black">
-                Courts, Turfs &amp; Pricing Matrix
-              </h2>
-            </div>
+          <section aria-labelledby="courts-heading">
+            <h2 id="courts-heading" className="text-sm font-bold text-black">
+              Courts &amp; prices
+            </h2>
+            <ul className="no-scrollbar -mx-4 mt-2 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0">
+              {tiles.map((t, n) => (
+                <li
+                  key={t.key}
+                  className={`relative flex min-h-36 w-[44%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl p-3.5 sm:w-[30%] lg:w-auto ${TILE_STYLES[n % 3]}`}
+                >
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute -top-2 -right-1 font-display text-6xl leading-none font-extrabold text-[var(--num)] tabular-nums"
+                  >
+                    {String(n + 1).padStart(2, "0")}
+                  </span>
+                  <p className="relative text-base leading-tight font-bold tabular-nums">{t.title}</p>
+                  <p className="relative mt-auto pt-3 text-xs font-semibold">{t.lead}</p>
+                  <p className="relative mt-0.5 line-clamp-2 text-xs text-[var(--sub)] tabular-nums">{t.body}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              {venue.resources.map((res) => (
-                <div key={res.id} className="rounded-xl border border-black/10 p-4">
-                  <p className="font-bold text-black">{res.name}</p>
-                  <p className="text-xs text-zinc-500">
-                    {res.resource_type} • Max {res.capacity} • {res.slot_duration_minutes}m
-                  </p>
-                  {res.description && (
-                    <p className="mt-1.5 text-xs text-zinc-600">{res.description}</p>
-                  )}
+        <div id="book" className="min-w-0 scroll-mt-20 md:col-span-5 lg:col-span-4">
+          <BookingWidget venue={venue} />
+        </div>
+      </div>
+
+      {/* After booking: rating and reviews, then location, then contact. */}
+      <div className="mt-8 grid gap-6 lg:grid-cols-12">
+        <section className="min-w-0 rounded-2xl border border-black/10 bg-white p-5 lg:col-span-7" aria-labelledby="reviews-heading">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="reviews-heading" className="font-display text-xl font-extrabold uppercase text-black">
+              Player reviews
+            </h2>
+            <p className="inline-flex shrink-0 items-center gap-1.5 text-sm">
+              <Star className="h-4 w-4 fill-brand text-brand" />
+              <span className="font-bold tabular-nums text-black">{venue.average_rating.toFixed(1)}</span>
+              <span className="text-zinc-600">({venue.review_count})</span>
+            </p>
+          </div>
+          {venue.reviews.length === 0 ? (
+            <p className="mt-2 text-sm text-zinc-600">
+              Reviews from players who booked here will show up here.
+            </p>
+          ) : (
+            <div className="mt-4 space-y-4">
+              {venue.reviews.map((rev) => (
+                <div key={rev.id} className="border-b border-black/5 pb-3 last:border-0">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-bold text-black">{rev.customer_name}</span>
+                    <span className="inline-flex items-center gap-1 text-xs font-bold tabular-nums text-black">
+                      <Star className="h-3.5 w-3.5 fill-brand text-brand" /> {rev.rating}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm text-zinc-600">{rev.comment}</p>
                 </div>
               ))}
             </div>
+          )}
+        </section>
 
-            {/* Pricing: one clean row per plan (same on phone and desktop). */}
-            <div>
-              <h3 className="text-sm font-semibold text-black">Prices</h3>
-              <ul className="mt-2 divide-y divide-black/5 rounded-xl border border-black/10">
-                {venue.pricing_rules.map((r) => {
-                  const unit = PRICE_UNIT[r.pricing_model];
-                  const extras = [
-                    r.peak_hour_price ? `Peak ${formatINR(r.peak_hour_price)}` : null,
-                    r.weekend_price ? `Weekend ${formatINR(r.weekend_price)}` : null,
-                  ].filter(Boolean);
-                  return (
-                    <li key={r.id} className="flex items-start justify-between gap-4 px-4 py-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-black">{r.name}</p>
-                        {extras.length > 0 && (
-                          <p className="mt-0.5 text-xs text-zinc-600 tabular-nums">{extras.join(" · ")}</p>
-                        )}
-                      </div>
-                      <p className="shrink-0 text-right tabular-nums">
-                        <span className="text-base font-bold text-black">{formatINR(r.base_price)}</span>
-                        {unit && <span className="text-xs text-zinc-600"> / {unit}</span>}
-                      </p>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </section>
-
-          <section className="grid gap-6 sm:grid-cols-2">
-            <div className="rounded-2xl border border-black/10 bg-white p-6">
-              <Reveal as="h2" className="flex items-center gap-2 font-display text-xl font-extrabold uppercase text-black">
-                <Clock className="h-4 w-4 text-brand" /> Operating Hours (IST)
-              </Reveal>
-              <div className="mt-3 space-y-1.5 text-xs">
-                {venue.operating_hours.map((h) => (
-                  <div key={h.day_of_week} className="flex justify-between text-zinc-600">
-                    <span className="font-bold text-black">
-                      {DAYS[h.day_of_week]}
-                    </span>
-                    <span className="tabular-nums">
-                      {h.is_closed ? "Closed" : `${h.open_time} – ${h.close_time}`}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-black/10 bg-white p-6">
-              <h2 className="font-display text-xl font-extrabold uppercase text-black">
-                Arena Contact
-              </h2>
-              <div className="mt-3 space-y-2.5 text-sm text-zinc-600">
-                {venue.contact_phone && (
-                  <p className="flex items-center gap-2 text-xs font-medium tabular-nums">
-                    <Phone className="h-4 w-4 text-brand" />
-                    {venue.contact_phone}
-                  </p>
-                )}
-                {venue.contact_email && (
-                  <p className="flex items-center gap-2 text-xs">
-                    <Mail className="h-4 w-4 text-brand" />
-                    {venue.contact_email}
-                  </p>
-                )}
-              </div>
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-black/10 bg-white p-6">
-            <h2 className="mb-3 font-display text-2xl font-extrabold uppercase text-black">
-              Location Map
+        <div className="min-w-0 space-y-6 lg:col-span-5">
+          <section className="rounded-2xl border border-black/10 bg-white p-5" aria-labelledby="location-heading">
+            <h2 id="location-heading" className="font-display text-xl font-extrabold uppercase text-black">
+              Location
             </h2>
+            <p className="mt-1 mb-3 text-sm text-zinc-600">{venue.address_line}</p>
             <LeafletMap
               centerLat={venue.latitude}
               centerLng={venue.longitude}
               zoom={14}
-              heightClass="h-72"
+              heightClass="h-60"
               markers={[
                 {
                   id: venue.id,
@@ -268,40 +247,34 @@ export default async function VenueDetailsPage({
             />
           </section>
 
-        </div>
-
-        <div id="book" className="min-w-0 scroll-mt-20 md:col-span-5 lg:col-span-4">
-          <BookingWidget venue={venue} />
-        </div>
-      </div>
-
-      <div className="mt-8 grid gap-8 lg:grid-cols-12">
-            <section className="min-w-0 rounded-2xl border border-black/10 bg-white p-6 lg:col-span-8">
-              <h2 className="font-display text-2xl font-extrabold uppercase text-black">
-                Player Reviews
+          {(venue.contact_phone || venue.contact_email) && (
+            <section className="rounded-2xl border border-black/10 bg-white p-5" aria-labelledby="contact-heading">
+              <h2 id="contact-heading" className="font-display text-xl font-extrabold uppercase text-black">
+                Arena contact
               </h2>
-              {venue.reviews.length === 0 ? (
-                <p className="mt-2 text-sm text-zinc-500">
-                  Verified customer reviews appear here after completed bookings.
-                </p>
-              ) : (
-                <div className="mt-4 space-y-4">
-                  {venue.reviews.map((rev) => (
-                    <div key={rev.id} className="border-b border-black/5 pb-3 last:border-0">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold text-black">
-                          {rev.customer_name}
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-xs font-bold tabular-nums text-black">
-                          <Star className="h-3.5 w-3.5 fill-brand" /> {rev.rating}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-sm text-zinc-600">{rev.comment}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <div className="mt-2 space-y-1">
+                {venue.contact_phone && (
+                  <a
+                    href={`tel:${venue.contact_phone.replace(/\s+/g, "")}`}
+                    className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-black tabular-nums hover:text-brand"
+                  >
+                    <Phone className="h-4 w-4 text-brand" />
+                    {venue.contact_phone}
+                  </a>
+                )}
+                {venue.contact_email && (
+                  <a
+                    href={`mailto:${venue.contact_email}`}
+                    className="flex min-h-11 items-center gap-2.5 break-all text-sm font-medium text-black hover:text-brand"
+                  >
+                    <Mail className="h-4 w-4 shrink-0 text-brand" />
+                    {venue.contact_email}
+                  </a>
+                )}
+              </div>
             </section>
+          )}
+        </div>
       </div>
     </div>
   );

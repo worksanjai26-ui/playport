@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { AlignLeft, Image as ImageIcon, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,10 @@ interface CreatePostProps {
   authorName: string;
   authorUsername: string;
   onCreated: (post: CommunityPost) => void;
+  /** Show only a square "+" button (Community page) instead of "+ New Post". */
+  iconOnly?: boolean;
+  /** Text on the full button (default "New Post"). */
+  label?: string;
 }
 
 const PRESET_PHOTOS = [
@@ -29,10 +33,13 @@ export function CreatePost({
   authorName,
   authorUsername,
   onCreated,
+  iconOnly = false,
+  label = "New Post",
 }: CreatePostProps) {
   const [open, setOpen] = useState(false);
   useHideBottomNav(open);
-  const [mediaType, setMediaType] = useState<"IMAGE" | "NONE">("IMAGE");
+  // Every moment has a photo.
+  const mediaType = "IMAGE" as const;
   const [mediaUrl, setMediaUrl] = useState("/images/athletes/turf-night.jpg");
   const [caption, setCaption] = useState("");
   const [hashtagsRaw, setHashtagsRaw] = useState("PlayPort, ChennaiSports");
@@ -68,11 +75,10 @@ export function CreatePost({
         return;
       }
       setMediaUrl(data.url);
-      setMediaType("IMAGE");
       setUploadLabel(
         data.storage === "gdrive"
           ? "Saved to 5 TB Google Drive"
-          : "Attached to post"
+          : "Photo attached"
       );
     } catch {
       setError("Network error while uploading image.");
@@ -155,23 +161,35 @@ export function CreatePost({
 
   return (
     <>
-      <Button
-        type="button"
-        variant="accent"
-        size="sm"
-        onClick={() => setOpen(true)}
-        className="font-bold whitespace-nowrap"
-      >
-        <Plus className="h-4 w-4" strokeWidth={2} />
-        New Post
-      </Button>
+      {iconOnly ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="New moment"
+          title="New moment"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-white shadow-xs transition-colors hover:bg-[#E64D00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black cursor-pointer"
+        >
+          <Plus className="h-5 w-5" strokeWidth={2.5} />
+        </button>
+      ) : (
+        <Button
+          type="button"
+          variant="accent"
+          size="sm"
+          onClick={() => setOpen(true)}
+          className="font-bold whitespace-nowrap"
+        >
+          <Plus className="h-4 w-4" strokeWidth={2} />
+          {label}
+        </Button>
+      )}
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center p-0 sm:p-4">
           <div className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-white p-5 sm:p-6 text-black shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-black/10 pb-3.5">
               <h2 className="text-lg font-bold tracking-tight text-black">
-                Create Community Post
+                New moment
               </h2>
               <button
                 type="button"
@@ -184,37 +202,6 @@ export function CreatePost({
             </div>
 
             <form onSubmit={handlePublish} className="mt-4 space-y-4">
-              {/* Text-only vs Photo post toggle */}
-              <div className="grid grid-cols-2 gap-2 rounded-xl bg-zinc-100 p-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMediaType("IMAGE");
-                    if (!mediaUrl) setMediaUrl("/images/athletes/turf-night.jpg");
-                  }}
-                  className={`flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                    mediaType === "IMAGE"
-                      ? "bg-[#09090B] text-white"
-                      : "text-zinc-600 hover:text-black"
-                  }`}
-                >
-                  <ImageIcon className="h-4 w-4" strokeWidth={1.75} />
-                  Photo + Text
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMediaType("NONE")}
-                  className={`flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                    mediaType === "NONE"
-                      ? "bg-[#09090B] text-white"
-                      : "text-zinc-600 hover:text-black"
-                  }`}
-                >
-                  <AlignLeft className="h-4 w-4" strokeWidth={1.75} />
-                  Text Only
-                </button>
-              </div>
-
               {mediaType === "IMAGE" && (
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
@@ -276,7 +263,7 @@ export function CreatePost({
                 </label>
                 <textarea
                   required
-                  rows={mediaType === "NONE" ? 4 : 3}
+                  rows={3}
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
                   placeholder="Share match results, partner requests, training notes, or arena reviews..."
@@ -347,7 +334,7 @@ export function CreatePost({
                 disabled={submitting || uploadingMedia}
                 className="w-full font-bold"
               >
-                {uploadingMedia ? "Uploading photo..." : submitting ? "Publishing..." : "Publish Post"}
+                {uploadingMedia ? "Uploading photo..." : submitting ? "Publishing..." : "Share moment"}
               </Button>
             </form>
           </div>

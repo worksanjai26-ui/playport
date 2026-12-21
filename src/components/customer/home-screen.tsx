@@ -1,13 +1,12 @@
 "use client";
 
-import { RecentlyViewed } from "@/components/customer/recently-viewed";
 import { Reveal } from "@/components/ui/reveal";
-import { OfferTag, PriceTag } from "@/components/ui/price-tag";
+import { PriceTag } from "@/components/ui/price-tag";
 import { SaveVenueButton } from "@/components/customer/save-venue-button";
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight, LocateFixed, MapPin, Search, Star } from "lucide-react";
+import { ChevronRight, LocateFixed, MapPin, Star } from "lucide-react";
 import { AdCarousel } from "@/components/customer/ad-carousel";
 import { OffersSection } from "@/components/customer/offers-section";
 import { TimedOffers } from "@/components/customer/timed-offers";
@@ -31,7 +30,7 @@ interface HomeScreenProps {
 
 /**
  * App-style Home tab (UI/UX doc section 8; PRD H-1 to H-4):
- * greeting + search, sport chips, ad carousel, offers, book again,
+ * ad carousel, heading + sport chips, flash deals, offers, book again,
  * venues near you, latest updates.
  */
 export function HomeScreen({
@@ -96,50 +95,36 @@ export function HomeScreen({
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8 px-4 pt-6 pb-10 sm:space-y-10 sm:px-6 lg:px-8">
-      {/* Heading + search */}
-      <section className="space-y-3">
-        <h1 className="text-2xl font-bold leading-tight text-black">
+      {/* Ads first, then pick a sport, then deals and offers. */}
+      <AdCarousel ads={ads} />
+
+      <section className="space-y-3" aria-labelledby="home-heading">
+        <h1 id="home-heading" className="text-lg font-bold leading-tight text-black sm:text-xl">
           What are you playing today?
         </h1>
-        <form action="/explore" method="get" role="search" className="md:hidden">
-          <label className="flex h-12 items-center gap-2.5 rounded-xl bg-zinc-100 px-4 focus-within:ring-2 focus-within:ring-black">
-            <Search className="h-5 w-5 shrink-0 text-zinc-500" />
-            <span className="sr-only">Search venues</span>
-            <input
-              type="search"
-              name="q"
-              placeholder="Search turfs, courts, pools, gaming…"
-              className="w-full bg-transparent text-sm font-medium text-black placeholder:text-zinc-500 outline-none"
-            />
-          </label>
-        </form>
+        {/* Sport category chips */}
+        {categories.length > 0 && (
+          <nav
+            aria-label="Sports"
+            className="-mx-4 flex gap-2 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:px-6"
+          >
+            {categories.map((cat) => (
+              <Link
+                key={cat.slug}
+                href={`/explore?category=${cat.slug}`}
+                className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-black/10 bg-white pl-1 pr-3.5 text-[13px] font-semibold text-black active:scale-95 transition-transform"
+              >
+                <span className="relative h-7 w-7 overflow-hidden rounded-full bg-zinc-100">
+                  {cat.image_url && (
+                    <Image src={cat.image_url} alt="" fill sizes="28px" className="object-cover" />
+                  )}
+                </span>
+                {cat.name}
+              </Link>
+            ))}
+          </nav>
+        )}
       </section>
-
-      {/* Sport category chips */}
-      {categories.length > 0 && (
-        <nav
-          aria-label="Sports"
-          className="-mx-4 flex gap-2 overflow-x-auto no-scrollbar mask-scroll-x px-4 sm:-mx-6 sm:px-6"
-        >
-          {categories.map((cat) => (
-            <Link
-              key={cat.slug}
-              href={`/explore?category=${cat.slug}`}
-              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-black/10 bg-white pl-1 pr-3.5 text-[13px] font-semibold text-black active:scale-95 transition-transform"
-            >
-              <span className="relative h-7 w-7 overflow-hidden rounded-full bg-zinc-100">
-                {cat.image_url && (
-                  <Image src={cat.image_url} alt="" fill sizes="28px" className="object-cover" />
-                )}
-              </span>
-              {cat.name}
-            </Link>
-          ))}
-        </nav>
-      )}
-
-      <RecentlyViewed />
-      <AdCarousel ads={ads} />
 
       {toast && (
         <div
@@ -236,7 +221,7 @@ function SectionHeader({ title, href }: { title: string; href: string }) {
 
 function VenueRail({ venues }: { venues: VenueSummary[] }) {
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto no-scrollbar mask-scroll-x px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-8 lg:scroll-px-8 lg:px-8">
+    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-8 lg:scroll-px-8 lg:px-8">
       {venues.map((venue) => (
         <Link
           key={venue.id}
@@ -256,19 +241,15 @@ function VenueRail({ venues }: { venues: VenueSummary[] }) {
               label={venue.category_name}
               className="absolute top-2 left-2"
             />
-            <OfferTag price={venue.starting_price} original={venue.original_price} className="absolute bottom-2 left-2" />
             <SaveVenueButton venueId={venue.id} venueName={venue.name} className="absolute top-2 right-2" />
           </div>
           <div className="p-3">
-            <p className="truncate text-base font-semibold text-black">{venue.name}</p>
+            {/* Full name (wraps, never cut off); two lines reserved so cards in a row line up. */}
+            <p className="min-h-[2lh] text-base font-semibold leading-snug text-black">{venue.name}</p>
             <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium text-zinc-500">
               <MapPin className="h-3 w-3 shrink-0" />
               {venue.locality}
               {typeof venue.distance_km === "number" && ` · ${venue.distance_km.toFixed(1)} km`}
-            </p>
-            {/* Two lines, reserved even when short, so cards in a row line up. */}
-            <p className="mt-1.5 line-clamp-2 min-h-[2lh] text-xs leading-snug text-zinc-600">
-              {venue.description}
             </p>
             <div className="mt-2 flex items-start justify-between gap-2">
               <span className="inline-flex items-center gap-1 pt-0.5 text-xs font-bold text-black">

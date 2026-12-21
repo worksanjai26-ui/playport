@@ -49,7 +49,7 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
     <section aria-label="Featured" aria-roledescription="carousel">
       <div
         ref={trackRef}
-        className="flex snap-x snap-mandatory overflow-x-auto no-scrollbar rounded-xl"
+        className="flex snap-x snap-mandatory overflow-x-auto no-scrollbar rounded-2xl"
       >
         {ads.map((ad, i) => (
           <Link
@@ -57,7 +57,7 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
             href={ad.cta_href}
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${ads.length}: ${ad.title}`}
-            className="relative aspect-[16/9] w-full shrink-0 snap-start overflow-hidden rounded-xl bg-black md:aspect-[5/2]"
+            className="relative aspect-[16/9] w-full shrink-0 snap-start overflow-hidden rounded-2xl bg-black md:aspect-[5/2]"
           >
             <Image
               src={ad.image_url}
@@ -68,9 +68,10 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
               className="object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-            <span className="absolute top-3 left-3 rounded-md bg-black/70 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+            <span className="absolute top-2.5 left-2.5 rounded bg-black/60 px-1.5 py-px text-[9px] font-semibold uppercase leading-[14px] tracking-wide text-white/90">
               Ad
             </span>
+            {/* No button: the whole ad opens what it advertises. */}
             <div className="absolute inset-x-4 bottom-4">
               {ad.sponsor_name && (
                 <p className="text-[11px] font-semibold text-brand truncate">
@@ -80,9 +81,6 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
               <p className="mt-0.5 text-lg font-bold leading-snug text-white line-clamp-2">
                 {ad.title}
               </p>
-              <span className="mt-2 inline-flex rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-white">
-                {ad.cta_label}
-              </span>
             </div>
           </Link>
         ))}

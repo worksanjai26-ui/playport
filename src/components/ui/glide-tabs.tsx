@@ -37,12 +37,12 @@ export function GlideTabs<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`relative grid rounded-xl bg-zinc-100 p-1 ${className}`}
+      className={`relative grid rounded-2xl bg-zinc-100 p-1 ${className}`}
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       <span
         aria-hidden
-        className="absolute top-1 bottom-1 left-1 rounded-lg bg-white shadow-layered transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        className="absolute top-1 bottom-1 left-1 rounded-xl bg-white shadow-layered transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         style={{
           width: `calc((100% - 0.5rem) / ${items.length})`,
           transform: `translateX(${index * 100}%)`,
@@ -60,7 +60,7 @@ export function GlideTabs<T extends string>({
             aria-label={iconOnly ? item.label : undefined}
             title={iconOnly ? item.label : undefined}
             onClick={() => onChange(item.key)}
-            className={`relative z-10 flex h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold transition-colors cursor-pointer ${
+            className={`relative z-10 flex h-10 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold transition-colors cursor-pointer ${
               active ? "text-black" : "text-zinc-600 hover:text-black"
             }`}
           >

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Building2, Check, CheckCircle2, Circle, Eye, EyeOff, User } from "lucide-react";
@@ -9,11 +9,13 @@ import { FormField, fieldA11y } from "@/components/ui/form-field";
 import { GlideTabs } from "@/components/ui/glide-tabs";
 import { ProgressButton, type ProgressState } from "@/components/ui/progress-button";
 import { customerRegisterSchema, ownerRegisterSchema } from "@/lib/validations";
+import { SPORT_CHOICES, USERNAME_MAX, normalizeUsername, usernameProblem } from "@/lib/username";
 
-type Field = "fullName" | "businessName" | "email" | "phone" | "password" | "confirmPassword";
+type Field = "fullName" | "username" | "businessName" | "email" | "phone" | "password" | "confirmPassword";
 
 const HINTS: Record<Field, string> = {
   fullName: "Your first and last name",
+  username: "Your unique name on PlayPort. Letters, numbers, . and _",
   businessName: "As it should appear to players",
   email: "We'll send a verification link here",
   phone: "10 digits, starts with 6–9. No +91 or spaces.",
@@ -39,6 +41,7 @@ export default function RegisterPage() {
   }
   const [values, setValues] = useState<Record<Field, string>>({
     fullName: "",
+    username: "",
     businessName: "",
     email: "",
     phone: "",
@@ -53,6 +56,36 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  const [sports, setSports] = useState<string[]>([]);
+  // Live "is this username free?" check, a moment after typing stops.
+  const [nameCheck, setNameCheck] = useState<{ state: "idle" | "checking" | "free" | "taken"; msg?: string; for?: string }>({ state: "idle" });
+  const checkTimer = useRef<number | null>(null);
+  function onUsernameChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const raw = e.target.value.replace(/\s+/g, "").slice(0, USERNAME_MAX + 1);
+    setValues((prev) => ({ ...prev, username: raw }));
+    if (checkTimer.current) window.clearTimeout(checkTimer.current);
+    const u = normalizeUsername(raw);
+    if (usernameProblem(u)) {
+      setNameCheck({ state: "idle" });
+      return;
+    }
+    setNameCheck({ state: "checking", for: u });
+    checkTimer.current = window.setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/auth/username?u=${encodeURIComponent(u)}`);
+        const data = await res.json();
+        setNameCheck((cur) =>
+          cur.for !== u ? cur : data.available ? { state: "free", for: u } : { state: "taken", msg: data.reason, for: u }
+        );
+      } catch {
+        setNameCheck({ state: "idle" });
+      }
+    }, 400);
+  }
+  function toggleSport(sport: string) {
+    setSports((cur) => (cur.includes(sport) ? cur.filter((s) => s !== sport) : [...cur, sport]));
+  }
+
   const set = (f: Field) => (e: React.ChangeEvent<HTMLInputElement>) => {
     // Forgiving phone input: keep digits only, drop a leading +91 / 91.
     const v = f === "phone" ? e.target.value.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "").slice(0, 10) : e.target.value;
@@ -61,13 +94,19 @@ export default function RegisterPage() {
   const touch = (f: Field) => () => setTouched((t) => ({ ...t, [f]: true }));
 
   const schema = accountType === "CUSTOMER" ? customerRegisterSchema : ownerRegisterSchema;
-  const parsed = schema.safeParse(values);
+  const parsed = schema.safeParse(
+    accountType === "CUSTOMER" ? { ...values, favoriteSports: sports } : values
+  );
   const allErrors: Partial<Record<Field, string>> = parsed.success
     ? {}
     : Object.fromEntries(
         Object.entries(parsed.error.flatten().fieldErrors).map(([k, v]) => [k, v?.[0]])
       );
-  const errorFor = (f: Field) => (touched[f] || submitted ? allErrors[f] : undefined);
+  const errorFor = (f: Field) => {
+    if (f === "username" && nameCheck.state === "taken") return nameCheck.msg;
+    return touched[f] || submitted ? allErrors[f] : undefined;
+  };
+  const sportsError = submitted ? (allErrors as Record<string, string | undefined>).favoriteSports : undefined;
 
   const pw = values.password;
   const rules = [
@@ -82,8 +121,16 @@ export default function RegisterPage() {
     setError(null);
     setSuccessMsg(null);
     if (!agreed) return;
-    if (!parsed.success) {
-      document.querySelector<HTMLInputElement>("[aria-invalid='true']")?.focus();
+    if (!parsed.success || (accountType === "CUSTOMER" && nameCheck.state === "taken")) {
+      // Jump to the first field that needs fixing, in on-screen order.
+      const order = ["fullName", "username", "favoriteSports", "businessName", "email", "phone", "password", "confirmPassword"];
+      const bad = order.find((f) => (allErrors as Record<string, string | undefined>)[f] || (f === "username" && nameCheck.state === "taken"));
+      (bad === "favoriteSports"
+        ? document.querySelector<HTMLElement>("#sports button")
+        : bad
+          ? document.getElementById(bad)
+          : null
+      )?.focus();
       return;
     }
 
@@ -101,6 +148,11 @@ export default function RegisterPage() {
 
       if (!res.ok) {
         setState("idle");
+        if (data.field === "username") {
+          setNameCheck({ state: "taken", msg: data.error, for: normalizeUsername(values.username) });
+          document.getElementById("username")?.focus();
+          return;
+        }
         setError(data.error ?? "Unable to create account.");
         return;
       }
@@ -160,9 +212,79 @@ export default function RegisterPage() {
             value={values.fullName}
             onChange={set("fullName")}
             onBlur={touch("fullName")}
-            placeholder="Raghav Kumar"
+            placeholder="Joseph Vijay"
           />
         </FormField>
+
+        {accountType === "CUSTOMER" && (
+          <>
+            <FormField
+              id="username"
+              label="Username"
+              hint={HINTS.username}
+              error={errorFor("username")}
+              aside={
+                nameCheck.state === "checking" ? (
+                  <span className="text-xs text-zinc-600">Checking…</span>
+                ) : nameCheck.state === "free" && !errorFor("username") ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                    <Check className="h-3.5 w-3.5" /> Available
+                  </span>
+                ) : null
+              }
+            >
+              <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm font-semibold text-zinc-500" aria-hidden>
+                  @
+                </span>
+                <Input
+                  {...fieldA11y("username", HINTS.username, errorFor("username"))}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  inputMode="text"
+                  value={values.username}
+                  onChange={onUsernameChange}
+                  onBlur={touch("username")}
+                  placeholder="joseph.vijay"
+                  className="pl-8 lowercase"
+                />
+              </div>
+            </FormField>
+
+            <fieldset id="sports" aria-describedby={sportsError ? "sports-error" : "sports-hint"}>
+              <legend className="text-sm font-semibold text-black">Sports you play</legend>
+              <p id="sports-hint" className="mt-1 mb-2 text-xs text-zinc-600">
+                Pick one or more. We&apos;ll show you arenas and players for these.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {SPORT_CHOICES.map((sport) => {
+                  const on = sports.includes(sport);
+                  return (
+                    <button
+                      key={sport}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleSport(sport)}
+                      className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors cursor-pointer ${
+                        on ? "border-brand bg-brand text-white" : "border-black/15 bg-white text-black hover:border-black/40"
+                      }`}
+                    >
+                      {on && <Check className="h-3.5 w-3.5" />}
+                      {sport}
+                    </button>
+                  );
+                })}
+              </div>
+              {sportsError && (
+                <p id="sports-error" role="alert" className="mt-1.5 flex items-center gap-1 text-xs font-medium text-red-700">
+                  <AlertCircle className="h-3.5 w-3.5" /> {sportsError}
+                </p>
+              )}
+            </fieldset>
+          </>
+        )}
 
         {accountType === "OWNER" && (
           <FormField id="businessName" label="Business or facility name" hint={HINTS.businessName} error={errorFor("businessName")}>

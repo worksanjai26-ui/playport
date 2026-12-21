@@ -4,14 +4,14 @@ import { MapPin, Star, ArrowUpRight, ShieldCheck, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TiltCard } from "@/components/customer/tilt-card";
 import { SportTag } from "@/components/customer/sport-tag";
-import { OfferTag, PriceTag } from "@/components/ui/price-tag";
+import { PriceTag } from "@/components/ui/price-tag";
 import { SaveVenueButton } from "@/components/customer/save-venue-button";
 import type { VenueSummary } from "@/types";
 
 export function VenueCard({ venue }: { venue: VenueSummary }) {
   return (
     <TiltCard className="h-full">
-      <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_4px_18px_-6px_rgba(9,9,11,0.08)] transition-all duration-300 hover:border-brand/60 hover:shadow-[0_18px_38px_-14px_rgba(255,85,0,0.18)]">
+      <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-black/10 bg-white has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-black shadow-[0_4px_18px_-6px_rgba(9,9,11,0.08)] transition-all duration-300 hover:border-brand/60 hover:shadow-[0_18px_38px_-14px_rgba(255,85,0,0.18)]">
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#09090B]">
           <Image
             src={venue.primary_image_url}
@@ -25,8 +25,7 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
           <div className="absolute left-3 top-3">
             <SportTag slug={venue.category_slug} label={venue.category_name} />
           </div>
-          <div className="absolute right-3 top-3 flex items-center gap-2">
-            <OfferTag price={venue.starting_price} original={venue.original_price} />
+          <div className="absolute right-3 top-3 z-[2] flex items-center gap-2">
             <SaveVenueButton venueId={venue.id} venueName={venue.name} />
           </div>
 
@@ -58,7 +57,9 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
           </p>
 
           <h3 className="text-base font-bold leading-snug tracking-tight text-black group-hover:underline transition-colors">
-            {venue.name}
+            <Link href={`/venues/${venue.slug}`} className={`after:absolute after:inset-0 after:z-[1] after:content-[""] focus-visible:outline-none`}>
+              {venue.name}
+            </Link>
           </h3>
 
           {venue.distance_km !== null && venue.distance_km !== undefined && (
@@ -91,7 +92,7 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="relative z-[2] grid grid-cols-2 gap-2">
               <Link href={`/venues/${venue.slug}`}>
                 <Button
                   size="sm"

@@ -75,13 +75,15 @@ export function TimedOffers({ venues }: { venues: VenueSummary[] }) {
     : deals;
 
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto no-scrollbar mask-scroll-x px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:[mask-image:none]">
-      {sorted.map((deal) => {
+    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:overflow-visible md:px-0">
+      {sorted.map((deal, slot) => {
         const left = now ? nextIstHour(now, deal.endsAtHour) - now : null;
         const urgent = left !== null && left < 60 * 60 * 1000;
         return (
           <Link
-            key={deal.venue.id}
+            // Keyed by position: re-sorting after load must not move the card
+            // the row is snapped to (that made the row jump to its end).
+            key={slot}
             href={`/venues/${deal.venue.slug}`}
             className="flex w-[80%] shrink-0 snap-start items-stretch gap-3 overflow-hidden rounded-2xl border border-black/10 bg-white p-3 transition-colors hover:border-brand/60 sm:w-[48%] md:w-auto"
           >

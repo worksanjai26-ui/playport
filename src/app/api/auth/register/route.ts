@@ -9,6 +9,7 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { customerRegisterSchema, ownerRegisterSchema } from "@/lib/validations";
+import { checkUsername } from "@/services/username.service";
 
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
@@ -41,6 +42,16 @@ export async function POST(request: Request) {
 
   const redirectTo = accountType === "OWNER" ? "/owner/dashboard" : "/";
 
+  // Players choose a unique @username and their sports when they sign up.
+  const username = "username" in parsed.data ? parsed.data.username : undefined;
+  const favoriteSports = "favoriteSports" in parsed.data ? parsed.data.favoriteSports : undefined;
+  if (username) {
+    const check = await checkUsername(username);
+    if (!check.available) {
+      return NextResponse.json({ error: check.reason, field: "username" }, { status: 409 });
+    }
+  }
+
   const businessName =
     accountType === "OWNER" && typeof body.businessName === "string"
       ? body.businessName.trim()
@@ -61,6 +72,8 @@ export async function POST(request: Request) {
           phone: parsed.data.phone,
           requested_role: accountType,
           business_name: businessName,
+          username,
+          favorite_sports: favoriteSports,
         },
       },
     });
@@ -88,6 +101,8 @@ export async function POST(request: Request) {
     password: parsed.data.password,
     role: accountType,
     businessName,
+    username,
+    favoriteSports,
   });
 
   if (!registered.ok) {

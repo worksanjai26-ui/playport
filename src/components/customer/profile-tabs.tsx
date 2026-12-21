@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { PostGrid, PostRows } from "@/components/customer/post-feed-viewer";
+import { CreatePost } from "@/components/customer/create-post";
+import { SPORT_CHOICES } from "@/lib/username";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -9,8 +11,6 @@ import {
   CalendarCheck,
   Check,
   Grid3X3,
-  Heart,
-  Plus,
   Trash2,
 } from "lucide-react";
 import {
@@ -47,22 +47,10 @@ interface ProfileTabsProps {
   savedVenues: VenueSummary[];
   settings: ExtendedProfileSettings;
   onSaveSettings: (next: ExtendedProfileSettings) => Promise<void>;
+  authorName: string;
+  onPostCreated: (post: CommunityPost) => void;
 }
 
-const SPORT_CHOICES = [
-  "Football",
-  "Cricket",
-  "Badminton",
-  "Tennis",
-  "Basketball",
-  "Swimming",
-  "Volleyball",
-  "Table Tennis",
-  "Pickleball",
-  "Esports",
-  "Gym & Fitness",
-  "Bowling",
-];
 
 const AREA_CHOICES = [
   "Velachery",
@@ -86,6 +74,8 @@ export function ProfileTabs({
   savedVenues,
   settings,
   onSaveSettings,
+  authorName,
+  onPostCreated,
 }: ProfileTabsProps) {
   const [localSettings, setLocalSettings] =
     useState<ExtendedProfileSettings>(settings);
@@ -158,7 +148,7 @@ export function ProfileTabs({
           onChange={setTab}
           items={[
             { key: "bookings", label: "Bookings", icon: CalendarCheck },
-            { key: "posts", label: "Posts", icon: Grid3X3 },
+            { key: "posts", label: "Moments", icon: Grid3X3 },
             { key: "saved", label: "Saved", icon: Bookmark },
           ]}
         />
@@ -173,57 +163,31 @@ export function ProfileTabs({
       {tab === "posts" && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-black">Posts</h2>
-            <Link href="/community">
-              <Button variant="accent" size="sm">
-                <Plus className="h-4 w-4" /> New post
-              </Button>
-            </Link>
+            <h2 className="text-base font-bold text-black">Moments</h2>
+            {/* Opens the upload form right here, no trip to Community. */}
+            <CreatePost
+              venues={savedVenues}
+              authorName={authorName}
+              authorUsername={settings.username}
+              onCreated={onPostCreated}
+              label="New moment"
+            />
           </div>
 
-          {userPosts.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center text-sm text-zinc-500">
-              No posts yet. Share match updates or photos from the Community tab.
-            </div>
-          ) : (
-            <div className="grid grid-cols-3 gap-1.5 overflow-hidden rounded-xl">
-              {userPosts.map((post) => (
-                <Link
-                  key={post.id}
-                  href="/community"
-                  aria-label={post.caption}
-                  className="group relative aspect-square overflow-hidden rounded-lg bg-[#09090B]"
-                >
-                  {post.thumbnail_url || post.media_url ? (
-                    <Image
-                      src={post.thumbnail_url ?? post.media_url}
-                      alt={post.caption}
-                      fill
-                      sizes="(max-width: 768px) 33vw, 240px"
-                      className="object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center p-2.5 text-center text-[11px] font-medium text-zinc-200 line-clamp-4">
-                      {post.caption}
-                    </div>
-                  )}
-                  <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-0.5 text-[11px] font-semibold text-white drop-shadow">
-                    <Heart className="h-3 w-3 fill-white" />
-                    {post.likes_count}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
+          <PostGrid
+            posts={userPosts}
+            title="Moments"
+            subtitle={`@${settings.username}`}
+            emptyText="No moments yet. Tap New moment to share your first photo."
+          />
         </div>
       )}
 
       {/* 3. Saved & Liked Content + Saved Arenas */}
       {tab === "saved" && (
-        <div className="space-y-6">
-          <div>
-            <h2 className="mb-3 flex items-center gap-2 font-display text-xl font-extrabold uppercase text-black">
-              <Heart className="h-5 w-5 text-brand" />
+        <div className="min-w-0 space-y-6">
+          <div className="min-w-0">
+            <h2 className="mb-2.5 text-base font-bold text-black">
               Saved arenas ({savedList.length})
             </h2>
             {savedList.length > 0 && (
@@ -232,7 +196,7 @@ export function ProfileTabs({
                 <span className="hidden md:inline">Use ••• to remove an arena.</span>
               </p>
             )}
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
               {savedList.length === 0 && (
                 <p className="rounded-2xl border border-dashed border-zinc-300 bg-white p-6 text-center text-sm text-zinc-600 sm:col-span-2">
                   Nothing saved yet. Tap the bookmark on any arena to keep it here.
@@ -249,64 +213,15 @@ export function ProfileTabs({
             </div>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
-            <div>
-              <h3 className="mb-2.5 font-display text-lg font-extrabold uppercase text-black">
-                Saved Community Clips ({savedPosts.length})
-              </h3>
-              <div className="space-y-2.5">
-                {savedPosts.map((p) => (
-                  <Link
-                    key={p.id}
-                    href="/community"
-                    className="flex items-center gap-3 rounded-2xl border border-black/10 bg-white p-3 hover:border-brand"
-                  >
-                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-zinc-900">
-                      <Image
-                        src={p.thumbnail_url ?? p.media_url ?? "/images/athletes/football-kick.jpg"}
-                        alt={p.caption}
-                        fill
-                        sizes="48px"
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-black">@{p.author_username}</p>
-                      <p className="truncate text-xs text-zinc-500">{p.caption}</p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <h3 className="mb-2.5 font-display text-lg font-extrabold uppercase text-black">
-                Liked Highlights ({likedPosts.length})
-              </h3>
-              <div className="space-y-2.5">
-                {likedPosts.map((p) => (
-                  <Link
-                    key={p.id}
-                    href="/community"
-                    className="flex items-center gap-3 rounded-2xl border border-black/10 bg-white p-3 hover:border-brand"
-                  >
-                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-zinc-900">
-                      <Image
-                        src={p.thumbnail_url ?? p.media_url ?? "/images/athletes/football-kick.jpg"}
-                        alt={p.caption}
-                        fill
-                        sizes="48px"
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-black">@{p.author_username}</p>
-                      <p className="truncate text-xs text-zinc-500">{p.caption}</p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
+          <div className="grid min-w-0 gap-6 md:grid-cols-2">
+            <section className="min-w-0">
+              <h3 className="mb-2.5 text-base font-bold text-black">Saved moments ({savedPosts.length})</h3>
+              <PostRows posts={savedPosts} title="Saved moments" emptyText="Tap the bookmark on a moment to keep it here." />
+            </section>
+            <section className="min-w-0">
+              <h3 className="mb-2.5 text-base font-bold text-black">Liked moments ({likedPosts.length})</h3>
+              <PostRows posts={likedPosts} title="Liked moments" emptyText="Moments you like show up here." />
+            </section>
           </div>
         </div>
       )}

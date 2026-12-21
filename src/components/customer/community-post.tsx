@@ -1,17 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Squash } from "@/components/ui/squash";
 import Image from "next/image";
 import Link from "next/link";
+import { VerifiedTick } from "@/components/ui/verified-tick";
 import {
   Bookmark,
-  CheckCircle2,
   Heart,
-  MapPin,
   MessageCircle,
+  Share,
   Send,
-  Share2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { CommunityPost as CommunityPostType } from "@/types";
@@ -34,6 +33,32 @@ export function CommunityPost({
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [sparkle, setSparkle] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const [clamped, setClamped] = useState(false);
+  // Double-tap the photo to like (like Instagram, never unlikes).
+  const [burst, setBurst] = useState(0);
+  const lastTap = useRef(0);
+  function onPhotoTap(e: React.MouseEvent) {
+    const now = e.timeStamp;
+    if (now - lastTap.current < 320) {
+      lastTap.current = 0;
+      setBurst((n) => n + 1);
+      if (!post.liked_by_me) {
+        setSparkle((n) => n + 1);
+        onToggleLike(post.id);
+      }
+      return;
+    }
+    lastTap.current = now;
+  }
+
+  // Show "more" only when the caption is actually cut off at two lines.
+  function measureCaption(el: HTMLParagraphElement | null) {
+    if (!el || expanded) return;
+    const cut = el.scrollHeight > el.clientHeight + 1;
+    if (cut !== clamped) setClamped(cut);
+  }
 
   async function submitComment(e: React.FormEvent) {
     e.preventDefault();
@@ -52,34 +77,30 @@ export function CommunityPost({
     <article className="overflow-hidden rounded-3xl border border-black/10 bg-white shadow-2xs">
       {/* Header */}
       <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-        <Link
-          href={`/community/users/${encodeURIComponent(post.author_username)}`}
-          className="flex items-center gap-3 min-w-0 group"
-        >
-          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full ring-2 ring-brand/30 bg-zinc-900">
-            <Image
-              src={post.author_avatar}
-              alt={post.author_name}
-              fill
-              sizes="40px"
-              className="object-cover"
-            />
-          </div>
+        <div className="flex min-w-0 items-center gap-3">
+          <Link
+            href={`/community/users/${encodeURIComponent(post.author_username)}`}
+            aria-label={`${post.author_username}'s profile`}
+            className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full ring-2 ring-brand/30 bg-zinc-900"
+          >
+            <Image src={post.author_avatar} alt="" fill sizes="40px" className="object-cover" />
+          </Link>
           <div className="min-w-0">
-            <div className="flex items-center gap-1">
-              <span className="truncate text-sm font-bold text-black group-hover:underline transition-colors">
-                {post.author_name}
-              </span>
-              {post.author_verified && (
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand" />
-              )}
-            </div>
-            <p className="truncate text-xs text-zinc-500">
-              @{post.author_username}
-              {post.location_name ? ` • ${post.location_name}` : ""}
-            </p>
+            <Link href={`/community/users/${encodeURIComponent(post.author_username)}`} className="flex items-center gap-1 hover:underline">
+              <span className="truncate text-sm font-bold text-black">{post.author_username}</span>
+              {post.author_verified && <VerifiedTick />}
+            </Link>
+            {/* Where it was played: the arena, not the player's home area. */}
+            {post.venue_name && post.venue_slug && (
+              <Link
+                href={`/venues/${post.venue_slug}`}
+                className="block truncate text-xs text-zinc-600 hover:text-black hover:underline"
+              >
+                {post.venue_name}
+              </Link>
+            )}
           </div>
-        </Link>
+        </div>
 
         <Badge variant="default" className="shrink-0 text-[10px]">
           {post.sport_category}
@@ -88,7 +109,7 @@ export function CommunityPost({
 
       {/* Photo (optional — text-only posts skip the image frame) */}
       {post.media_type === "IMAGE" && post.media_url && (
-        <div className="relative aspect-[16/10] w-full bg-[#09090B]">
+        <div data-post-photo className="relative aspect-[16/10] w-full select-none bg-[#09090B]" onClick={onPhotoTap}>
           <Image
             src={post.media_url}
             alt={post.caption}
@@ -102,27 +123,11 @@ export function CommunityPost({
             className="object-cover"
           />
 
-          {post.venue_name && post.venue_slug && (
-            <Link
-              href={`/venues/${post.venue_slug}`}
-              className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] inline-flex items-center gap-1.5 rounded-full bg-[#09090B]/85 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-brand transition-colors"
-            >
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-brand" />
-              <span className="truncate">{post.venue_name}</span>
-            </Link>
+          {burst > 0 && (
+            <span key={burst} className="photo-like-burst" aria-hidden>
+              <Heart className="h-20 w-20 fill-white text-white drop-shadow-lg" />
+            </span>
           )}
-        </div>
-      )}
-
-      {post.media_type === "NONE" && post.venue_name && post.venue_slug && (
-        <div className="px-4 pb-1">
-          <Link
-            href={`/venues/${post.venue_slug}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-zinc-50 px-3 py-1 text-xs font-semibold text-black hover:border-brand transition-colors"
-          >
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-brand" />
-            <span>{post.venue_name}</span>
-          </Link>
         </div>
       )}
 
@@ -132,17 +137,30 @@ export function CommunityPost({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => onToggleLike(post.id)}
-              aria-label="Like post"
+              onClick={() => {
+                if (!post.liked_by_me) setSparkle((n) => n + 1);
+                onToggleLike(post.id);
+              }}
+              aria-label={post.liked_by_me ? "Unlike moment" : "Like moment"}
+              aria-pressed={Boolean(post.liked_by_me)}
               className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                 post.liked_by_me
                   ? "bg-brand-tint text-black"
                   : "text-zinc-700 hover:bg-zinc-100"
               }`}
             >
-              <Squash active={Boolean(post.liked_by_me)}><Heart
-                className={`h-4 w-4 ${post.liked_by_me ? "fill-brand" : ""}`}
-              /></Squash>
+              <span className="relative inline-flex">
+                <Squash active={Boolean(post.liked_by_me)}><Heart
+                  className={`h-4 w-4 ${post.liked_by_me ? "fill-brand text-brand" : ""}`}
+                /></Squash>
+                {sparkle > 0 && post.liked_by_me && (
+                  <span key={sparkle} className="like-sparkle" aria-hidden>
+                    {Array.from({ length: 8 }, (_, i) => (
+                      <i key={i} style={{ "--a": `${i * 45}deg` } as React.CSSProperties} />
+                    ))}
+                  </span>
+                )}
+              </span>
               <span className="tabular-nums">{post.likes_count}</span>
             </button>
 
@@ -159,17 +177,17 @@ export function CommunityPost({
             <button
               type="button"
               onClick={() => onShare(post)}
-              aria-label="Share post"
+              aria-label="Share moment"
               className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold text-zinc-700 hover:bg-zinc-100 transition-colors cursor-pointer"
             >
-              <Share2 className="h-4 w-4" />
+              <Share className="h-4 w-4" />
             </button>
           </div>
 
           <button
             type="button"
             onClick={() => onToggleSave(post.id)}
-            aria-label="Save post"
+            aria-label="Save moment"
             className={`inline-flex h-9 w-9 items-center justify-center rounded-xl transition-colors cursor-pointer ${
               post.saved_by_me
                 ? "bg-brand-tint text-black"
@@ -182,7 +200,10 @@ export function CommunityPost({
           </button>
         </div>
 
-        <p className="prose-width text-sm leading-relaxed text-black">
+        <p
+          ref={measureCaption}
+          className={`prose-width text-sm leading-relaxed text-black [overflow-wrap:anywhere] ${expanded ? "" : "line-clamp-2"}`}
+        >
           <Link
             href={`/community/users/${encodeURIComponent(post.author_username)}`}
             className="font-bold mr-1.5 hover:text-black hover:underline"
@@ -190,19 +211,24 @@ export function CommunityPost({
             @{post.author_username}
           </Link>
           {post.caption}
+          {/* Hashtags sit inside the caption, so they fold into "more" too. */}
+          {/* A real space before each tag lets the line wrap between tags. */}
+          {post.hashtags.map((tag) => (
+            <span key={tag}>
+              {" "}
+              <span className="font-semibold text-black">#{tag.replace(/^#/, "")}</span>
+            </span>
+          ))}
         </p>
-
-        {post.hashtags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {post.hashtags.map((tag) => (
-              <span
-                key={tag}
-                className="text-xs font-semibold text-black"
-              >
-                #{tag.replace(/^#/, "")}
-              </span>
-            ))}
-          </div>
+        {(clamped || expanded) && (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            className="-mt-1.5 text-sm font-medium text-zinc-500 hover:text-black cursor-pointer"
+          >
+            {expanded ? "less" : "more"}
+          </button>
         )}
 
         {/* Expandable Comments */}

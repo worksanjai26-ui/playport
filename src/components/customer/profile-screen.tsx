@@ -4,10 +4,12 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import Image from "next/image";
 import Link from "next/link";
 import {
+  Camera,
   Edit3,
+  ImageMinus,
   MapPin,
   MoreHorizontal,
-  Share2,
+  Share,
   User,
   X,
 } from "lucide-react";
@@ -16,6 +18,7 @@ import { MenuPopover, menuItemClass } from "@/components/ui/menu-popover";
 import type { RawProfileBooking } from "@/components/customer/booking-history";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ExpandableText } from "@/components/ui/expandable-text";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 import type {
   CommunityPost,
@@ -77,6 +80,8 @@ export function ProfileScreen({
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const [fullName, setFullName] = useState(initialFullName);
+  // New moments posted from the profile show up here straight away.
+  const [myPosts, setMyPosts] = useState(userPosts);
   const [settings, setSettings] = useState<ExtendedProfileSettings>(initialSettings);
   const [editOpen, setEditOpen] = useState(false);
   useHideBottomNav(editOpen);
@@ -86,9 +91,68 @@ export function ProfileScreen({
   const [draftLocation, setDraftLocation] = useState(initialSettings.location);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<string | null>(initialSettings.avatar_url ?? avatarUrl);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  /** Square-crops and shrinks the photo in the browser, then uploads it. */
+  async function onPickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(file.type) && !file.type.startsWith("image/")) {
+      setStatusMsg("Choose a photo (JPG, PNG or WebP).");
+      return;
+    }
+    setPhotoBusy(true);
+    setStatusMsg(null);
+    try {
+      const bitmap = await createImageBitmap(file);
+      const side = Math.min(bitmap.width, bitmap.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 320;
+      canvas.getContext("2d")!.drawImage(
+        bitmap,
+        (bitmap.width - side) / 2,
+        (bitmap.height - side) / 2,
+        side,
+        side,
+        0,
+        0,
+        320,
+        320
+      );
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+      if (!blob) throw new Error("resize");
+      const form = new FormData();
+      form.append("file", new File([blob], "avatar.jpg", { type: "image/jpeg" }));
+      const up = await fetch("/api/storage/upload", { method: "POST", body: form });
+      const upData = await up.json();
+      if (!up.ok || !upData.url) {
+        setStatusMsg(upData.error ?? "Couldn't upload that photo. Try another.");
+        return;
+      }
+      if (await saveSettings({ ...settings, avatar_url: upData.url })) {
+        setPhoto(upData.url);
+        setStatusMsg("Profile photo updated.");
+      }
+    } catch {
+      setStatusMsg("Couldn't read that photo. Try a JPG or PNG.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  async function removePhoto() {
+    if (await saveSettings({ ...settings, avatar_url: null })) {
+      setPhoto(null);
+      setStatusMsg("Profile photo removed.");
+    }
+  }
 
   async function shareProfile() {
-    const url = `${window.location.origin}/profile`;
+    // Share the public page others can open, not your private /profile.
+    const url = `${window.location.origin}/community/users/${encodeURIComponent(settings.username)}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: `${fullName} on PlayPort`, url });
@@ -101,7 +165,7 @@ export function ProfileScreen({
     }
   }
 
-  async function saveSettings(next: ExtendedProfileSettings, updatedName?: string) {
+  async function saveSettings(next: ExtendedProfileSettings, updatedName?: string): Promise<boolean> {
     setStatusMsg(null);
     const res = await fetch("/api/profile", {
       method: "PATCH",
@@ -115,36 +179,34 @@ export function ProfileScreen({
         preferredLocations: next.preferred_locations,
         notificationSettings: next.notification_settings,
         privacySettings: next.privacy_settings,
+        avatarUrl: next.avatar_url ?? null,
       }),
     });
     const data = await res.json();
     if (!res.ok) {
-      setStatusMsg(data.error ?? "Unable to update profile");
-      return;
+      setStatusMsg(data.error ?? "Couldn't save your profile. Try again.");
+      return false;
     }
     setSettings(next);
     if (updatedName) setFullName(updatedName);
-    setStatusMsg(
-      data.persisted
-        ? "Profile saved to PlayPort database."
-        : "Profile updated in current preview session."
-    );
+    setStatusMsg("Profile saved.");
+    return true;
   }
 
   async function handleEditSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     try {
-      await saveSettings(
+      const ok = await saveSettings(
         {
           ...settings,
-          username: draftUsername.trim(),
+          username: draftUsername.trim().replace(/^@+/, "").toLowerCase(),
           bio: draftBio.trim(),
           location: draftLocation.trim(),
         },
         draftName.trim()
       );
-      setEditOpen(false);
+      if (ok) setEditOpen(false);
     } finally {
       setSaving(false);
     }
@@ -152,9 +214,11 @@ export function ProfileScreen({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 sm:py-8 space-y-4">
-      {/* Profile header: avatar, name, @username, location, bio, sports, stats */}
-      <section className="relative rounded-2xl border border-black/10 bg-white px-4 pt-5 pb-5 text-center shadow-2xs sm:px-8">
-        <div className="absolute top-3 right-3">
+      {/* Profile header (centred): photo on top, then name, @username, location,
+          bio, sports and counts. Edit / photo / share live in the ••• menu. */}
+      <section className="relative rounded-2xl border border-black/10 bg-white px-4 pt-4 pb-4 text-center shadow-2xs sm:px-8">
+        <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={onPickPhoto} />
+        <div className="absolute top-2 right-2">
           <button
             ref={menuButtonRef}
             type="button"
@@ -166,12 +230,7 @@ export function ProfileScreen({
           >
             <MoreHorizontal className="h-5 w-5" />
           </button>
-          <MenuPopover
-            open={menuOpen}
-            onClose={closeMenu}
-            anchorRef={menuButtonRef}
-            label="Profile options"
-          >
+          <MenuPopover open={menuOpen} onClose={closeMenu} anchorRef={menuButtonRef} label="Profile options">
             <button
               type="button"
               role="menuitem"
@@ -183,85 +242,120 @@ export function ProfileScreen({
             >
               <Edit3 className="h-4.5 w-4.5" /> Edit profile
             </button>
+            <button
+              type="button"
+              role="menuitem"
+              className={menuItemClass}
+              onClick={() => {
+                closeMenu();
+                fileRef.current?.click();
+              }}
+            >
+              <Camera className="h-4.5 w-4.5" /> {photo ? "Change photo" : "Add photo"}
+            </button>
+            {photo && (
+              <button
+                type="button"
+                role="menuitem"
+                className={menuItemClass}
+                onClick={() => {
+                  closeMenu();
+                  void removePhoto();
+                }}
+              >
+                <ImageMinus className="h-4.5 w-4.5" /> Remove photo
+              </button>
+            )}
+            {authenticated && (
+              <button
+                type="button"
+                role="menuitem"
+                className={menuItemClass}
+                onClick={() => {
+                  closeMenu();
+                  void shareProfile();
+                }}
+              >
+                <Share className="h-4.5 w-4.5" /> Share profile
+              </button>
+            )}
           </MenuPopover>
         </div>
 
-        <div className="relative mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-[#09090B] text-brand ring-2 ring-brand ring-offset-2">
-          {avatarUrl ? (
-            <Image src={avatarUrl} alt={fullName} fill sizes="96px" className="object-cover" />
-          ) : authenticated ? (
-            <span className="text-3xl font-bold text-white">
-              {fullName.trim().charAt(0).toUpperCase()}
-            </span>
-          ) : (
-            <User className="h-10 w-10" />
-          )}
-        </div>
-
-        <h1 className="mt-3 text-xl font-bold text-black">{fullName}</h1>
-        <p className="text-sm font-medium text-zinc-500">@{settings.username}</p>
-        <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-zinc-600">
-          <MapPin className="h-3.5 w-3.5" />
-          {settings.location}
-        </p>
-
-        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-zinc-700">
-          {settings.bio}
-        </p>
-
-        {settings.favorite_sports.length > 0 && (
-          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-            {settings.favorite_sports.map((sport) => (
-              <span
-                key={sport}
-                className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-black"
-              >
-                {sport}
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={photoBusy}
+          aria-label={photo ? "Change profile photo" : "Add profile photo"}
+          className="relative mx-auto block h-20 w-20 cursor-pointer rounded-full"
+        >
+          <span className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#09090B] ring-2 ring-brand ring-offset-2">
+            {photo ? (
+              <Image src={photo} alt="" fill sizes="80px" unoptimized className="object-cover" />
+            ) : authenticated ? (
+              <span className="text-2xl font-bold text-white">{fullName.trim().charAt(0).toUpperCase()}</span>
+            ) : (
+              <User className="h-8 w-8 text-brand" />
+            )}
+            {photoBusy && (
+              <span className="absolute inset-0 flex items-center justify-center bg-black/50">
+                <span className="h-6 w-6 animate-spin rounded-full border-2 border-white border-t-transparent" />
               </span>
-            ))}
+            )}
+          </span>
+          <span className="absolute -right-0.5 -bottom-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-brand text-white ring-2 ring-white">
+            <Camera className="h-3.5 w-3.5" />
+          </span>
+        </button>
+
+        <h1 className="mt-2.5 text-lg font-bold leading-tight text-black">{fullName}</h1>
+        <p className="text-sm font-medium text-zinc-500">@{settings.username}</p>
+        {settings.location && (
+          <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-zinc-600">
+            <MapPin className="h-3.5 w-3.5" />
+            {settings.location}
+          </p>
+        )}
+
+        {settings.bio && (
+          <div className="mx-auto mt-2 max-w-md">
+            <ExpandableText text={settings.bio} lines={3} className="text-sm leading-relaxed text-zinc-700" />
           </div>
         )}
 
-        <div className="mx-auto mt-4 grid max-w-sm grid-cols-3 border-t border-black/5 pt-4">
+        {settings.favorite_sports.length > 0 && (
+          <ul className="mt-2 flex flex-wrap justify-center gap-1.5" aria-label="Sports">
+            {settings.favorite_sports.map((sport) => (
+              <li key={sport} className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-black">
+                {sport}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <dl className="mx-auto mt-3 grid max-w-sm grid-cols-3 border-t border-black/5 pt-3">
           {[
-            { label: "Posts", value: userPosts.length },
+            { label: "Moments", value: myPosts.length },
             { label: "Followers", value: followers },
             { label: "Following", value: following },
           ].map((stat) => (
-            <div key={stat.label}>
-              <p className="text-xl font-bold text-black tabular-nums">{stat.value}</p>
-              <p className="text-xs font-medium text-zinc-500">{stat.label}</p>
+            <div key={stat.label} className="flex flex-col-reverse">
+              <dt className="text-xs font-medium text-zinc-500">{stat.label}</dt>
+              <dd className="text-lg font-bold text-black tabular-nums">{stat.value}</dd>
             </div>
           ))}
-        </div>
+        </dl>
 
-        <div className="mx-auto mt-4 flex max-w-sm gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="flex-1"
-            onClick={() => setEditOpen(true)}
-          >
-            <Edit3 className="h-4 w-4" />
-            Edit profile
-          </Button>
-          {authenticated ? (
-            <Button type="button" variant="outline" size="sm" className="flex-1" onClick={shareProfile}>
-              <Share2 className="h-4 w-4" />
-              Share profile
+        {!authenticated && (
+          <Link href="/login" className="mx-auto mt-3 block max-w-sm">
+            <Button variant="accent" size="sm" className="w-full">
+              Sign in
             </Button>
-          ) : (
-            <Link href="/login" className="flex-1">
-              <Button variant="accent" size="sm" className="w-full">
-                Sign in
-              </Button>
-            </Link>
-          )}
-        </div>
+          </Link>
+        )}
 
         {statusMsg && (
-          <p className="mt-3 rounded-xl bg-brand-tint px-3 py-2 text-xs font-semibold text-black">
+          <p role="status" className="mt-3 rounded-xl bg-brand-tint px-3 py-2 text-xs font-semibold text-black">
             {statusMsg}
           </p>
         )}
@@ -273,12 +367,16 @@ export function ProfileScreen({
         onTabChange={setTab}
         authenticated={authenticated}
         bookings={bookings}
-        userPosts={userPosts}
+        userPosts={myPosts}
+        authorName={fullName}
+        onPostCreated={(post) => setMyPosts((prev) => [post, ...prev])}
         savedPosts={savedPosts}
         likedPosts={likedPosts}
         savedVenues={savedVenues}
         settings={settings}
-        onSaveSettings={(next) => saveSettings(next)}
+        onSaveSettings={async (next) => {
+          await saveSettings(next);
+        }}
       />
 
 

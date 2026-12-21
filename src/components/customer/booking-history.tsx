@@ -68,7 +68,7 @@ export function BookingHistory({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar mask-scroll-x pb-1">
+      <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pb-1">
         <div className="flex gap-2">
           {TABS.map((t) => (
             <button

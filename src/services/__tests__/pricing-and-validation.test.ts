@@ -158,7 +158,7 @@ describe("Chennai Spatial Distance Helper", () => {
 });
 
 describe("Mobile Social, Messaging & Profile Validations", () => {
-  it("validates text & photo community post and comment payloads", () => {
+  it("requires a photo on every highlight and validates comments", () => {
     expect(
       createCommunityPostSchema.safeParse({
         postType: "POST",
@@ -178,7 +178,7 @@ describe("Mobile Social, Messaging & Profile Validations", () => {
         hashtags: ["Badminton"],
         sportCategory: "Badminton",
       }).success
-    ).toBe(true);
+    ).toBe(false);
 
     expect(
       createCommentSchema.safeParse({ postId: "post-1", body: "   " }).success
@@ -213,7 +213,7 @@ describe("Mobile Social, Messaging & Profile Validations", () => {
     ).toBe(true);
   });
 
-  it("keeps Arena conversations separated from Personal DMs and serves photo/text posts", async () => {
+  it("keeps Arena conversations separated from Personal DMs and serves photo highlights only", async () => {
     const [{ items }, { posts }, arenaInbox, dmInbox] = await Promise.all([
       getHomeFeedItems(),
       getCommunityFeed({ postType: "POST" }),
@@ -226,7 +226,7 @@ describe("Mobile Social, Messaging & Profile Validations", () => {
     expect(items.some((i) => i.kind === "SPORTS_UPDATE")).toBe(true);
     expect(posts.every((p) => p.post_type === "POST")).toBe(true);
     expect(posts.some((p) => p.media_type === "IMAGE")).toBe(true);
-    expect(posts.some((p) => p.media_type === "NONE")).toBe(true);
+    expect(posts.every((p) => p.media_type === "IMAGE" && p.media_url)).toBe(true);
     expect(arenaInbox.conversations.every((c) => c.kind === "ARENA")).toBe(true);
     expect(dmInbox.conversations.every((c) => c.kind === "DIRECT")).toBe(true);
   });

@@ -75,7 +75,7 @@ export const SAMPLE_FEED_ITEMS: FeedItem[] = [
     title: "First Arena Booking: Flat ₹200 Off Turf & Badminton",
     subtitle: "Welcome Pass • Valid across verified Chennai arenas",
     description:
-      "Lock your first instant slot with PostgreSQL conflict protection and save ₹200 on bookings above ₹900.",
+      "Book your first instant slot and save ₹200 on any booking above ₹900.",
     image_url: "/images/athletes/football-kick.jpg",
     media_type: "IMAGE",
     venue_slug: "marina-kickoff-turf-velachery",
@@ -171,7 +171,7 @@ export const SAMPLE_FEED_ITEMS: FeedItem[] = [
     title: "Chennai Night Leagues: Updated 10-Minute Slot Hold Policy",
     subtitle: "Booking System Update • Today",
     description:
-      "Every slot holds exclusively for 10 minutes during checkout while PostgreSQL exclusion locks prevent double-booking conflicts.",
+      "Your slot is held just for you for 10 minutes while you pay, so nobody else can book it.",
     image_url: "/images/athletes/runner-sprint.jpg",
     media_type: "IMAGE",
     sport_tag: "Platform Notice",

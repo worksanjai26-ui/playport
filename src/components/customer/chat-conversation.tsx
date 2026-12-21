@@ -1,15 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowLeft,
+  Building2,
   CheckCheck,
+  ChevronRight,
   Image as ImageIcon,
+  MoreHorizontal,
   Send,
+  UserRound,
   X,
 } from "lucide-react";
+import { MenuPopover, menuItemClass } from "@/components/ui/menu-popover";
 import type { ChatMessage, ConversationSummary } from "@/types";
 
 interface ChatConversationProps {
@@ -35,6 +40,8 @@ export function ChatConversation({
   onSendMessage,
 }: ChatConversationProps) {
   const [text, setText] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLButtonElement>(null);
   const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null);
   const [attachmentType, setAttachmentType] = useState<"IMAGE" | "VIDEO" | null>(
     null
@@ -69,65 +76,105 @@ export function ChatConversation({
     }
   }
 
+  const profileHref =
+    conversation.kind === "DIRECT" && conversation.participant_username
+      ? `/community/users/${encodeURIComponent(conversation.participant_username)}`
+      : conversation.venue_slug
+        ? `/venues/${conversation.venue_slug}`
+        : null;
+
   return (
     <div
       /* Phones: a full-screen chat page over everything (like Instagram/WhatsApp).
          Desktop: the right-hand pane of the inbox. */
       className="fixed inset-0 z-[55] flex h-dvh flex-col overflow-hidden bg-white md:static md:z-auto md:h-[calc(100dvh-16rem)] md:min-h-[480px] md:rounded-3xl md:border md:border-black/10 md:shadow-2xs"
     >
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-black/10 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:px-4 md:py-3.5">
-        <div className="flex items-center gap-3 min-w-0">
-          {onBackMobile && (
-            <button
-              type="button"
-              onClick={onBackMobile}
-              aria-label="Back to conversations"
-              className="flex h-11 w-11 items-center justify-center rounded-full text-black hover:bg-zinc-100 md:hidden cursor-pointer"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-          )}
-          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-2xl bg-[#09090B]">
-            <Image
-              src={conversation.avatar_url}
-              alt={conversation.title}
-              fill
-              sizes="40px"
-              className="object-cover"
-            />
-            {conversation.kind === "DIRECT" && conversation.is_online && (
-              <span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
-            )}
-          </div>
-          <div className="min-w-0">
-            <h2 className="truncate text-sm font-bold text-black">
-              {conversation.title}
-            </h2>
-            <p className="truncate text-[11px] text-zinc-500">
-              {conversation.subtitle ??
-                (conversation.kind === "DIRECT" && conversation.is_online
-                  ? "Active now"
-                  : "PlayPort Messaging")}
-            </p>
-          </div>
-        </div>
+      {/* Header: round Back on the left, photo with name and status in the
+          middle (tap to open their profile or the arena page), round ••• on the right. */}
+      <div className="grid grid-cols-[44px_1fr_44px] items-start gap-2 border-b border-black/5 px-3 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 md:px-4 md:py-3">
+        {onBackMobile ? (
+          <button
+            type="button"
+            onClick={onBackMobile}
+            aria-label="Back to conversations"
+            className="mt-1 flex h-11 w-11 items-center justify-center rounded-full bg-zinc-100 text-black hover:bg-zinc-200 md:invisible cursor-pointer"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+        ) : (
+          <span aria-hidden />
+        )}
 
-        <div className="flex items-center gap-2 shrink-0">
-          {conversation.venue_slug && (
+        {(() => {
+          const body = (
+            <>
+              <span className="relative h-12 w-12 overflow-hidden rounded-full bg-zinc-200">
+                <Image src={conversation.avatar_url} alt="" fill sizes="48px" className="object-cover" />
+              </span>
+              {conversation.kind === "DIRECT" && conversation.is_online && (
+                <span className="absolute top-9 left-1/2 ml-3.5 h-3.5 w-3.5 rounded-full bg-emerald-500 ring-2 ring-white" aria-hidden />
+              )}
+              <span className="-mt-1 flex max-w-full flex-col items-center rounded-2xl bg-zinc-100 px-4 pt-1.5 pb-1.5 transition-colors group-hover:bg-zinc-200">
+                <span className="flex max-w-full items-center gap-0.5">
+                  <h2 className="truncate text-sm font-bold text-black">{conversation.title}</h2>
+                  {profileHref && <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />}
+                </span>
+                <span className="truncate text-[11px] font-medium text-zinc-500">
+                  {conversation.kind === "DIRECT" && conversation.is_online ? "Active now" : conversation.subtitle ?? (conversation.kind === "ARENA" ? "Arena" : "PlayPort")}
+                </span>
+              </span>
+            </>
+          );
+          return profileHref ? (
             <Link
-              href={`/venues/${conversation.venue_slug}`}
-              className="hidden sm:inline-flex rounded-xl border border-black/10 px-2.5 py-1 text-[11px] font-bold text-black hover:border-brand"
+              href={profileHref}
+              aria-label={`Open ${conversation.title}'s ${conversation.kind === "ARENA" ? "arena page" : "profile"}`}
+              className="group relative mx-auto flex min-w-0 max-w-full flex-col items-center"
             >
-              View Arena
+              {body}
             </Link>
-          )}
+          ) : (
+            <div className="relative mx-auto flex min-w-0 max-w-full flex-col items-center">{body}</div>
+          );
+        })()}
+
+        <div className="mt-1">
+          <button
+            ref={menuRef}
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="Chat options"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-zinc-100 text-black hover:bg-zinc-200 cursor-pointer"
+          >
+            <MoreHorizontal className="h-5 w-5" />
+          </button>
+          <MenuPopover open={menuOpen} onClose={() => setMenuOpen(false)} anchorRef={menuRef} label="Chat options">
+            {conversation.kind === "DIRECT" && conversation.participant_username && (
+              <Link
+                role="menuitem"
+                className={menuItemClass}
+                href={`/community/users/${encodeURIComponent(conversation.participant_username)}`}
+              >
+                <UserRound className="h-4.5 w-4.5" /> View profile
+              </Link>
+            )}
+            {conversation.venue_slug && (
+              <Link role="menuitem" className={menuItemClass} href={`/venues/${conversation.venue_slug}`}>
+                <Building2 className="h-4.5 w-4.5" /> View arena
+              </Link>
+            )}
+            <Link role="menuitem" className={menuItemClass} href="/bookings">
+              <CheckCheck className="h-4.5 w-4.5" /> My bookings
+            </Link>
+          </MenuPopover>
         </div>
       </div>
 
       {/* Arena Quick Actions Strip */}
       {conversation.kind === "ARENA" && (
-        <div className="flex gap-2 overflow-x-auto no-scrollbar mask-scroll-x border-b border-black/5 bg-zinc-50 px-4 py-2">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar border-b border-black/5 bg-zinc-50 px-4 py-2">
           {ARENA_QUICK_REPLIES.map((prompt) => (
             <button
               key={prompt}

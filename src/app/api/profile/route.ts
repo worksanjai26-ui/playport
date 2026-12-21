@@ -4,6 +4,8 @@ import { getExtendedProfileSettings } from "@/services/social.service";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { updateProfileSchema } from "@/lib/validations";
+import { updateLocalPortalProfileAsync } from "@/lib/portal-auth";
+import { checkUsername } from "@/services/username.service";
 
 export async function GET() {
   const authUser = await getAuthenticatedUser();
@@ -42,6 +44,12 @@ export async function PATCH(request: Request) {
     );
   }
 
+  // Usernames are unique: refuse one someone else already has.
+  const check = await checkUsername(parsed.data.username, authUser.userId);
+  if (!check.available) {
+    return NextResponse.json({ error: check.reason, field: "username" }, { status: 409 });
+  }
+
   if (isSupabaseConfigured()) {
 
     const supabase = await createServerSupabaseClient();
@@ -59,6 +67,9 @@ export async function PATCH(request: Request) {
     if (parsed.data.fullName) {
       updatePayload.full_name = parsed.data.fullName;
     }
+    if (parsed.data.avatarUrl !== undefined) {
+      updatePayload.avatar_url = parsed.data.avatarUrl || null;
+    }
     if (parsed.data.notificationSettings) {
       updatePayload.notification_settings = parsed.data.notificationSettings;
     }
@@ -72,11 +83,25 @@ export async function PATCH(request: Request) {
       .eq("id", authUser.userId);
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      // 23505: the database's unique rule caught a username taken a moment ago.
+      const message = error.code === "23505" ? `@${parsed.data.username} is already taken. Try another.` : error.message;
+      return NextResponse.json({ error: message }, { status: error.code === "23505" ? 409 : 400 });
     }
 
     return NextResponse.json({ ok: true, persisted: true, data: parsed.data });
   }
 
-  return NextResponse.json({ ok: true, persisted: false, data: parsed.data });
+  // Before Supabase is connected: save to the local account so details stick.
+  const saved = await updateLocalPortalProfileAsync(authUser.userId, {
+    fullName: parsed.data.fullName,
+    username: parsed.data.username,
+    favoriteSports: parsed.data.favoriteSports,
+    bio: parsed.data.bio,
+    location: parsed.data.location,
+    avatarUrl: parsed.data.avatarUrl === undefined ? undefined : parsed.data.avatarUrl || null,
+  });
+  if (!saved.ok) {
+    return NextResponse.json({ error: saved.error }, { status: 409 });
+  }
+  return NextResponse.json({ ok: true, persisted: true, data: parsed.data });
 }

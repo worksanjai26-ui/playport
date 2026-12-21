@@ -7,7 +7,7 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { DEMO_EXTRA_POSTS } from "@/lib/demo/demo-data";
 import { isDemoMode } from "@/lib/demo/demo-mode";
-import { readCreatedPostsAsync } from "@/lib/portal-auth";
+import { findLocalPortalAccountAsync, readCreatedPostsAsync } from "@/lib/portal-auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type {
   CommunityPost,
@@ -18,11 +18,14 @@ import type {
   SocialUserProfile,
 } from "@/types";
 
+/** Moments always have a photo; older text-only ones are not shown. */
+const hasPhoto = (p: CommunityPost) => p.media_type === "IMAGE" && Boolean(p.media_url);
+
 export const DEFAULT_PROFILE_SETTINGS: ExtendedProfileSettings = {
   username: "playport.player",
-  bio: "Chennai sports explorer • Turf football, BWF badminton & weekend fitness.",
+  bio: "",
   location: "Chennai, India",
-  favorite_sports: ["Football", "Badminton", "Swimming"],
+  favorite_sports: [],
   preferred_locations: ["Velachery", "Anna Nagar", "OMR"],
   notification_settings: {
     bookingAlerts: true,
@@ -190,7 +193,7 @@ export async function getCommunityFeed(
           }));
 
           return {
-            posts: mapped,
+            posts: mapped.filter(hasPhoto),
             profiles: SAMPLE_SOCIAL_PROFILES,
             source: "database",
           };
@@ -217,7 +220,7 @@ export async function getCommunityFeed(
     posts = posts.filter((p) => p.sport_category.toLowerCase().includes(s));
   }
 
-  return { posts, profiles: SAMPLE_SOCIAL_PROFILES, source: "sample" };
+  return { posts: posts.filter(hasPhoto), profiles: SAMPLE_SOCIAL_PROFILES, source: "sample" };
 }
 
 export async function getSocialUserProfile(username: string): Promise<{
@@ -277,7 +280,7 @@ export async function getSocialUserProfile(username: string): Promise<{
   const profile =
     SAMPLE_SOCIAL_PROFILES.find((p) => p.username.toLowerCase() === clean) ?? null;
   const posts = profile
-    ? SAMPLE_COMMUNITY_POSTS.filter((p) => p.author_id === profile.id)
+    ? SAMPLE_COMMUNITY_POSTS.filter((p) => p.author_id === profile.id && hasPhoto(p))
     : [];
 
   return { profile, posts };
@@ -380,13 +383,14 @@ export async function getExtendedProfileSettings(
         const { data } = await supabase
           .from("users")
           .select(
-            "username, bio, location, favorite_sports, preferred_locations, notification_settings, privacy_settings"
+            "username, avatar_url, bio, location, favorite_sports, preferred_locations, notification_settings, privacy_settings"
           )
           .eq("id", userId)
           .maybeSingle();
 
         if (data) {
           return {
+            avatar_url: data.avatar_url ?? null,
             username:
               data.username ??
               (fallbackName
@@ -408,6 +412,23 @@ export async function getExtendedProfileSettings(
       }
     } catch {
       // Fallback safely when migration 0003 columns aren't present yet
+    }
+  }
+
+  // Accounts made before Supabase is connected keep their details locally.
+  if (!isSupabaseConfigured() && userId) {
+    const account = await findLocalPortalAccountAsync(userId);
+    if (account) {
+      return {
+        ...DEFAULT_PROFILE_SETTINGS,
+        username:
+          account.username ??
+          (fallbackName ? fallbackName.toLowerCase().replace(/[^a-z0-9]+/g, ".") : DEFAULT_PROFILE_SETTINGS.username),
+        avatar_url: account.avatarUrl ?? null,
+        bio: account.bio ?? "",
+        location: account.location ?? DEFAULT_PROFILE_SETTINGS.location,
+        favorite_sports: account.favoriteSports ?? [],
+      };
     }
   }
 

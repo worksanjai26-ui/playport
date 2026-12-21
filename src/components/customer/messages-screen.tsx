@@ -4,21 +4,20 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Bell,
-  BellOff,
   Building2,
-  CalendarCheck,
-  Inbox,
-  MailOpen,
   MessageCircle,
+  BellOff,
+  CalendarCheck,
+  MailOpen,
   Pin,
   PinOff,
   Search,
   Trash2,
 } from "lucide-react";
 import { InboxList } from "@/components/customer/inbox-list";
+import { GlideTabs } from "@/components/ui/glide-tabs";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ChatConversation } from "@/components/customer/chat-conversation";
-import { GlideTabs } from "@/components/ui/glide-tabs";
 import { UndoToast } from "@/components/ui/undo-toast";
 import type { ConversationSummary } from "@/types";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
@@ -191,19 +190,10 @@ export function MessagesScreen({
     <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
       <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
         <div className={`md:col-span-5 ${mobileShowThread ? "hidden md:block" : "block"}`}>
-          {/* Header */}
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <span className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
-                <Inbox className="h-3 w-3" />
-                PlayPort Inbox
-              </span>
-              <h1 className="text-2xl font-bold text-black">Messages</h1>
-            </div>
-          </div>
+          <h1 className="sr-only">Messages</h1>
 
           {/* Search */}
-          <label className="mt-3 flex h-11 items-center gap-2.5 rounded-xl bg-zinc-100 px-3.5 focus-within:ring-2 focus-within:ring-black">
+          <label className="flex h-10 items-center gap-2.5 rounded-2xl bg-zinc-100 px-3.5 focus-within:ring-2 focus-within:ring-black">
             <Search className="h-[18px] w-[18px] shrink-0 text-zinc-600" />
             <span className="sr-only">Search chats</span>
             <input
@@ -211,26 +201,22 @@ export function MessagesScreen({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search chats"
-              className="w-full bg-transparent text-[15px] text-black placeholder:text-zinc-600 outline-none"
+              placeholder="Search"
+              className="w-full bg-transparent text-base text-black placeholder:text-zinc-600 outline-none"
             />
           </label>
 
-          {/* Sections */}
+          {/* Sections: the boxed switch, Messages (players) first. */}
           <GlideTabs
             ariaLabel="Message sections"
-            className="mt-4"
+            className="mt-4 mb-2"
             value={section}
             onChange={switchSection}
             items={[
-              { key: "direct", label: "Players", icon: MessageCircle, badge: directChats.reduce((n, c) => n + c.unread_count, 0) },
+              { key: "direct", label: "Messages", icon: MessageCircle, badge: directChats.reduce((n, c) => n + c.unread_count, 0) },
               { key: "arena", label: "Arenas", icon: Building2, badge: arenaChats.reduce((n, c) => n + c.unread_count, 0) },
             ]}
           />
-          <p id="inbox-hold-hint" className="mt-3 mb-1 text-xs text-zinc-600">
-            <span className="md:hidden">Press and hold a chat for options.</span>
-            <span className="hidden md:inline">Right-click a chat, or use its ••• button, for options.</span>
-          </p>
 
           <InboxList
             conversations={listed}

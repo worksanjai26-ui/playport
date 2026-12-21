@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { appendCreatedPostAsync } from "@/lib/portal-auth";
+import { appendCreatedPostAsync, findLocalPortalAccountAsync } from "@/lib/portal-auth";
 import { getAdminSession, getAuthenticatedUser } from "@/services/auth.service";
 import { getCommunityFeed } from "@/services/social.service";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -157,7 +157,9 @@ export async function POST(request: Request) {
 
   const authorId = authUser?.userId ?? adminSession?.userId ?? "member";
   const authorName = authUser?.fullName ?? adminSession?.fullName ?? "PlayPort Member";
-  const authorUsername = authorName.toLowerCase().replace(/[^a-z0-9]+/g, ".");
+  // The @username the player chose at sign-up (falls back for older accounts).
+  const ownAccount = authUser ? await findLocalPortalAccountAsync(authUser.userId) : null;
+  const authorUsername = ownAccount?.username ?? authorName.toLowerCase().replace(/[^a-z0-9]+/g, ".");
 
   if (action === "CREATE_POST") {
     const parsed = createCommunityPostSchema.safeParse(body);

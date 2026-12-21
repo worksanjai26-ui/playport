@@ -1,5 +1,5 @@
 import { CommunityScreen } from "@/components/customer/community-screen";
-import { getCommunityFeed } from "@/services/social.service";
+import { getCommunityFeed, getExtendedProfileSettings } from "@/services/social.service";
 import { searchVenues } from "@/services/venue.service";
 import { getViewer } from "@/services/viewer.service";
 
@@ -15,15 +15,15 @@ export default async function CommunityPage({
   const initialView = viewParam === "players" ? "players" : "feed";
 
   const { user: authUser, realUserId } = await getViewer();
-  const [{ posts, profiles }, { venues }] = await Promise.all([
+  const [{ posts, profiles }, { venues }, settings] = await Promise.all([
     getCommunityFeed({ postType: "POST", userId: realUserId }),
     searchVenues({ sort: "popular" }),
+    getExtendedProfileSettings(realUserId, authUser?.fullName),
   ]);
 
   const currentUserName = authUser?.fullName ?? "PlayPort Player";
-  const currentUsername = (authUser?.fullName ?? "playport.player")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ".");
+  // The @username the player chose at sign-up.
+  const currentUsername = settings.username;
 
   return (
     <CommunityScreen

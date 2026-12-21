@@ -398,17 +398,12 @@ export function ExploreClient({
   );
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 pt-5 pb-8 sm:px-6">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 pt-3 pb-8 sm:px-6">
       {/* Title + search */}
       <section className="space-y-3">
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-2xl font-bold text-black">Explore</h1>
-          <span className="rounded-full bg-black px-2.5 py-0.5 text-xs font-semibold text-white tabular-nums">
-            {filteredVenues.length} venues
-          </span>
-        </div>
+        <h1 className="sr-only">Explore</h1>
         <div className="relative">
-          <label className="flex h-12 items-center gap-2.5 rounded-xl bg-zinc-100 px-4 focus-within:ring-2 focus-within:ring-black">
+          <label className="flex h-12 items-center gap-2.5 rounded-2xl bg-zinc-100 px-4 focus-within:ring-2 focus-within:ring-black">
             <Search className="h-5 w-5 shrink-0 text-zinc-600" />
             <span className="sr-only">Search venues</span>
             <input
@@ -478,7 +473,7 @@ export function ExploreClient({
             All categories <ChevronRight className="h-4 w-4" />
           </Link>
         </div>
-        <div className="-mx-4 flex gap-2.5 overflow-x-auto no-scrollbar mask-scroll-x px-4 pb-1 sm:-mx-6 sm:px-6">
+        <div className="-mx-4 flex gap-2.5 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:px-6">
           {EXPLORE_SPORTS_TILES.map((tile) => (
             <SportsCategoryCard
               key={tile.id}
@@ -509,7 +504,7 @@ export function ExploreClient({
             </button>
           )}
         </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto no-scrollbar mask-scroll-x px-4 sm:-mx-6 sm:px-6">
+        <div className="-mx-4 flex gap-2 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:px-6">
         <Chip selected={activeFilterCount > 0} onClick={() => setSheet("filters")}>
           <SlidersHorizontal className="h-4 w-4" />
           Filters{activeFilterCount > 0 && ` (${activeFilterCount})`}
@@ -557,7 +552,7 @@ export function ExploreClient({
       <div className="lg:grid lg:grid-cols-12 lg:gap-6">
         <div className={`lg:col-span-7 ${view === "map" ? "hidden lg:block" : ""}`}>
           {filteredVenues.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-6 text-center sm:p-8">
+            <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-6 text-center sm:p-8">
               <Search className="mx-auto h-8 w-8 text-zinc-500" />
               <h2 className="mt-3 text-lg font-bold text-black">
                 {query.trim() ? `No venues match “${query.trim()}”` : "No venues match these filters"}
@@ -629,7 +624,7 @@ export function ExploreClient({
                       </button>
                     )}
                   </div>
-                  <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar mask-scroll-x px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
+                  <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
                     {group.venues.map((venue) => (
                       <div
                         key={venue.id}
@@ -674,7 +669,7 @@ export function ExploreClient({
             </Link>
           </div>
 
-          <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar mask-scroll-x px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
+          <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
             {recreationVenues.map((venue) => (
               <div
                 key={venue.id}

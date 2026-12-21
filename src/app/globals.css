@@ -65,6 +65,8 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  /* Long words, hashtags and links wrap instead of running past their box. */
+  overflow-wrap: break-word;
 }
 
 .font-display {
@@ -502,25 +504,6 @@ html.dark img { opacity: 0.94; }
   p, li, dd { text-wrap: pretty; }
 }
 
-/* Masked scroll edges: content fades out at the rail edges instead of being cut. */
-/* Fades appear only on a side that actually has more content to scroll to,
-   so the first and last cards keep crisp corners. Driven by the rail's own scroll
-   position (no JS); browsers without scroll timelines simply show no fade. */
-@property --fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@property --fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@keyframes railFade {
-  0% { --fade-l: 0px; --fade-r: 28px; }
-  6% { --fade-l: 28px; }
-  94% { --fade-r: 28px; }
-  100% { --fade-l: 28px; --fade-r: 0px; }
-}
-@supports (animation-timeline: scroll(x self)) {
-  .mask-scroll-x {
-    animation: railFade linear both;
-    animation-timeline: scroll(x self);
-    mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
-  }
-}
 .mask-scroll-y {
   mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%);
 }
@@ -598,4 +581,58 @@ html[data-header="hidden"] { --header-offset: 0px; }
   .stagger-rows > *, .animate-squash, .animate-pin-drop, .animate-pin-ripple, .animate-focus-ring, .stage-in, .nav-progress { animation: none !important; }
   .reveal-mask, .site-header, .sticky-under-header, .tactile, .press-hold { transition: none !important; }
   .reveal-mask[data-pending] { clip-path: none; opacity: 1; }
+}
+
+/* Like: a quick burst of sparks around the heart. */
+.like-sparkle {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  pointer-events: none;
+}
+.like-sparkle i {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--color-brand, #ff5500);
+  transform: rotate(var(--a)) translateY(0) scale(1);
+  opacity: 0;
+  animation: like-spark 560ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+.like-sparkle i:nth-child(even) {
+  width: 3px;
+  height: 3px;
+  background: #ffb020;
+  animation-delay: 40ms;
+}
+@keyframes photo-like-fade {
+  0%, 60% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes like-spark {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(-6px) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-17px) scale(0.3); }
+}
+/* Big heart that pops over a photo on double-tap. */
+.photo-like-burst {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: photo-like 800ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes photo-like {
+  0% { opacity: 0; transform: scale(0.3); }
+  18% { opacity: 1; transform: scale(1.15); }
+  32% { transform: scale(0.95); }
+  45% { transform: scale(1); opacity: 1; }
+  100% { opacity: 0; transform: scale(1) translateY(-10px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .like-sparkle { display: none; }
+  .photo-like-burst { animation: photo-like-fade 600ms ease forwards; }
 }

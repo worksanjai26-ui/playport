@@ -3,12 +3,12 @@ import { Check } from "lucide-react";
 /** Shows where the user is in a multi-step flow: done steps get a tick, the current one is highlighted. */
 export function StepProgress({ steps, current }: { steps: string[]; current: number }) {
   return (
-    <ol className="flex items-center gap-1.5" aria-label={`Step ${Math.min(current + 1, steps.length)} of ${steps.length}`}>
+    <ol className="flex min-w-0 items-center gap-1.5" aria-label={`Step ${Math.min(current + 1, steps.length)} of ${steps.length}`}>
       {steps.map((label, i) => {
         const done = i < current;
         const active = i === current;
         return (
-          <li key={label} className="flex flex-1 items-center gap-1.5" aria-current={active ? "step" : undefined}>
+          <li key={label} className="flex min-w-0 flex-1 items-center gap-1.5" aria-current={active ? "step" : undefined}>
             <span
               className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition-colors duration-200 ${
                 done ? "bg-emerald-600 text-white" : active ? "bg-black text-white" : "bg-zinc-200 text-zinc-700"

@@ -128,7 +128,7 @@ export const SAMPLE_CHENNAI_VENUES: VenueSummary[] = [
     is_sample: true,
     is_featured: true,
     primary_image_url: "/images/athletes/football-kick.jpg",
-    images: ["/images/athletes/football-kick.jpg"],
+    images: ["/images/athletes/football-kick.jpg", "/images/athletes/turf-night.jpg", "/images/athletes/runner-sprint.jpg"],
     amenities: ["LED Floodlights", "Free Parking", "RO Drinking Water", "First Aid Kit", "Equipment Rental"],
     resources: [
       {
@@ -221,7 +221,7 @@ export const SAMPLE_CHENNAI_VENUES: VenueSummary[] = [
     is_sample: true,
     is_featured: true,
     primary_image_url: "/images/athletes/badminton-smash.jpg",
-    images: ["/images/athletes/badminton-smash.jpg"],
+    images: ["/images/athletes/badminton-smash.jpg", "/images/athletes/tennis-action.jpg", "/images/athletes/other-arena.jpg"],
     amenities: ["Air Conditioned", "Changing Rooms & Showers", "Free Parking", "Equipment Rental", "RO Drinking Water"],
     resources: [
       {
@@ -307,7 +307,7 @@ export const SAMPLE_CHENNAI_VENUES: VenueSummary[] = [
     is_sample: true,
     is_featured: true,
     primary_image_url: "/images/athletes/gaming-arena.jpg",
-    images: ["/images/athletes/gaming-arena.jpg"],
+    images: ["/images/athletes/gaming-arena.jpg", "/images/athletes/other-arena.jpg", "/images/athletes/bowling-alley.jpg"],
     amenities: ["Air Conditioned", "High-Speed Wi-Fi", "Refreshments Cafe", "Secure Lockers"],
     resources: [
       {
@@ -393,7 +393,7 @@ export const SAMPLE_CHENNAI_VENUES: VenueSummary[] = [
     is_sample: true,
     is_featured: false,
     primary_image_url: "/images/athletes/gym-strength.jpg",
-    images: ["/images/athletes/gym-strength.jpg"],
+    images: ["/images/athletes/gym-strength.jpg", "/images/athletes/runner-sprint.jpg", "/images/athletes/other-arena.jpg"],
     amenities: ["Air Conditioned", "Changing Rooms & Showers", "Secure Lockers", "RO Drinking Water"],
     resources: [
       {
@@ -486,7 +486,7 @@ export const SAMPLE_CHENNAI_VENUES: VenueSummary[] = [
     is_sample: true,
     is_featured: true,
     primary_image_url: "/images/athletes/swimmer-dive.jpg",
-    images: ["/images/athletes/swimmer-dive.jpg"],
+    images: ["/images/athletes/swimmer-dive.jpg", "/images/athletes/runner-sprint.jpg", "/images/athletes/other-arena.jpg"],
     amenities: ["Changing Rooms & Showers", "Secure Lockers", "First Aid Kit", "Free Parking"],
     resources: [
       {
@@ -553,7 +553,7 @@ export const SAMPLE_CHENNAI_VENUES: VenueSummary[] = [
     is_sample: true,
     is_featured: false,
     primary_image_url: "/images/athletes/bowling-alley.jpg",
-    images: ["/images/athletes/bowling-alley.jpg"],
+    images: ["/images/athletes/bowling-alley.jpg", "/images/athletes/gaming-arena.jpg", "/images/athletes/other-arena.jpg"],
     amenities: ["Air Conditioned", "Refreshments Cafe", "Equipment Rental", "Free Parking"],
     resources: [
       {
@@ -620,7 +620,7 @@ export const SAMPLE_CHENNAI_VENUES: VenueSummary[] = [
     is_sample: true,
     is_featured: false,
     primary_image_url: "/images/athletes/turf-night.jpg",
-    images: ["/images/athletes/turf-night.jpg"],
+    images: ["/images/athletes/turf-night.jpg", "/images/athletes/football-kick.jpg", "/images/athletes/runner-sprint.jpg"],
     amenities: ["LED Floodlights", "RO Drinking Water", "Refreshments Cafe"],
     resources: [
       {
@@ -687,7 +687,7 @@ export const SAMPLE_CHENNAI_VENUES: VenueSummary[] = [
     is_sample: true,
     is_featured: false,
     primary_image_url: "/images/athletes/tennis-action.jpg",
-    images: ["/images/athletes/tennis-action.jpg"],
+    images: ["/images/athletes/tennis-action.jpg", "/images/athletes/badminton-smash.jpg", "/images/athletes/runner-sprint.jpg"],
     amenities: ["LED Floodlights", "Free Parking", "Equipment Rental", "Changing Rooms & Showers"],
     resources: [
       {
