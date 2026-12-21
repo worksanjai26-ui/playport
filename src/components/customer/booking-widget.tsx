@@ -139,7 +139,7 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
     publishSelectedSlot({
       venueId: venue.id,
       label: slot.label,
-      price: breakdown.base_amount,
+      price: breakdown.total_amount,
       peak: Boolean(breakdown.is_peak || breakdown.is_weekend),
     });
   }, [breakdown, slot.label, venue.id]);

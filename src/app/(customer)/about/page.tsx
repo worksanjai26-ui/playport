@@ -33,7 +33,7 @@ export default function AboutPage() {
       {/* All three points in one dark box, matching "Ready to play today?" below. */}
       <ul className="mt-6 divide-y divide-white/10 rounded-2xl bg-[#09090B] px-5 text-white">
         {POINTS.map(({ icon: Icon, title, body }) => (
-          <li key={title} className="flex gap-3.5 py-4">
+          <li key={title} className="flex gap-3.5 py-5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-white">
               <Icon className="h-4.5 w-4.5" />
             </span>
@@ -47,7 +47,7 @@ export default function AboutPage() {
 
       <Link
         href="/explore"
-        className="tactile group mt-3 flex items-center justify-between gap-4 rounded-2xl bg-[#09090B] px-5 py-4 text-white"
+        className="tactile group mt-3 flex items-center justify-between gap-4 rounded-2xl bg-[#09090B] p-5 text-white"
       >
         <span>
           <span className="block text-sm font-bold">Ready to play today?</span>

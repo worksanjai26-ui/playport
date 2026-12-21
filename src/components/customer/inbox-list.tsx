@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { BellOff, Building2, MoreHorizontal, Pin } from "lucide-react";
 import type { ConversationSummary } from "@/types";
 import { usePressHold } from "@/hooks/use-press-hold";
@@ -80,6 +81,12 @@ function InboxRow({
   const { holding, bind } = usePressHold(onOptions);
   const unread = conv.unread_count > 0;
   const status = conv.kind === "ARENA" && conv.booking_status ? bookingStatusStyle(conv.booking_status) : null;
+  const profileHref =
+    conv.kind === "DIRECT" && conv.participant_username
+      ? `/community/users/${encodeURIComponent(conv.participant_username)}`
+      : conv.venue_slug
+        ? `/venues/${conv.venue_slug}`
+        : null;
 
   return (
     <div
@@ -89,6 +96,14 @@ function InboxRow({
       data-holding={holding}
       {...bind}
     >
+      {/* Tapping the photo opens their profile (or the arena page); the rest of the row opens the chat. */}
+      {profileHref && (
+        <Link
+          href={profileHref}
+          aria-label={`Open ${conv.title}'s ${conv.kind === "ARENA" ? "arena page" : "profile"}`}
+          className="absolute top-1/2 left-2 z-[1] h-14 w-14 -translate-y-1/2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+        />
+      )}
       <button
         type="button"
         onClick={onSelect}

@@ -42,11 +42,11 @@ export function VenueBookBar({
       <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs text-zinc-600 tabular-nums">
-            {slot ? `${slot.label}${slot.peak ? " · Peak" : ""}` : "From"}
+            {slot ? `Total payable · ${slot.label}` : "From"}
           </p>
           <p className="text-lg font-bold text-black tabular-nums">
             {formatINR(slot ? slot.price : startingPrice)}
-            <span className="text-xs font-medium text-zinc-600"> /hr</span>
+            <span className="text-xs font-medium text-zinc-600">{slot ? " total" : " /hr"}</span>
             {pct > 0 && (
               <>
                 {" "}

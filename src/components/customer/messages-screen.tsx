@@ -25,6 +25,8 @@ import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 interface MessagesScreenProps {
   initialConversations: ConversationSummary[];
   initialTab?: "arena" | "direct";
+  /** Open (or start) a chat with this player, e.g. from "Message" on their profile. */
+  openWith?: { id: string; username: string; name: string; avatarUrl: string } | null;
 }
 
 const sheetItem =
@@ -33,17 +35,41 @@ const sheetItem =
 export function MessagesScreen({
   initialConversations,
   initialTab = "direct",
+  openWith = null,
 }: MessagesScreenProps) {
+  // Their existing chat if there is one, otherwise a new empty one at the top.
+  const [start] = useState(() => {
+    if (!openWith) return { list: initialConversations, id: null as string | null };
+    const who = openWith.username.toLowerCase();
+    const existing = initialConversations.find(
+      (c) => c.kind === "DIRECT" && (c.participant_username ?? "").toLowerCase() === who
+    );
+    if (existing) return { list: initialConversations, id: existing.id };
+    const fresh: ConversationSummary = {
+      id: `new-${who}`,
+      kind: "DIRECT",
+      title: openWith.name,
+      avatar_url: openWith.avatarUrl,
+      participant_id: openWith.id,
+      participant_username: openWith.username,
+      unread_count: 0,
+      last_message_preview: "Say hi 👋",
+      last_message_at: new Date().toISOString(),
+      messages: [],
+    };
+    return { list: [fresh, ...initialConversations], id: fresh.id };
+  });
   const [section, setSection] = useState<"arena" | "direct">(initialTab);
   const [conversations, setConversations] =
-    useState<ConversationSummary[]>(initialConversations);
+    useState<ConversationSummary[]>(start.list);
   const [activeId, setActiveId] = useState<string | null>(() => {
+    if (start.id) return start.id;
     const first = initialConversations.find(
       (c) => c.kind === (initialTab === "direct" ? "DIRECT" : "ARENA")
     );
     return first?.id ?? null;
   });
-  const [mobileShowThread, setMobileShowThread] = useState(false);
+  const [mobileShowThread, setMobileShowThread] = useState(Boolean(start.id));
   const [collapsingId, setCollapsingId] = useState<string | null>(null);
   const [lastDeleted, setLastDeleted] = useState<{ conv: ConversationSummary; index: number } | null>(null);
 

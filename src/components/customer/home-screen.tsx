@@ -226,7 +226,7 @@ function VenueRail({ venues }: { venues: VenueSummary[] }) {
         <Link
           key={venue.id}
           href={`/venues/${venue.slug}`}
-          className="w-[76%] max-w-[290px] shrink-0 snap-start overflow-hidden rounded-2xl border border-black/10 bg-white transition-colors hover:border-brand/60 sm:w-[46%] md:w-[36%] lg:w-[270px]"
+          className="flex w-[76%] max-w-[290px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-black/10 bg-white transition-colors hover:border-brand/60 sm:w-[46%] md:w-[36%] lg:w-[270px]"
         >
           <div className="relative aspect-[16/10] bg-zinc-100">
             <Image
@@ -243,15 +243,15 @@ function VenueRail({ venues }: { venues: VenueSummary[] }) {
             />
             <SaveVenueButton venueId={venue.id} venueName={venue.name} className="absolute top-2 right-2" />
           </div>
-          <div className="p-3">
-            {/* Full name (wraps, never cut off); two lines reserved so cards in a row line up. */}
-            <p className="min-h-[2lh] text-base font-semibold leading-snug text-black">{venue.name}</p>
+          <div className="flex flex-1 flex-col p-3">
+            {/* Full name (wraps, never cut off) with the area right under it; price sits at the bottom so cards line up. */}
+            <p className="text-base font-semibold leading-snug text-black">{venue.name}</p>
             <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium text-zinc-500">
               <MapPin className="h-3 w-3 shrink-0" />
               {venue.locality}
               {typeof venue.distance_km === "number" && ` · ${venue.distance_km.toFixed(1)} km`}
             </p>
-            <div className="mt-2 flex items-start justify-between gap-2">
+            <div className="mt-auto flex items-start justify-between gap-2 pt-2">
               <span className="inline-flex items-center gap-1 pt-0.5 text-xs font-bold text-black">
                 <Star className="h-3.5 w-3.5 fill-brand text-brand" />
                 {venue.average_rating.toFixed(1)}

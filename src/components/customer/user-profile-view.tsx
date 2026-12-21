@@ -85,7 +85,7 @@ export function UserProfile({
         <div className="mx-auto mt-3 grid max-w-sm grid-cols-2 gap-2">
           <FollowButton userId={profile.id} initialFollowing={Boolean(profile.is_following)} onChange={setFollowing} className="w-full" />
           <Link
-            href="/messages?tab=direct"
+            href={`/messages?to=${encodeURIComponent(profile.username)}`}
             className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-zinc-100 px-4 text-sm font-semibold text-black hover:bg-zinc-200"
           >
             <MessageCircle className="h-4 w-4" />
