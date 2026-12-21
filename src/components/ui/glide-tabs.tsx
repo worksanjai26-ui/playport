@@ -42,7 +42,7 @@ export function GlideTabs<T extends string>({
     >
       <span
         aria-hidden
-        className="absolute top-1 bottom-1 left-1 rounded-lg bg-white shadow-layered transition-transform duration-[420ms] ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none"
+        className="absolute top-1 bottom-1 left-1 rounded-lg bg-white shadow-layered transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         style={{
           width: `calc((100% - 0.5rem) / ${items.length})`,
           transform: `translateX(${index * 100}%)`,

@@ -79,9 +79,9 @@ export function MainBottomNavigation({
   return (
     <nav
       aria-label="Primary Mobile Navigation"
-      className="bottom-nav fixed inset-x-0 bottom-0 z-50 border-t border-black/10 bg-white/95 backdrop-blur-md shadow-[0_-8px_24px_-12px_rgba(9,9,11,0.14)] pb-safe md:hidden"
+      className="bottom-nav fixed inset-x-0 bottom-0 z-50 border-t border-black/10 bg-white/95 backdrop-blur-md shadow-[0_-8px_24px_-12px_rgba(9,9,11,0.14)] pb-safe lg:hidden"
     >
-      <div className="mx-auto grid h-16 max-w-lg grid-cols-5 items-stretch">
+      <div className="mx-auto grid h-16 sm:h-[68px] max-w-xl grid-cols-5 items-stretch px-2 sm:px-4">
         {MOBILE_NAV_TABS.map((item) => {
           const Icon = item.icon;
           const active = isTabActive(pathname, item);

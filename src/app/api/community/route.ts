@@ -7,14 +7,11 @@ import { createCommentSchema, createCommunityPostSchema } from "@/lib/validation
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const typeParam = searchParams.get("type");
   const sport = searchParams.get("sport") ?? undefined;
   const authUser = await getAuthenticatedUser();
 
-  const postType =
-    typeParam === "POST" || typeParam === "REEL" ? typeParam : undefined;
   const data = await getCommunityFeed({
-    postType,
+    postType: "POST",
     sport,
     userId: authUser?.userId,
   });
@@ -59,8 +56,8 @@ export async function POST(request: Request) {
         .from("community_posts")
         .insert({
           author_id: authUser.userId,
-          post_type: parsed.data.postType,
-          media_url: parsed.data.mediaUrl,
+          post_type: "POST",
+          media_url: parsed.data.mediaType === "IMAGE" ? parsed.data.mediaUrl : "",
           media_type: parsed.data.mediaType,
           caption: parsed.data.caption,
           hashtags: parsed.data.hashtags,

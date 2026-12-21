@@ -2,7 +2,6 @@ import { CommunityScreen } from "@/components/customer/community-screen";
 import { getCommunityFeed } from "@/services/social.service";
 import { searchVenues } from "@/services/venue.service";
 import { getViewer } from "@/services/viewer.service";
-import { DEMO_PROFILE_SETTINGS } from "@/lib/demo/demo-data";
 
 export const metadata = { title: "Community" };
 
@@ -13,19 +12,18 @@ export default async function CommunityPage({
 }) {
   const params = await searchParams;
   const viewParam = typeof params.view === "string" ? params.view : "feed";
-  const initialView =
-    viewParam === "reels" || viewParam === "players" ? viewParam : "feed";
+  const initialView = viewParam === "players" ? "players" : "feed";
 
-  const { user: authUser, demo, realUserId } = await getViewer();
+  const { user: authUser, realUserId } = await getViewer();
   const [{ posts, profiles }, { venues }] = await Promise.all([
-    getCommunityFeed({ userId: realUserId }),
+    getCommunityFeed({ postType: "POST", userId: realUserId }),
     searchVenues({ sort: "popular" }),
   ]);
 
   const currentUserName = authUser?.fullName ?? "PlayPort Player";
-  const currentUsername = demo
-    ? DEMO_PROFILE_SETTINGS.username
-    : (authUser?.fullName ?? "playport.player").toLowerCase().replace(/[^a-z0-9]+/g, ".");
+  const currentUsername = (authUser?.fullName ?? "playport.player")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ".");
 
   return (
     <CommunityScreen

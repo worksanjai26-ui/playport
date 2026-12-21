@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { Timer, Zap } from "lucide-react";
+import { Clock, Timer } from "lucide-react";
 import { PriceTag } from "@/components/ui/price-tag";
 import type { VenueSummary } from "@/types";
 
@@ -75,7 +75,7 @@ export function TimedOffers({ venues }: { venues: VenueSummary[] }) {
     : deals;
 
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar mask-scroll-x px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:[mask-image:none]">
+    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto no-scrollbar mask-scroll-x px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:[mask-image:none]">
       {sorted.map((deal) => {
         const left = now ? nextIstHour(now, deal.endsAtHour) - now : null;
         const urgent = left !== null && left < 60 * 60 * 1000;
@@ -83,17 +83,17 @@ export function TimedOffers({ venues }: { venues: VenueSummary[] }) {
           <Link
             key={deal.venue.id}
             href={`/venues/${deal.venue.slug}`}
-            className="tactile flex w-[78%] shrink-0 snap-start items-stretch gap-3 overflow-hidden rounded-2xl border border-black/10 bg-white p-2.5 sm:w-[46%] md:w-auto"
+            className="flex w-[80%] shrink-0 snap-start items-stretch gap-3 overflow-hidden rounded-2xl border border-black/10 bg-white p-3 transition-colors hover:border-brand/60 sm:w-[48%] md:w-auto"
           >
             <div className="relative w-24 shrink-0 overflow-hidden rounded-xl bg-zinc-100">
               <Image src={deal.venue.primary_image_url} alt={deal.venue.name} fill sizes="96px" className="object-cover" />
-              <span className="absolute top-1.5 left-1.5 rounded-md bg-brand px-1.5 py-0.5 text-[10px] font-bold text-white">
+              <span className="absolute top-1.5 left-1.5 rounded-md bg-brand px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
                 {deal.percent}% off
               </span>
             </div>
             <div className="flex min-w-0 flex-1 flex-col py-0.5">
               <p className="flex items-center gap-1 text-[11px] font-semibold text-zinc-500">
-                <Zap className="h-3 w-3 fill-brand text-brand" /> {deal.label}
+                <Clock className="h-3 w-3 text-brand" strokeWidth={2} /> {deal.label}
               </p>
               <p className="mt-0.5 truncate text-sm font-bold text-black">{deal.venue.name}</p>
               <PriceTag price={deal.price} original={deal.original} unit="hr" size="sm" className="mt-1" />

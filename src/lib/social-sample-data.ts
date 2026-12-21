@@ -269,15 +269,15 @@ export const SAMPLE_SOCIAL_PROFILES: SocialUserProfile[] = [
 
 export const SAMPLE_COMMUNITY_POSTS: CommunityPost[] = [
   {
-    id: "post-reel-1",
+    id: "post-photo-1",
     author_id: "user-arjun",
     author_name: "Arjun Karthik",
     author_username: "arjun.striker",
     author_avatar: "/images/athletes/football-kick.jpg",
     author_verified: true,
-    post_type: "REEL",
-    media_url: "/videos/reels/football-reel.webm",
-    media_type: "VIDEO",
+    post_type: "POST",
+    media_url: "/images/athletes/football-kick.jpg",
+    media_type: "IMAGE",
     thumbnail_url: "/images/athletes/football-kick.jpg",
     caption:
       "Top-bins volley from Tuesday's 9 PM floodlit session at Marina Kickoff. Pitch grip after the new infill is unreal!",
@@ -295,7 +295,7 @@ export const SAMPLE_COMMUNITY_POSTS: CommunityPost[] = [
     comments: [
       {
         id: "cmt-1",
-        post_id: "post-reel-1",
+        post_id: "post-photo-1",
         author_id: "user-rohan",
         author_name: "Rohan Dev",
         author_username: "rohan.gg",
@@ -305,7 +305,7 @@ export const SAMPLE_COMMUNITY_POSTS: CommunityPost[] = [
       },
       {
         id: "cmt-2",
-        post_id: "post-reel-1",
+        post_id: "post-photo-1",
         author_id: "user-meera",
         author_name: "Meera Subramanian",
         author_username: "meera.shuttles",
@@ -317,15 +317,15 @@ export const SAMPLE_COMMUNITY_POSTS: CommunityPost[] = [
     created_at: "2026-12-18T11:00:00Z",
   },
   {
-    id: "post-reel-2",
+    id: "post-photo-2",
     author_id: "user-meera",
     author_name: "Meera Subramanian",
     author_username: "meera.shuttles",
     author_avatar: "/images/athletes/badminton-smash.jpg",
     author_verified: true,
-    post_type: "REEL",
-    media_url: "/videos/reels/badminton-reel.webm",
-    media_type: "VIDEO",
+    post_type: "POST",
+    media_url: "/images/athletes/badminton-smash.jpg",
+    media_type: "IMAGE",
     thumbnail_url: "/images/athletes/badminton-smash.jpg",
     caption:
       "312 km/h jump smash drill on Court 2! Wooden floor cushioning saves your knees over 3-set matches.",
@@ -343,7 +343,7 @@ export const SAMPLE_COMMUNITY_POSTS: CommunityPost[] = [
     comments: [
       {
         id: "cmt-3",
-        post_id: "post-reel-2",
+        post_id: "post-photo-2",
         author_id: "user-vikram",
         author_name: "Vikramaditya Nair",
         author_username: "vikram.laps",
@@ -355,18 +355,18 @@ export const SAMPLE_COMMUNITY_POSTS: CommunityPost[] = [
     created_at: "2026-12-18T08:45:00Z",
   },
   {
-    id: "post-reel-3",
+    id: "post-text-3",
     author_id: "user-vikram",
     author_name: "Vikramaditya Nair",
     author_username: "vikram.laps",
     author_avatar: "/images/athletes/swimmer-dive.jpg",
     author_verified: false,
-    post_type: "REEL",
-    media_url: "/videos/reels/swimming-reel.webm",
-    media_type: "VIDEO",
-    thumbnail_url: "/images/athletes/swimmer-dive.jpg",
+    post_type: "POST",
+    media_url: "",
+    media_type: "NONE",
+    thumbnail_url: null,
     caption:
-      "6:15 AM block starts + 20x100m threshold intervals at BayWave Aquatics. Crystal clear lanes before city traffic starts.",
+      "6:15 AM block starts + 20x100m threshold intervals at BayWave Aquatics. Looking for two pacing partners for Saturday morning laps — message me in PlayPort DMs.",
     hashtags: ["SwimmingChennai", "Adyar", "MorningLaps", "TriathlonPrep"],
     sport_category: "Swimming",
     venue_id: "11111111-1111-4111-8111-111111111104",
@@ -382,15 +382,15 @@ export const SAMPLE_COMMUNITY_POSTS: CommunityPost[] = [
     created_at: "2026-12-17T06:30:00Z",
   },
   {
-    id: "post-reel-4",
+    id: "post-photo-4",
     author_id: "user-rohan",
     author_name: "Rohan Dev",
     author_username: "rohan.gg",
     author_avatar: "/images/athletes/gaming-arena.jpg",
     author_verified: true,
-    post_type: "REEL",
-    media_url: "/videos/reels/gaming-reel.webm",
-    media_type: "VIDEO",
+    post_type: "POST",
+    media_url: "/images/athletes/gaming-arena.jpg",
+    media_type: "IMAGE",
     thumbnail_url: "/images/athletes/gaming-arena.jpg",
     caption:
       "Full 5-stack clutch on the 240Hz LAN stage at DriftZone OMR. Who's scrimming tonight at 8 PM?",
@@ -408,7 +408,7 @@ export const SAMPLE_COMMUNITY_POSTS: CommunityPost[] = [
     comments: [
       {
         id: "cmt-4",
-        post_id: "post-reel-4",
+        post_id: "post-photo-4",
         author_id: "user-arjun",
         author_name: "Arjun Karthik",
         author_username: "arjun.striker",

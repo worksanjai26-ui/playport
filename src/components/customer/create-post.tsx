@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { AlignLeft, Image as ImageIcon, Plus, X } from "lucide-react";
 import { Select } from "@/components/ui/select";
-import { Film, Image as ImageIcon, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { CommunityPost, VenueSummary } from "@/types";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
+import type { CommunityPost, VenueSummary } from "@/types";
 
 interface CreatePostProps {
   venues: VenueSummary[];
@@ -16,12 +16,12 @@ interface CreatePostProps {
   onCreated: (post: CommunityPost) => void;
 }
 
-const PRESET_MEDIA = [
-  { label: "Night Turf Photo", url: "/images/athletes/turf-night.jpg", type: "IMAGE" as const },
-  { label: "Football Strike Photo", url: "/images/athletes/football-kick.jpg", type: "IMAGE" as const },
-  { label: "Badminton Smash Photo", url: "/images/athletes/badminton-smash.jpg", type: "IMAGE" as const },
-  { label: "Football 9:16 Reel", url: "/videos/reels/football-reel.webm", type: "VIDEO" as const },
-  { label: "Badminton 9:16 Reel", url: "/videos/reels/badminton-reel.webm", type: "VIDEO" as const },
+const PRESET_PHOTOS = [
+  { label: "Night Turf", url: "/images/athletes/turf-night.jpg" },
+  { label: "Football", url: "/images/athletes/football-kick.jpg" },
+  { label: "Badminton", url: "/images/athletes/badminton-smash.jpg" },
+  { label: "Tennis", url: "/images/athletes/tennis-action.jpg" },
+  { label: "Strength Gym", url: "/images/athletes/gym-strength.jpg" },
 ];
 
 export function CreatePost({
@@ -32,9 +32,8 @@ export function CreatePost({
 }: CreatePostProps) {
   const [open, setOpen] = useState(false);
   useHideBottomNav(open);
-  const [postType, setPostType] = useState<"POST" | "REEL">("POST");
+  const [mediaType, setMediaType] = useState<"IMAGE" | "NONE">("IMAGE");
   const [mediaUrl, setMediaUrl] = useState("/images/athletes/turf-night.jpg");
-  const [mediaType, setMediaType] = useState<"IMAGE" | "VIDEO">("IMAGE");
   const [caption, setCaption] = useState("");
   const [hashtagsRaw, setHashtagsRaw] = useState("PlayPort, ChennaiSports");
   const [sportCategory, setSportCategory] = useState("Football");
@@ -45,14 +44,13 @@ export function CreatePost({
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const objectUrl = URL.createObjectURL(file);
-    setMediaUrl(objectUrl);
-    if (file.type.startsWith("video/")) {
-      setMediaType("VIDEO");
-      setPostType("REEL");
-    } else {
-      setMediaType("IMAGE");
+    if (!file.type.startsWith("image/")) {
+      setError("Only image files are supported for posts.");
+      return;
     }
+    setError(null);
+    setMediaUrl(URL.createObjectURL(file));
+    setMediaType("IMAGE");
   }
 
   async function handlePublish(e: React.FormEvent) {
@@ -72,8 +70,8 @@ export function CreatePost({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "CREATE_POST",
-          postType,
-          mediaUrl,
+          postType: "POST",
+          mediaUrl: mediaType === "IMAGE" ? mediaUrl : "",
           mediaType,
           caption,
           hashtags,
@@ -96,11 +94,10 @@ export function CreatePost({
         author_username: authorUsername,
         author_avatar: "/images/athletes/football-kick.jpg",
         author_verified: true,
-        post_type: postType,
-        media_url: mediaUrl,
+        post_type: "POST",
+        media_url: mediaType === "IMAGE" ? mediaUrl : "",
         media_type: mediaType,
-        thumbnail_url:
-          mediaType === "VIDEO" ? "/images/athletes/football-kick.jpg" : mediaUrl,
+        thumbnail_url: mediaType === "IMAGE" ? mediaUrl : null,
         caption: caption.trim(),
         hashtags,
         sport_category: sportCategory,
@@ -136,16 +133,16 @@ export function CreatePost({
         onClick={() => setOpen(true)}
         className="font-bold whitespace-nowrap"
       >
-        <Plus className="h-4 w-4" />
-        Create Post
+        <Plus className="h-4 w-4" strokeWidth={2} />
+        New Post
       </Button>
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center p-0 sm:p-4">
           <div className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-white p-5 sm:p-6 text-black shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-black/10 pb-3">
-              <h2 className="font-display text-2xl font-extrabold uppercase">
-                Share Sports Moment
+            <div className="flex items-center justify-between border-b border-black/10 pb-3.5">
+              <h2 className="text-lg font-bold tracking-tight text-black">
+                Create Community Post
               </h2>
               <button
                 type="button"
@@ -158,112 +155,98 @@ export function CreatePost({
             </div>
 
             <form onSubmit={handlePublish} className="mt-4 space-y-4">
-              <div className="grid grid-cols-2 gap-2 rounded-2xl bg-zinc-100 p-1">
+              {/* Text-only vs Photo post toggle */}
+              <div className="grid grid-cols-2 gap-2 rounded-xl bg-zinc-100 p-1">
                 <button
                   type="button"
                   onClick={() => {
-                    setPostType("POST");
                     setMediaType("IMAGE");
-                    setMediaUrl("/images/athletes/turf-night.jpg");
+                    if (!mediaUrl) setMediaUrl("/images/athletes/turf-night.jpg");
                   }}
-                  className={`flex items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold uppercase cursor-pointer ${
-                    postType === "POST"
+                  className={`flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    mediaType === "IMAGE"
                       ? "bg-[#09090B] text-white"
-                      : "text-zinc-600"
+                      : "text-zinc-600 hover:text-black"
                   }`}
                 >
-                  <ImageIcon className="h-4 w-4 text-brand" /> Feed Post
+                  <ImageIcon className="h-4 w-4" strokeWidth={1.75} />
+                  Photo + Text
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setPostType("REEL");
-                    setMediaType("VIDEO");
-                    setMediaUrl("/videos/reels/football-reel.webm");
-                  }}
-                  className={`flex items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold uppercase cursor-pointer ${
-                    postType === "REEL"
+                  onClick={() => setMediaType("NONE")}
+                  className={`flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    mediaType === "NONE"
                       ? "bg-[#09090B] text-white"
-                      : "text-zinc-600"
+                      : "text-zinc-600 hover:text-black"
                   }`}
                 >
-                  <Film className="h-4 w-4 text-brand" /> 9:16 Reel
+                  <AlignLeft className="h-4 w-4" strokeWidth={1.75} />
+                  Text Only
                 </button>
               </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-zinc-700">
-                  Upload Photo/Video or Pick Sample Highlight
-                </label>
-                <input
-                  type="file"
-                  accept="image/*,video/*"
-                  onChange={handleFileChange}
-                  className="block w-full text-xs text-zinc-600 file:mr-3 file:rounded-xl file:border-0 file:bg-zinc-900 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-brand cursor-pointer"
-                />
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {PRESET_MEDIA.filter((m) =>
-                    postType === "REEL" ? m.type === "VIDEO" : m.type === "IMAGE"
-                  ).map((preset) => (
-                    <button
-                      key={preset.url}
-                      type="button"
-                      onClick={() => {
-                        setMediaUrl(preset.url);
-                        setMediaType(preset.type);
-                      }}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
-                        mediaUrl === preset.url
-                          ? "bg-brand text-white"
-                          : "bg-zinc-100 text-zinc-700"
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
+              {mediaType === "IMAGE" && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                    Upload photo or pick a venue image
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                    className="block w-full text-xs text-zinc-600 file:mr-3 file:rounded-xl file:border-0 file:bg-zinc-900 file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-brand cursor-pointer"
+                  />
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {PRESET_PHOTOS.map((preset) => (
+                      <button
+                        key={preset.url}
+                        type="button"
+                        onClick={() => setMediaUrl(preset.url)}
+                        className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                          mediaUrl === preset.url
+                            ? "bg-brand text-white"
+                            : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
 
-                <div className="relative mt-3 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-[#09090B] ring-1 ring-black/10">
-                  {mediaType === "VIDEO" ? (
-                    <video
-                      src={mediaUrl}
-                      muted
-                      loop
-                      autoPlay
-                      playsInline
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <Image
-                      src={mediaUrl}
-                      alt="Selected preview"
-                      fill
-                      unoptimized={mediaUrl.startsWith("blob:")}
-                      sizes="480px"
-                      className="object-cover"
-                    />
+                  {mediaUrl && (
+                    <div className="relative mt-3 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-[#09090B] ring-1 ring-black/10">
+                      <Image
+                        src={mediaUrl}
+                        alt="Selected preview"
+                        fill
+                        unoptimized={mediaUrl.startsWith("blob:")}
+                        sizes="480px"
+                        className="object-cover"
+                      />
+                    </div>
                   )}
                 </div>
-              </div>
+              )}
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-zinc-700">
-                  Caption
+                <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                  Post content
                 </label>
                 <textarea
                   required
-                  rows={3}
+                  rows={mediaType === "NONE" ? 4 : 3}
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
-                  placeholder="Share match highlights, training PRs, or challenge players..."
+                  placeholder="Share match results, partner requests, training notes, or arena reviews..."
                   className="w-full rounded-xl border border-black/10 p-3 text-sm focus:border-brand focus:outline-none"
                 />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <p id="cp-sport" className="mb-1 block text-xs font-bold uppercase tracking-wider text-zinc-700">
-                    Sport Category
+                  <p id="cp-sport" className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                    Sport category
                   </p>
                   <Select
                     labelledBy="cp-sport"
@@ -284,8 +267,8 @@ export function CreatePost({
                 </div>
 
                 <div>
-                  <p id="cp-venue" className="mb-1 block text-xs font-bold uppercase tracking-wider text-zinc-700">
-                    Tag PlayPort Arena
+                  <p id="cp-venue" className="mb-1.5 block text-xs font-semibold text-zinc-700">
+                    Tag PlayPort arena
                   </p>
                   <Select
                     labelledBy="cp-venue"
@@ -300,7 +283,7 @@ export function CreatePost({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-zinc-700">
+                <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
                   Hashtags (comma separated)
                 </label>
                 <Input
@@ -323,7 +306,7 @@ export function CreatePost({
                 disabled={submitting}
                 className="w-full font-bold"
               >
-                {submitting ? "Publishing..." : `Publish ${postType === "REEL" ? "Reel" : "Post"}`}
+                {submitting ? "Publishing..." : "Publish Post"}
               </Button>
             </form>
           </div>

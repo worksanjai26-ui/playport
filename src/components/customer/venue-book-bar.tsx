@@ -1,19 +1,38 @@
 "use client";
 
-import { Zap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 import { formatINR } from "@/lib/utils";
 import { offerPercent } from "@/components/ui/price-tag";
 
 /**
- * Phones: the main action (Book) always sits in the same place, a bar at the
- * bottom of the screen. The tab bar steps aside on venue pages, like app detail screens.
+ * Phones (< 768px): keeps the primary Book action pinned cleanly at the bottom
+ * while the 5-tab bar steps aside. On tablets (md+), the BookingWidget sits
+ * directly beside details so the bottom navigation remains accessible.
  */
-export function VenueBookBar({ startingPrice, originalPrice }: { startingPrice: number; originalPrice?: number | null }) {
+export function VenueBookBar({
+  startingPrice,
+  originalPrice,
+}: {
+  startingPrice: number;
+  originalPrice?: number | null;
+}) {
   const pct = offerPercent(startingPrice, originalPrice);
-  useHideBottomNav(true);
+  const [isPhone, setIsPhone] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const sync = () => setIsPhone(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useHideBottomNav(isPhone);
+
   return (
-    <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white/95 backdrop-blur-md lg:hidden">
+    <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white/95 backdrop-blur-md md:hidden">
       <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="text-xs text-zinc-600">From</p>
@@ -23,7 +42,9 @@ export function VenueBookBar({ startingPrice, originalPrice }: { startingPrice: 
             {pct > 0 && (
               <>
                 {" "}
-                <del className="text-xs font-medium text-zinc-500">{formatINR(originalPrice!)}</del>{" "}
+                <del className="text-xs font-medium text-zinc-500">
+                  {formatINR(originalPrice!)}
+                </del>{" "}
                 <span className="text-xs font-semibold text-emerald-700">{pct}% off</span>
               </>
             )}
@@ -33,11 +54,14 @@ export function VenueBookBar({ startingPrice, originalPrice }: { startingPrice: 
           href="#book"
           onClick={(e) => {
             e.preventDefault();
-            document.getElementById("book")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            document
+              .getElementById("book")
+              ?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
-          className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-6 text-base font-bold text-white hover:bg-brand-hover"
+          className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover transition-colors"
         >
-          <Zap className="h-4 w-4" /> Book slot
+          Book slot
+          <ArrowRight className="h-4 w-4" strokeWidth={2} />
         </a>
       </div>
     </div>

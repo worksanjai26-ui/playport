@@ -157,16 +157,26 @@ describe("Chennai Spatial Distance Helper", () => {
   });
 });
 
-describe("Mobile Social, Reels, Messaging & Profile Validations", () => {
-  it("validates community post and comment payloads", () => {
+describe("Mobile Social, Messaging & Profile Validations", () => {
+  it("validates text & photo community post and comment payloads", () => {
     expect(
       createCommunityPostSchema.safeParse({
-        postType: "REEL",
-        mediaUrl: "/videos/reels/football-reel.webm",
-        mediaType: "VIDEO",
+        postType: "POST",
+        mediaUrl: "/images/athletes/football-kick.jpg",
+        mediaType: "IMAGE",
         caption: "Floodlit 7v7 strike!",
         hashtags: ["PlayPort", "ChennaiFootball"],
         sportCategory: "Football",
+      }).success
+    ).toBe(true);
+
+    expect(
+      createCommunityPostSchema.safeParse({
+        postType: "POST",
+        mediaType: "NONE",
+        caption: "Looking for 2 badminton players at Anna Nagar tomorrow morning.",
+        hashtags: ["Badminton"],
+        sportCategory: "Badminton",
       }).success
     ).toBe(true);
 
@@ -203,10 +213,10 @@ describe("Mobile Social, Reels, Messaging & Profile Validations", () => {
     ).toBe(true);
   });
 
-  it("keeps Arena conversations separated from Personal DMs and loads Reels", async () => {
-    const [{ items }, { posts: reels }, arenaInbox, dmInbox] = await Promise.all([
+  it("keeps Arena conversations separated from Personal DMs and serves photo/text posts", async () => {
+    const [{ items }, { posts }, arenaInbox, dmInbox] = await Promise.all([
       getHomeFeedItems(),
-      getCommunityFeed({ postType: "REEL" }),
+      getCommunityFeed({ postType: "POST" }),
       getConversationsForUser(undefined, "ARENA"),
       getConversationsForUser(undefined, "DIRECT"),
     ]);
@@ -214,7 +224,9 @@ describe("Mobile Social, Reels, Messaging & Profile Validations", () => {
     expect(items.some((i) => i.kind === "SPONSORED_AD")).toBe(true);
     expect(items.some((i) => i.kind === "OFFER")).toBe(true);
     expect(items.some((i) => i.kind === "SPORTS_UPDATE")).toBe(true);
-    expect(reels.length).toBeGreaterThanOrEqual(4);
+    expect(posts.every((p) => p.post_type === "POST")).toBe(true);
+    expect(posts.some((p) => p.media_type === "IMAGE")).toBe(true);
+    expect(posts.some((p) => p.media_type === "NONE")).toBe(true);
     expect(arenaInbox.conversations.every((c) => c.kind === "ARENA")).toBe(true);
     expect(dmInbox.conversations.every((c) => c.kind === "DIRECT")).toBe(true);
   });

@@ -143,19 +143,25 @@ export function UserProfile({
             {posts.map((post) => (
               <Link
                 key={post.id}
-                href={`/community?view=${post.post_type === "REEL" ? "reels" : "feed"}`}
+                href="/community"
                 className="group relative aspect-square overflow-hidden rounded-2xl bg-[#09090B]"
               >
-                <Image
-                  src={post.thumbnail_url ?? post.media_url}
-                  alt={post.caption}
-                  fill
-                  sizes="(max-width: 640px) 100vw, 33vw"
-                  className="object-cover transition-transform duration-300 group-hover:scale-105"
-                />
+                {post.thumbnail_url || post.media_url ? (
+                  <Image
+                    src={post.thumbnail_url ?? post.media_url}
+                    alt={post.caption}
+                    fill
+                    sizes="(max-width: 640px) 100vw, 33vw"
+                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center p-4 text-center text-xs text-zinc-200">
+                    {post.caption}
+                  </div>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                <span className="absolute top-2.5 right-2.5 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-                  {post.post_type}
+                <span className="absolute top-2.5 right-2.5 rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+                  {post.sport_category}
                 </span>
                 <p className="absolute bottom-2.5 left-3 right-3 text-xs text-white line-clamp-2">
                   {post.caption}

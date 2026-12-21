@@ -8,10 +8,9 @@ import {
   Bookmark,
   CalendarCheck,
   Check,
-  Clapperboard,
-  Film,
   Grid3X3,
   Heart,
+  Plus,
   Trash2,
 } from "lucide-react";
 import {
@@ -159,7 +158,7 @@ export function ProfileTabs({
           onChange={setTab}
           items={[
             { key: "bookings", label: "Bookings", icon: CalendarCheck },
-            { key: "posts", label: "Posts & reels", icon: Grid3X3 },
+            { key: "posts", label: "Posts", icon: Grid3X3 },
             { key: "saved", label: "Saved", icon: Bookmark },
           ]}
         />
@@ -170,40 +169,43 @@ export function ProfileTabs({
         <BookingHistory bookings={bookings} authenticated={authenticated} />
       )}
 
-      {/* 2. User Posts & Reels: 3-column grid like a social profile */}
+      {/* 2. User Posts (Text & Photo): 3-column grid */}
       {tab === "posts" && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-black">Posts &amp; reels</h2>
+            <h2 className="text-base font-bold text-black">Posts</h2>
             <Link href="/community">
               <Button variant="accent" size="sm">
-                <Film className="h-4 w-4" /> Share
+                <Plus className="h-4 w-4" /> New post
               </Button>
             </Link>
           </div>
 
           {userPosts.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center text-sm text-zinc-500">
-              No posts yet. Share match clips or photos from the Community tab.
+              No posts yet. Share match updates or photos from the Community tab.
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-xl">
+            <div className="grid grid-cols-3 gap-1.5 overflow-hidden rounded-xl">
               {userPosts.map((post) => (
                 <Link
                   key={post.id}
-                  href={`/community?view=${post.post_type === "REEL" ? "reels" : "feed"}`}
+                  href="/community"
                   aria-label={post.caption}
-                  className="group relative aspect-square overflow-hidden bg-[#09090B]"
+                  className="group relative aspect-square overflow-hidden rounded-lg bg-[#09090B]"
                 >
-                  <Image
-                    src={post.thumbnail_url ?? post.media_url}
-                    alt={post.caption}
-                    fill
-                    sizes="(max-width: 768px) 33vw, 240px"
-                    className="object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                  {post.post_type === "REEL" && (
-                    <Clapperboard className="absolute top-1.5 right-1.5 h-4 w-4 text-white drop-shadow" />
+                  {post.thumbnail_url || post.media_url ? (
+                    <Image
+                      src={post.thumbnail_url ?? post.media_url}
+                      alt={post.caption}
+                      fill
+                      sizes="(max-width: 768px) 33vw, 240px"
+                      className="object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center p-2.5 text-center text-[11px] font-medium text-zinc-200 line-clamp-4">
+                      {post.caption}
+                    </div>
                   )}
                   <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-0.5 text-[11px] font-semibold text-white drop-shadow">
                     <Heart className="h-3 w-3 fill-white" />
@@ -256,12 +258,12 @@ export function ProfileTabs({
                 {savedPosts.map((p) => (
                   <Link
                     key={p.id}
-                    href={`/community?view=${p.post_type === "REEL" ? "reels" : "feed"}`}
+                    href="/community"
                     className="flex items-center gap-3 rounded-2xl border border-black/10 bg-white p-3 hover:border-brand"
                   >
                     <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-zinc-900">
                       <Image
-                        src={p.thumbnail_url ?? p.media_url}
+                        src={p.thumbnail_url ?? p.media_url ?? "/images/athletes/football-kick.jpg"}
                         alt={p.caption}
                         fill
                         sizes="48px"
@@ -285,12 +287,12 @@ export function ProfileTabs({
                 {likedPosts.map((p) => (
                   <Link
                     key={p.id}
-                    href={`/community?view=${p.post_type === "REEL" ? "reels" : "feed"}`}
+                    href="/community"
                     className="flex items-center gap-3 rounded-2xl border border-black/10 bg-white p-3 hover:border-brand"
                   >
                     <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-zinc-900">
                       <Image
-                        src={p.thumbnail_url ?? p.media_url}
+                        src={p.thumbnail_url ?? p.media_url ?? "/images/athletes/football-kick.jpg"}
                         alt={p.caption}
                         fill
                         sizes="48px"

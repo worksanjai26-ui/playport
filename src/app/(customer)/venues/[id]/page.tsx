@@ -3,7 +3,7 @@ import { Reveal } from "@/components/ui/reveal";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  Zap,
+  ShieldCheck,
   MapPin,
   Star,
   Clock,
@@ -84,7 +84,7 @@ export default async function VenueDetailsPage({
             <span aria-hidden>·</span>
             {venue.booking_mode === "INSTANT" ? (
               <span className="inline-flex items-center gap-1">
-                <Zap className="h-3.5 w-3.5 fill-brand text-brand" /> Instant booking
+                <ShieldCheck className="h-3.5 w-3.5 text-brand" /> Instant booking
               </span>
             ) : (
               <span className="inline-flex items-center gap-1">
@@ -101,19 +101,19 @@ export default async function VenueDetailsPage({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <div className="flex items-center gap-2 rounded-2xl border border-black/10 bg-white px-4 py-2.5 shadow-xs">
-            <Star className="h-5 w-5 fill-brand text-brand" />
+            <Star className="h-4 w-4 fill-brand text-brand" />
             <div>
-              <span className="text-lg font-bold tabular-nums text-black">
+              <span className="text-base font-bold tabular-nums text-black">
                 {venue.average_rating.toFixed(1)}
               </span>
               <span className="ml-1.5 text-xs text-zinc-500">
                 ({venue.review_count} reviews)
               </span>
             </div>
+          </div>
           <SaveVenueButton venueId={venue.id} venueName={venue.name} variant="plain" />
-        </div>
         </div>
       </div>
 
@@ -128,8 +128,8 @@ export default async function VenueDetailsPage({
         />
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-8 space-y-8">
+      <div className="mt-8 grid gap-8 md:grid-cols-12">
+        <div className="min-w-0 md:col-span-7 lg:col-span-8 space-y-8">
           <section className="rounded-2xl border border-black/10 bg-white p-6">
             <h2 className="font-display text-2xl font-extrabold uppercase text-black">
               About this Arena
@@ -270,7 +270,7 @@ export default async function VenueDetailsPage({
 
         </div>
 
-        <div id="book" className="min-w-0 scroll-mt-20 lg:col-span-4">
+        <div id="book" className="min-w-0 scroll-mt-20 md:col-span-5 lg:col-span-4">
           <BookingWidget venue={venue} />
         </div>
       </div>

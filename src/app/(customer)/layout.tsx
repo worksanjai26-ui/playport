@@ -20,7 +20,7 @@ export default async function CustomerLayout({
   );
 
   return (
-    <div className="flex min-h-screen flex-col pb-16 md:pb-0">
+    <div className="flex min-h-screen flex-col pb-20 lg:pb-0">
       <CustomerNavbar
         userEmail={authUser?.email ?? null}
         userName={authUser?.fullName ?? null}

@@ -230,9 +230,9 @@ export interface CommunityPost {
   author_username: string;
   author_avatar: string;
   author_verified?: boolean;
-  post_type: "POST" | "REEL";
+  post_type: "POST";
   media_url: string;
-  media_type: "IMAGE" | "VIDEO";
+  media_type: "IMAGE" | "NONE";
   thumbnail_url?: string | null;
   caption: string;
   hashtags: string[];

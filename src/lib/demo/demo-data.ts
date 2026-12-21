@@ -87,9 +87,8 @@ export const DEMO_BOOKINGS = [
 
 function post(
   id: string,
-  type: "POST" | "REEL",
   media: string,
-  thumb: string,
+  thumb: string | null,
   caption: string,
   hashtags: string[],
   sport: string,
@@ -97,6 +96,7 @@ function post(
   likes: number,
   createdAt: string
 ): CommunityPost {
+  const hasImage = Boolean(media);
   return {
     id,
     author_id: DEMO_USER.userId,
@@ -104,9 +104,9 @@ function post(
     author_username: DEMO_PROFILE_SETTINGS.username,
     author_avatar: DEMO_AVATAR,
     author_verified: true,
-    post_type: type,
+    post_type: "POST",
     media_url: media,
-    media_type: type === "REEL" ? "VIDEO" : "IMAGE",
+    media_type: hasImage ? "IMAGE" : "NONE",
     thumbnail_url: thumb,
     caption,
     hashtags,
@@ -125,20 +125,20 @@ function post(
   };
 }
 
-/** Extra posts and reels by the demo player, on top of the sample feed. */
+/** Extra text and photo posts by the demo player, on top of the sample feed. */
 export const DEMO_EXTRA_POSTS: CommunityPost[] = [
-  post("demo-post-1", "POST", "/images/athletes/runner-sprint.jpg", "/images/athletes/runner-sprint.jpg",
-    "Sunday 5K at Besant Nagar before the turf match. Legs are cooked 🔥", ["SundayRun", "ChennaiRunners"], "Running", null, 96, "2026-12-15T01:10:00Z"),
-  post("demo-reel-1", "REEL", "/videos/reels/football-reel.webm", "/images/athletes/other-arena.jpg",
-    "Last-minute winner in the Velachery Night League semi. Who's coming for the final?", ["NightLeague", "VelacheryTurf"], "Football", VENUE.turf, 518, "2026-12-14T16:40:00Z"),
-  post("demo-post-2", "POST", "/images/athletes/gym-strength.jpg", "/images/athletes/gym-strength.jpg",
-    "Leg day at IronWorks. Squats now 120 kg 💪", ["LegDay", "TNagarGym"], "Gym & Fitness", VENUE.gym, 143, "2026-12-12T02:00:00Z"),
-  post("demo-post-3", "POST", "/images/athletes/bowling-alley.jpg", "/images/athletes/bowling-alley.jpg",
-    "Team night out — two strikes in a row and I'm calling myself a pro now.", ["BowlingNight", "Squad"], "Bowling", null, 77, "2026-12-10T14:20:00Z"),
-  post("demo-reel-2", "REEL", "/videos/reels/gaming-reel.webm", "/images/athletes/gaming-arena.jpg",
-    "FIFA rematch at Respawn. Still undefeated on the PS5 pods 🎮", ["FIFA", "OMRGaming"], "Esports", VENUE.gaming, 204, "2026-12-08T13:00:00Z"),
-  post("demo-post-4", "POST", "/images/athletes/tennis-action.jpg", "/images/athletes/tennis-action.jpg",
-    "Trying tennis for the first time. Backhand needs work 😅", ["NewSport", "Tennis"], "Tennis", null, 61, "2026-12-05T01:30:00Z"),
-  post("demo-post-5", "POST", "/images/athletes/swimmer-dive.jpg", "/images/athletes/swimmer-dive.jpg",
-    "Recovery laps at BlueWave after a heavy week.", ["Recovery", "AdyarSwim"], "Swimming", VENUE.swim, 88, "2026-12-03T00:45:00Z"),
+  post("demo-post-1", "/images/athletes/runner-sprint.jpg", "/images/athletes/runner-sprint.jpg",
+    "Sunday 5K at Besant Nagar before the evening turf match. Pace felt sharp.", ["SundayRun", "ChennaiRunners"], "Running", null, 96, "2026-12-15T01:10:00Z"),
+  post("demo-post-6", "/images/athletes/other-arena.jpg", "/images/athletes/other-arena.jpg",
+    "Last-minute winner in the Velachery Night League semifinal. Looking forward to Friday's final.", ["NightLeague", "VelacheryTurf"], "Football", VENUE.turf, 518, "2026-12-14T16:40:00Z"),
+  post("demo-post-2", "/images/athletes/gym-strength.jpg", "/images/athletes/gym-strength.jpg",
+    "Strength block at IronWorks — squats hit 120 kg today.", ["StrengthTraining", "TNagarGym"], "Gym & Fitness", VENUE.gym, 143, "2026-12-12T02:00:00Z"),
+  post("demo-post-3", "/images/athletes/bowling-alley.jpg", "/images/athletes/bowling-alley.jpg",
+    "Team night out at the lanes — back-to-back strikes on lane 4.", ["BowlingNight", "Squad"], "Bowling", null, 77, "2026-12-10T14:20:00Z"),
+  post("demo-post-7", "", null,
+    "Booking a PS5 LAN squad session at OMR this weekend — message me if you want to join.", ["OMRGaming", "Esports"], "Esports", VENUE.gaming, 204, "2026-12-08T13:00:00Z"),
+  post("demo-post-4", "/images/athletes/tennis-action.jpg", "/images/athletes/tennis-action.jpg",
+    "Early morning rally drills on hard courts. Footwork consistency is improving.", ["Tennis", "MorningSession"], "Tennis", null, 61, "2026-12-05T01:30:00Z"),
+  post("demo-post-5", "/images/athletes/swimmer-dive.jpg", "/images/athletes/swimmer-dive.jpg",
+    "Recovery lap set at BayWave after a heavy training week.", ["Recovery", "AdyarSwim"], "Swimming", VENUE.swim, 88, "2026-12-03T00:45:00Z"),
 ];

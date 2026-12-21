@@ -100,7 +100,7 @@ export async function getHomeFeedItems(userId?: string): Promise<{
 }
 
 export async function getCommunityFeed(
-  options: { postType?: "POST" | "REEL"; sport?: string; userId?: string } = {}
+  options: { postType?: "POST"; sport?: string; userId?: string } = {}
 ): Promise<{
   posts: CommunityPost[];
   profiles: SocialUserProfile[];
@@ -150,9 +150,9 @@ export async function getCommunityFeed(
             author_name: row.users?.full_name ?? "PlayPort Athlete",
             author_username: row.users?.username ?? "athlete",
             author_avatar: row.users?.avatar_url ?? "/images/athletes/football-kick.jpg",
-            post_type: row.post_type,
-            media_url: row.media_url,
-            media_type: row.media_type,
+            post_type: "POST",
+            media_url: row.media_type === "IMAGE" ? row.media_url : "",
+            media_type: row.media_type === "IMAGE" && row.media_url ? "IMAGE" : "NONE",
             thumbnail_url: row.thumbnail_url,
             caption: row.caption,
             hashtags: row.hashtags ?? [],

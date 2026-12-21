@@ -95,7 +95,7 @@ export function HomeScreen({
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-7 px-4 pt-5 pb-8 sm:px-6">
+    <div className="mx-auto w-full max-w-6xl space-y-8 px-4 pt-6 pb-10 sm:space-y-10 sm:px-6 lg:px-8">
       {/* Heading + search */}
       <section className="space-y-3">
         <h1 className="text-2xl font-bold leading-tight text-black">
@@ -236,12 +236,12 @@ function SectionHeader({ title, href }: { title: string; href: string }) {
 
 function VenueRail({ venues }: { venues: VenueSummary[] }) {
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar mask-scroll-x px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6">
+    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto no-scrollbar mask-scroll-x px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-8 lg:scroll-px-8 lg:px-8">
       {venues.map((venue) => (
         <Link
           key={venue.id}
           href={`/venues/${venue.slug}`}
-          className="w-[62%] max-w-[240px] shrink-0 snap-start overflow-hidden rounded-xl border border-black/10 bg-white active:scale-[0.98] transition-transform"
+          className="w-[76%] max-w-[290px] shrink-0 snap-start overflow-hidden rounded-2xl border border-black/10 bg-white transition-colors hover:border-brand/60 sm:w-[46%] md:w-[36%] lg:w-[270px]"
         >
           <div className="relative aspect-[16/10] bg-zinc-100">
             <Image

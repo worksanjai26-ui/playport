@@ -151,7 +151,7 @@ export function CustomerNavbar({
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-7 shrink-0">
           <BrandLogo href="/" subtitle="Sports & Arenas" />
-          <nav className="hidden items-center gap-5 text-sm font-semibold text-zinc-700 md:flex">
+          <nav className="hidden items-center gap-5 text-sm font-semibold text-zinc-700 lg:flex">
             {MOBILE_NAV_TABS.filter((tab) => tab.key !== "profile").map((tab) => {
               const active =
                 tab.href === "/"
@@ -192,7 +192,7 @@ export function CustomerNavbar({
         </div>
 
         {/* Right Portals & Auth (Desktop) */}
-        <div className="hidden items-center gap-2.5 md:flex shrink-0">
+        <div className="hidden items-center gap-2.5 lg:flex shrink-0">
           <ThemeToggle />
           <Link
             href="/owner/dashboard"
@@ -237,9 +237,9 @@ export function CustomerNavbar({
           )}
         </div>
 
-        {/* Mobile Quick Actions (Bottom Bar handles 5 primary destinations) */}
-        {/* Search lives on Home/Explore and Messages in the tab bar, so the phone header keeps just the menu. */}
-        <div className="flex items-center md:hidden">
+        {/* Phone & Tablet Menu (5 primary destinations live in the bottom nav bar) */}
+        <div className="flex items-center gap-2 lg:hidden">
+          <ThemeToggle />
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
@@ -323,7 +323,7 @@ export function CustomerNavbar({
       {mobileOpen && (
         <nav
           aria-label="More"
-          className="animate-menu-pop origin-top-right absolute right-3 top-[calc(100%+6px)] w-64 rounded-2xl border border-black/10 bg-white p-1.5 shadow-layered-lg md:hidden"
+          className="animate-menu-pop origin-top-right absolute right-3 top-[calc(100%+6px)] w-64 rounded-2xl border border-black/10 bg-white p-1.5 shadow-layered-lg lg:hidden"
           onClick={(e) => {
             if ((e.target as HTMLElement).closest("a")) setMobileOpen(false);
           }}

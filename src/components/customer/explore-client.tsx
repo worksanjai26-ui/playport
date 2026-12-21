@@ -7,14 +7,13 @@ import { useRouter } from "next/navigation";
 import {
   ChevronDown,
   ChevronRight,
-  Gamepad2,
   LayoutList,
   LocateFixed,
   Map as MapIcon,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Star,
-  Zap,
 } from "lucide-react";
 import { VenueCard } from "@/components/customer/venue-card";
 import { RecentlyViewed } from "@/components/customer/recently-viewed";
@@ -527,7 +526,7 @@ export function ExploreClient({
             setBookingModeFilter(bookingModeFilter === "INSTANT" ? "ALL" : "INSTANT")
           }
         >
-          <Zap className="h-4 w-4" /> Instant
+          <ShieldCheck className="h-4 w-4 text-brand" /> Instant
         </Chip>
         <Chip selected={coords !== null} onClick={detectGps}>
           <LocateFixed className="h-4 w-4" /> Near me
@@ -660,11 +659,10 @@ export function ExploreClient({
         <section className="space-y-3">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
-                <Gamepad2 className="h-3.5 w-3.5" />
+              <p className="text-xs font-bold uppercase tracking-widest text-brand">
                 E-sports &amp; Recreation
-              </span>
-              <h2 className="mt-2 text-lg font-bold text-black">
+              </p>
+              <h2 className="mt-1 text-lg font-bold text-black">
                 Gaming, bowling &amp; indoor action
               </h2>
             </div>
@@ -773,7 +771,7 @@ export function ExploreClient({
                 selected={bookingModeFilter === m.key}
                 onClick={() => setBookingModeFilter(m.key)}
               >
-                {m.key === "INSTANT" && <Zap className="h-3.5 w-3.5" />}
+                {m.key === "INSTANT" && <ShieldCheck className="h-3.5 w-3.5 text-brand" />}
                 {m.label}
               </Chip>
             ))}

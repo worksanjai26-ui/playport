@@ -9,7 +9,7 @@ import { readBookingPrefs, readPrefsRaw, saveBookingPrefs } from "@/lib/booking-
 
 const noopSubscribe = () => () => {};
 import Link from "next/link";
-import { Calendar, Clock, Users, ShieldCheck, AlertCircle, Sparkles, Zap, Loader2 } from "lucide-react";
+import { Calendar, Clock, Users, ShieldCheck, AlertCircle, CheckCircle2, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { calculateBookingPrice } from "@/services/pricing.service";
@@ -248,7 +248,7 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
       <div className="mt-4 space-y-4">
         {prefilled && (
           <p className="flex items-center gap-1.5 rounded-xl bg-brand-tint px-3 py-2 text-xs font-medium text-black">
-            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand" />
             Pre-filled from your last booking. Change anything below.
           </p>
         )}
@@ -412,8 +412,9 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
           disabled={submitting}
           onClick={handleConfirmBooking}
         >
-          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
+          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {phase === 1 ? "Holding your slot…" : phase === 2 ? "Confirming payment…" : "Book slot now"}
+          {!submitting ? <ArrowRight className="h-4 w-4" strokeWidth={2} /> : null}
         </Button>
         {submitting && (
           <p className="text-center text-xs text-zinc-600" aria-live="polite">

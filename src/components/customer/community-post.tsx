@@ -86,18 +86,9 @@ export function CommunityPost({
         </Badge>
       </div>
 
-      {/* Media */}
-      <div className="relative aspect-[4/3] w-full bg-[#09090B]">
-        {post.media_type === "VIDEO" ? (
-          <video
-            src={post.media_url}
-            poster={post.thumbnail_url ?? undefined}
-            controls
-            playsInline
-            preload="metadata"
-            className="h-full w-full object-cover"
-          />
-        ) : (
+      {/* Photo (optional — text-only posts skip the image frame) */}
+      {post.media_type === "IMAGE" && post.media_url && (
+        <div className="relative aspect-[16/10] w-full bg-[#09090B]">
           <Image
             src={post.media_url}
             alt={post.caption}
@@ -106,18 +97,30 @@ export function CommunityPost({
             sizes="(max-width: 768px) 100vw, 640px"
             className="object-cover"
           />
-        )}
 
-        {post.venue_name && post.venue_slug && (
+          {post.venue_name && post.venue_slug && (
+            <Link
+              href={`/venues/${post.venue_slug}`}
+              className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] inline-flex items-center gap-1.5 rounded-full bg-[#09090B]/85 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-brand transition-colors"
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-brand" />
+              <span className="truncate">{post.venue_name}</span>
+            </Link>
+          )}
+        </div>
+      )}
+
+      {post.media_type === "NONE" && post.venue_name && post.venue_slug && (
+        <div className="px-4 pb-1">
           <Link
             href={`/venues/${post.venue_slug}`}
-            className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm hover:bg-brand-hover transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-zinc-50 px-3 py-1 text-xs font-semibold text-black hover:border-brand transition-colors"
           >
-            <MapPin className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{post.venue_name}</span>
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-brand" />
+            <span>{post.venue_name}</span>
           </Link>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Actions & Caption */}
       <div className="p-4 space-y-2.5">

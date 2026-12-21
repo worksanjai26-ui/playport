@@ -127,16 +127,21 @@ export const pricingRuleSchema = z.object({
   maxDurationMinutes: z.number().int().positive().default(240),
 });
 
-export const createCommunityPostSchema = z.object({
-  postType: z.enum(["POST", "REEL"]).default("POST"),
-  mediaUrl: z.string().trim().min(1, "Media image or video URL is required"),
-  mediaType: z.enum(["IMAGE", "VIDEO"]).default("IMAGE"),
-  caption: z.string().trim().min(3, "Write a short caption (at least 3 characters).").max(1000),
-  hashtags: z.array(z.string().trim().max(40)).max(12).default([]),
-  sportCategory: z.string().trim().min(2).max(50).default("Football"),
-  venueId: z.string().optional().nullable(),
-  locationName: z.string().trim().max(120).optional().nullable(),
-});
+export const createCommunityPostSchema = z
+  .object({
+    postType: z.enum(["POST"]).default("POST"),
+    mediaUrl: z.string().trim().default(""),
+    mediaType: z.enum(["IMAGE", "NONE"]).default("NONE"),
+    caption: z.string().trim().min(3, "Write a short caption (at least 3 characters).").max(1000),
+    hashtags: z.array(z.string().trim().max(40)).max(12).default([]),
+    sportCategory: z.string().trim().min(2).max(50).default("Football"),
+    venueId: z.string().optional().nullable(),
+    locationName: z.string().trim().max(120).optional().nullable(),
+  })
+  .refine((d) => d.mediaType === "NONE" || d.mediaUrl.length > 0, {
+    message: "Please select or upload a photo, or switch to a text post.",
+    path: ["mediaUrl"],
+  });
 
 export const createCommentSchema = z.object({
   postId: z.string().trim().min(1),
