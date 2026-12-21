@@ -15,7 +15,6 @@ import {
   Menu,
   X,
   Building2,
-  ShieldCheck,
   Settings,
   LogOut,
   LogIn,
@@ -201,15 +200,6 @@ export function CustomerNavbar({
             <Building2 className="h-4 w-4 text-brand" strokeWidth={1.75} />
             Partner Hub
           </Link>
-          {roles.includes("ADMIN") && (
-            <Link
-              href="/admin/dashboard"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 transition-colors"
-            >
-              <ShieldCheck className="h-4 w-4 text-zinc-800" strokeWidth={1.75} />
-              Admin
-            </Link>
-          )}
 
           <span className="h-5 w-px bg-zinc-200 mx-1" aria-hidden="true" />
 
@@ -358,13 +348,6 @@ export function CustomerNavbar({
                 <Building2 className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Partner Hub
               </Link>
             </li>
-            {roles.includes("ADMIN") && (
-              <li>
-                <Link href="/admin/dashboard" className={drawerItem}>
-                  <ShieldCheck className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Admin
-                </Link>
-              </li>
-            )}
             <li className="my-1 border-t border-black/5" aria-hidden />
             <li>
               {userEmail && !isDemo ? (

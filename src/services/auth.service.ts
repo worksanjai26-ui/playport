@@ -1,3 +1,4 @@
+import { getAdminCookieSession, isAllowlistedAdminEmail } from "@/lib/admin-auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { UserRole } from "@/types";
@@ -55,4 +56,43 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedContext | nul
 export function hasRole(ctx: AuthenticatedContext | null, role: UserRole): boolean {
   if (!ctx) return false;
   return ctx.roles.includes(role);
+}
+
+/**
+ * Authoritative Admin session check for /admin/* routes and /api/admin/* endpoints.
+ * Requires either an active Supabase ADMIN account OR a verified signed HttpOnly admin
+ * session cookie matching an authorized admin allowlist email.
+ */
+export async function getAdminSession(): Promise<{
+  email: string;
+  userId: string;
+  fullName: string;
+} | null> {
+  const authUser = await getAuthenticatedUser();
+  if (authUser && hasRole(authUser, "ADMIN")) {
+    return {
+      email: authUser.email,
+      userId: authUser.userId,
+      fullName: authUser.fullName,
+    };
+  }
+
+  const cookieSession = await getAdminCookieSession();
+  if (cookieSession && (await isAllowlistedAdminEmail(cookieSession.email))) {
+    // Also check Supabase allowlisted user if Supabase is active
+    if (authUser && authUser.email.toLowerCase() === cookieSession.email.toLowerCase()) {
+      return {
+        email: authUser.email,
+        userId: authUser.userId,
+        fullName: authUser.fullName,
+      };
+    }
+    return {
+      email: cookieSession.email,
+      userId: "admin-session",
+      fullName: "Platform Administrator",
+    };
+  }
+
+  return null;
 }
