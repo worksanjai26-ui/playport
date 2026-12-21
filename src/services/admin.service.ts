@@ -1,6 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getAdminAllowlistEmails } from "@/lib/admin-auth";
+import {
+  readLocalPortalAccounts,
+  removeLocalPortalAccountByIdOrEmail,
+  setLocalPortalAccountStatus,
+} from "@/lib/portal-auth";
 import { DEMO_BOOKINGS, DEMO_USER } from "@/lib/demo/demo-data";
 import { SAMPLE_CHENNAI_VENUES } from "@/lib/sample-data";
 import { SAMPLE_SOCIAL_PROFILES } from "@/lib/social-sample-data";
@@ -369,8 +374,41 @@ export async function getAdminSnapshot() {
   }
 
   const local = readLocalState();
+  const portalAccounts = readLocalPortalAccounts();
+
+  const existingUserEmails = new Set(local.users.map((u) => u.email.toLowerCase()));
+  const extraUsers: AdminUserRecord[] = portalAccounts
+    .filter((a) => !existingUserEmails.has(a.email.toLowerCase()))
+    .map((a) => ({
+      id: a.id,
+      full_name: a.fullName,
+      email: a.email,
+      phone: a.phone,
+      role: a.role,
+      account_status: a.status,
+      created_at: a.createdAt,
+    }));
+
+  const existingOwnerEmails = new Set(local.owners.map((o) => o.business_email.toLowerCase()));
+  const extraOwners: AdminOwnerRecord[] = portalAccounts
+    .filter((a) => a.role === "OWNER" && !existingOwnerEmails.has(a.email.toLowerCase()))
+    .map((a) => ({
+      id: `own-${a.id}`,
+      user_id: a.id,
+      business_name: a.businessName ?? `${a.fullName}'s Arena`,
+      owner_name: a.fullName,
+      business_email: a.email,
+      contact_number: a.phone,
+      city: "Chennai",
+      verification_status: a.status === "SUSPENDED" ? "SUSPENDED" : "SUBMITTED",
+      venues_count: 0,
+      created_at: a.createdAt,
+    }));
+
   return {
     ...local,
+    users: [...extraUsers, ...local.users],
+    owners: [...extraOwners, ...local.owners],
     adminEmails: allEmails,
     primaryAdminEmails: primaryEmails,
     extraAdminEmails: extraEmails,
@@ -417,17 +455,27 @@ export async function removeUserAccount(idOrEmail: string, actorEmail: string) {
   }
 
   const state = readLocalState();
+  const portalTarget = readLocalPortalAccounts().find(
+    (a) => a.id.toLowerCase() === cleanLower || a.email.toLowerCase() === cleanLower
+  );
   const target = state.users.find(
     (u) => u.id.toLowerCase() === cleanLower || u.email.toLowerCase() === cleanLower
   );
-  if (!target) {
+
+  if (!target && !portalTarget) {
     return { ok: false, error: `No user found matching ID or email "${clean}".` };
   }
 
-  state.users = state.users.filter((u) => u.id !== target.id);
-  appendAudit(state, actorEmail, "REMOVE_USER", `${target.full_name} (${target.id})`);
+  const removedId = target?.id ?? portalTarget!.id;
+  const removedEmail = target?.email ?? portalTarget!.email;
+  const removedName = target?.full_name ?? portalTarget!.fullName;
+
+  state.users = state.users.filter((u) => u.id !== removedId && u.email.toLowerCase() !== removedEmail.toLowerCase());
+  removeLocalPortalAccountByIdOrEmail(removedId);
+  removeLocalPortalAccountByIdOrEmail(removedEmail);
+  appendAudit(state, actorEmail, "REMOVE_USER", `${removedName} (${removedId})`);
   writeLocalState(state);
-  return { ok: true, removedId: target.id, removedEmail: target.email };
+  return { ok: true, removedId, removedEmail };
 }
 
 export async function toggleUserAccountStatus(
@@ -447,6 +495,7 @@ export async function toggleUserAccountStatus(
   state.users = state.users.map((u) =>
     u.id === userId ? { ...u, account_status: status } : u
   );
+  setLocalPortalAccountStatus(userId, status);
   appendAudit(state, actorEmail, `USER_${status}`, userId);
   writeLocalState(state);
   return { ok: true };
@@ -489,20 +538,35 @@ export async function removeOwnerAccount(idOrEmail: string, actorEmail: string) 
   }
 
   const state = readLocalState();
+  const portalTarget = readLocalPortalAccounts().find(
+    (a) =>
+      a.role === "OWNER" &&
+      (`own-${a.id}`.toLowerCase() === cleanLower ||
+        a.id.toLowerCase() === cleanLower ||
+        a.email.toLowerCase() === cleanLower)
+  );
   const target = state.owners.find(
     (o) =>
       o.id.toLowerCase() === cleanLower ||
       o.user_id.toLowerCase() === cleanLower ||
       o.business_email.toLowerCase() === cleanLower
   );
-  if (!target) {
+  if (!target && !portalTarget) {
     return { ok: false, error: `No arena owner found matching "${clean}".` };
   }
 
-  state.owners = state.owners.filter((o) => o.id !== target.id);
-  appendAudit(state, actorEmail, "REMOVE_OWNER", `${target.business_name} (${target.id})`);
+  const removedId = target?.id ?? `own-${portalTarget!.id}`;
+  const removedUserId = target?.user_id ?? portalTarget!.id;
+  const removedEmail = target?.business_email ?? portalTarget!.email;
+  const businessName =
+    target?.business_name ?? portalTarget?.businessName ?? `${portalTarget?.fullName}'s Arena`;
+
+  state.owners = state.owners.filter((o) => o.id !== removedId);
+  removeLocalPortalAccountByIdOrEmail(removedUserId);
+  removeLocalPortalAccountByIdOrEmail(removedEmail);
+  appendAudit(state, actorEmail, "REMOVE_OWNER", `${businessName} (${removedId})`);
   writeLocalState(state);
-  return { ok: true, removedId: target.id, businessName: target.business_name };
+  return { ok: true, removedId, businessName };
 }
 
 export async function updateOwnerVerificationStatus(

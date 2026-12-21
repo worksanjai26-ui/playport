@@ -14,7 +14,6 @@ import {
   User,
   Menu,
   X,
-  Building2,
   Settings,
   LogOut,
   LogIn,
@@ -193,24 +192,30 @@ export function CustomerNavbar({
         {/* Right Portals & Auth (Desktop) */}
         <div className="hidden items-center gap-2.5 lg:flex shrink-0">
           <ThemeToggle />
-          <Link
-            href="/owner/dashboard"
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 transition-colors"
-          >
-            <Building2 className="h-4 w-4 text-brand" strokeWidth={1.75} />
-            Partner Hub
-          </Link>
 
           <span className="h-5 w-px bg-zinc-200 mx-1" aria-hidden="true" />
 
           {userEmail ? (
-            <Link href="/profile">
-              <Button variant="outline" size="sm" className="whitespace-nowrap px-3.5">
-                <User className="h-4 w-4" strokeWidth={1.75} />
-                <span>{userName ?? userEmail.split("@")[0]}</span>
-                {roles.includes("ADMIN") ? " (Admin)" : ""}
-              </Button>
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link href="/profile">
+                <Button variant="outline" size="sm" className="whitespace-nowrap px-3.5">
+                  <User className="h-4 w-4" strokeWidth={1.75} />
+                  <span>{userName ?? userEmail.split("@")[0]}</span>
+                  {roles.includes("ADMIN") ? " (Admin)" : ""}
+                </Button>
+              </Link>
+              <form action="/api/auth/logout" method="post">
+                <Button
+                  type="submit"
+                  variant="ghost"
+                  size="sm"
+                  className="whitespace-nowrap px-3 text-xs font-semibold text-zinc-700 hover:text-red-700"
+                >
+                  <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  Sign out
+                </Button>
+              </form>
+            </div>
           ) : (
             <div className="flex items-center gap-2">
               <Link href="/login">
@@ -341,12 +346,6 @@ export function CustomerNavbar({
             </li>
             <li className="px-3 py-2.5">
               <ThemeSwitchRow />
-            </li>
-            <li className="my-1 border-t border-black/5" aria-hidden />
-            <li>
-              <Link href="/owner/dashboard" className={drawerItem}>
-                <Building2 className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Partner Hub
-              </Link>
             </li>
             <li className="my-1 border-t border-black/5" aria-hidden />
             <li>

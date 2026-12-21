@@ -33,14 +33,14 @@ export async function POST(request: Request) {
   }
 
   const authUser = await getAuthenticatedUser();
+  if (!authUser) {
+    return NextResponse.json(
+      { error: "Sign in to send messages" },
+      { status: 401 }
+    );
+  }
 
   if (isSupabaseConfigured()) {
-    if (!authUser) {
-      return NextResponse.json(
-        { error: "Sign in to send persistent messages" },
-        { status: 401 }
-      );
-    }
 
     const supabase = await createServerSupabaseClient();
     if (!supabase) {

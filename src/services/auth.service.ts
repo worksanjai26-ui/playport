@@ -1,4 +1,5 @@
 import { getAdminCookieSession, isAllowlistedAdminEmail } from "@/lib/admin-auth";
+import { getUserCookieSession } from "@/lib/portal-auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { UserRole } from "@/types";
@@ -12,12 +13,21 @@ export interface AuthenticatedContext {
 }
 
 /**
- * Resolves the current user and authoritative roles from Supabase Auth + public.user_roles.
- * Never trusts roles sent by the browser.
+ * Resolves the current user and authoritative roles from Supabase Auth + public.user_roles,
+ * or verified signed local portal cookies when Supabase is not configured.
+ * Never trusts roles sent by the browser and never auto-authenticates a demo user.
  */
 export async function getAuthenticatedUser(): Promise<AuthenticatedContext | null> {
   if (!isSupabaseConfigured()) {
-    return null;
+    const localSession = await getUserCookieSession();
+    if (!localSession) return null;
+    return {
+      userId: localSession.userId,
+      email: localSession.email,
+      fullName: localSession.fullName,
+      roles: [localSession.role],
+      supabaseConfigured: false,
+    };
   }
 
   const supabase = await createServerSupabaseClient();

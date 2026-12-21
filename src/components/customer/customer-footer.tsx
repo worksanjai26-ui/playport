@@ -23,10 +23,10 @@ const columns: { title: string; links: { label: string; href: string }[] }[] = [
     ],
   },
   {
-    title: "For venues",
+    title: "Discover",
     links: [
-      { label: "List your venue", href: "/register?role=owner" },
-      { label: "Partner Hub", href: "/owner/dashboard" },
+      { label: "Popular arenas", href: "/explore?sort=popular" },
+      { label: "Top rated", href: "/explore?sort=rating_desc" },
     ],
   },
   {
@@ -62,12 +62,12 @@ export function CustomerFooter() {
             </p>
           </div>
           <Link
-            href="/register?role=owner"
+            href="/explore"
             className="tactile group inline-flex items-center justify-between gap-4 self-start rounded-2xl border border-white/10 bg-white/5 px-5 py-4 transition-colors hover:border-brand/60 hover:bg-white/10 md:self-auto"
           >
             <span>
-              <span className="block text-sm font-bold text-white">Own a sports venue?</span>
-              <span className="block text-xs text-zinc-400">List it on PlayPort and take bookings online.</span>
+              <span className="block text-sm font-bold text-white">Ready to play today?</span>
+              <span className="block text-xs text-zinc-400">Browse verified arenas and reserve your slot instantly.</span>
             </span>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-white transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5">
               <ArrowUpRight className="h-4.5 w-4.5" />

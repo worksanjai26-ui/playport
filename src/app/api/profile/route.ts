@@ -35,13 +35,14 @@ export async function PATCH(request: Request) {
   }
 
   const authUser = await getAuthenticatedUser();
+  if (!authUser) {
+    return NextResponse.json(
+      { error: "Authentication required to save profile settings" },
+      { status: 401 }
+    );
+  }
+
   if (isSupabaseConfigured()) {
-    if (!authUser) {
-      return NextResponse.json(
-        { error: "Authentication required to save profile settings" },
-        { status: 401 }
-      );
-    }
 
     const supabase = await createServerSupabaseClient();
     if (!supabase) {

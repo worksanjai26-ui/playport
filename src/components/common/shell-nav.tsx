@@ -10,6 +10,7 @@ import {
   FileBarChart,
   LayoutDashboard,
   MapPinned,
+  Megaphone,
   ShieldCheck,
   Tag,
   Users,
@@ -19,6 +20,7 @@ import {
 export type ShellIconKey =
   | "overview"
   | "venues"
+  | "posts"
   | "pricing"
   | "availability"
   | "bookings"
@@ -39,6 +41,7 @@ export interface ShellNavItem {
 const ICONS: Record<ShellIconKey, typeof LayoutDashboard> = {
   overview: LayoutDashboard,
   venues: Building2,
+  posts: Megaphone,
   pricing: Tag,
   availability: Clock,
   bookings: CalendarCheck,

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/services/auth.service";
+import { appendLocalCreatedPost } from "@/lib/portal-auth";
+import { getAdminSession, getAuthenticatedUser } from "@/services/auth.service";
 import { getCommunityFeed } from "@/services/social.service";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -145,7 +146,19 @@ export async function POST(request: Request) {
     }
   }
 
-  // Prototype mode (Supabase not configured): validate input cleanly and return stateful ack
+  // Prototype mode (Supabase not configured): require signed-in session and persist posts locally
+  const adminSession = !authUser ? await getAdminSession() : null;
+  if (!authUser && !adminSession) {
+    return NextResponse.json(
+      { error: "Please sign in to post or interact." },
+      { status: 401 }
+    );
+  }
+
+  const authorId = authUser?.userId ?? adminSession?.userId ?? "member";
+  const authorName = authUser?.fullName ?? adminSession?.fullName ?? "PlayPort Member";
+  const authorUsername = authorName.toLowerCase().replace(/[^a-z0-9]+/g, ".");
+
   if (action === "CREATE_POST") {
     const parsed = createCommunityPostSchema.safeParse(body);
     if (!parsed.success) {
@@ -154,7 +167,35 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    return NextResponse.json({ ok: true, persisted: false, data: parsed.data }, { status: 201 });
+
+    const postId = `post-${Date.now()}`;
+    const createdPost = {
+      id: postId,
+      author_id: authorId,
+      author_name: authorName,
+      author_username: authorUsername,
+      author_avatar: "/images/athletes/turf-night.jpg",
+      author_verified: Boolean(authUser?.roles.includes("OWNER")),
+      post_type: "POST" as const,
+      media_url: parsed.data.mediaType === "IMAGE" ? parsed.data.mediaUrl : "",
+      media_type: parsed.data.mediaType,
+      thumbnail_url: parsed.data.mediaType === "IMAGE" ? parsed.data.mediaUrl : null,
+      caption: parsed.data.caption,
+      hashtags: parsed.data.hashtags,
+      sport_category: parsed.data.sportCategory,
+      venue_id: parsed.data.venueId ?? null,
+      location_name: parsed.data.locationName ?? "Chennai",
+      likes_count: 0,
+      comments_count: 0,
+      shares_count: 0,
+      liked_by_me: false,
+      saved_by_me: false,
+      comments: [],
+      created_at: new Date().toISOString(),
+    };
+    appendLocalCreatedPost(createdPost);
+
+    return NextResponse.json({ ok: true, persisted: true, post: createdPost, data: parsed.data }, { status: 201 });
   }
 
   if (action === "COMMENT") {

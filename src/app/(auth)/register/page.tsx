@@ -8,9 +8,7 @@ import { Input } from "@/components/ui/input";
 import { FormField, fieldA11y } from "@/components/ui/form-field";
 import { GlideTabs } from "@/components/ui/glide-tabs";
 import { ProgressButton, type ProgressState } from "@/components/ui/progress-button";
-import { createClient } from "@/lib/supabase/client";
 import { customerRegisterSchema, ownerRegisterSchema } from "@/lib/validations";
-import { AUTH_NOT_CONFIGURED, friendlyAuthError } from "@/lib/auth-errors";
 
 type Field = "fullName" | "businessName" | "email" | "phone" | "password" | "confirmPassword";
 
@@ -89,45 +87,45 @@ export default function RegisterPage() {
       return;
     }
 
-    const supabase = createClient();
-    if (!supabase) {
-      setError(AUTH_NOT_CONFIGURED);
-      return;
-    }
-
     setState("loading");
-    const { data, error: signUpError } = await supabase.auth.signUp({
-      email: parsed.data.email,
-      password: parsed.data.password,
-      options: {
-        data: {
-          full_name: parsed.data.fullName,
-          phone: parsed.data.phone,
-          requested_role: accountType,
-          business_name: accountType === "OWNER" ? values.businessName.trim() : undefined,
-        },
-      },
-    });
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...parsed.data,
+          accountType,
+        }),
+      });
+      const data = await res.json();
 
-    if (signUpError) {
+      if (!res.ok) {
+        setState("idle");
+        setError(data.error ?? "Unable to create account.");
+        return;
+      }
+
+      setState("success");
+      if (!data.requiresVerification) {
+        setTimeout(() => {
+          const next = new URLSearchParams(window.location.search).get("next");
+          const target =
+            accountType === "OWNER"
+              ? data.redirectTo ?? "/owner/dashboard"
+              : next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/admin")
+                ? next
+                : data.redirectTo ?? "/";
+          router.push(target);
+          router.refresh();
+        }, 550);
+      } else {
+        setSuccessMsg(
+          `Almost done! We sent a link to ${parsed.data.email}. Open it to verify your account, then sign in.`
+        );
+      }
+    } catch {
       setState("idle");
-      setError(friendlyAuthError(signUpError.message));
-      return;
-    }
-
-    setState("success");
-    if (data.session) {
-      // Email confirmation is off: already signed in.
-      setTimeout(() => {
-        // Return to the page that sent them here (internal paths only).
-      const next = new URLSearchParams(window.location.search).get("next");
-      router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
-        router.refresh();
-      }, 700);
-    } else {
-      setSuccessMsg(
-        `Almost done! We sent a link to ${parsed.data.email}. Open it to verify your account, then sign in. Check spam if it isn't there in a minute.`
-      );
+      setError("Network error while creating your account. Please try again.");
     }
   }
 

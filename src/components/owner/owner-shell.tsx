@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { BrandLogo } from "@/components/common/brand-logo";
 import {
   ShellMobileNav,
@@ -11,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 const OWNER_NAV: ShellNavItem[] = [
   { href: "/owner/dashboard", label: "Overview", icon: "overview" },
   { href: "/owner/venues", label: "Businesses & Venues", icon: "venues" },
+  { href: "/owner/posts", label: "Arena Posts", icon: "posts" },
   { href: "/owner/pricing", label: "Pricing Rules", icon: "pricing" },
   { href: "/owner/availability", label: "Availability & Hours", icon: "availability" },
   { href: "/owner/bookings", label: "Bookings", icon: "bookings" },
@@ -20,10 +20,12 @@ const OWNER_NAV: ShellNavItem[] = [
 export function OwnerShell({
   children,
   ownerEmail,
+  ownerName,
   isAuthorized,
 }: {
   children: React.ReactNode;
   ownerEmail: string | null;
+  ownerName?: string | null;
   isAuthorized: boolean;
 }) {
   return (
@@ -33,13 +35,21 @@ export function OwnerShell({
           <BrandLogo href="/owner/dashboard" dark subtitle="Partner Studio" />
         </div>
         <ShellSidebarNav items={OWNER_NAV} />
-        <div className="border-t border-zinc-800 p-4">
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-brand"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Customer App
-          </Link>
+        <div className="border-t border-zinc-800 p-4 space-y-2.5">
+          <div className="text-[11px] text-zinc-400">
+            <p className="font-semibold text-zinc-200 truncate">
+              {ownerName ?? "Arena Partner"}
+            </p>
+            <p className="truncate">{ownerEmail}</p>
+          </div>
+          <form action="/api/auth/logout" method="post">
+            <button
+              type="submit"
+              className="flex w-full items-center gap-2 rounded-lg border border-zinc-800 px-3 py-2 text-xs font-bold uppercase tracking-wider text-zinc-300 hover:border-brand/50 hover:text-brand transition-colors cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" /> Sign Out
+            </button>
+          </form>
         </div>
       </aside>
 
@@ -55,15 +65,17 @@ export function OwnerShell({
                 className="max-w-full truncate"
                 title={ownerEmail ?? undefined}
               >
-                {isAuthorized ? "Verified owner" : "Owner sign-in needed"}
+                {isAuthorized ? "Verified Arena Owner" : "Owner sign-in needed"}
               </Badge>
             </div>
-            <Link
-              href="/"
-              className="shrink-0 text-xs font-bold text-zinc-700 hover:text-black lg:hidden"
-            >
-              Customer app
-            </Link>
+            <form action="/api/auth/logout" method="post" className="lg:hidden">
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3 py-1.5 text-xs font-bold text-black hover:bg-zinc-100 cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5 text-brand" /> Sign out
+              </button>
+            </form>
           </div>
           <ShellMobileNav items={OWNER_NAV} />
         </header>

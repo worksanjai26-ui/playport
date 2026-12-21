@@ -7,6 +7,11 @@ import {
   verifyLocalAdminPassword,
 } from "@/lib/admin-auth";
 import { AUTH_NOT_CONFIGURED, friendlyAuthError } from "@/lib/auth-errors";
+import {
+  authenticateLocalPortalAccount,
+  createSignedUserToken,
+  USER_COOKIE_NAME,
+} from "@/lib/portal-auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -39,7 +44,39 @@ export async function POST(request: Request) {
   // Signing in via the User portal stays strictly a customer login.
   if (portal === "USER") {
     if (!isSupabaseConfigured()) {
-      return NextResponse.json({ error: AUTH_NOT_CONFIGURED }, { status: 503 });
+      const localAuth = authenticateLocalPortalAccount(normalizedEmail, password, "USER");
+      if (!localAuth.ok) {
+        return NextResponse.json({ error: localAuth.error }, { status: localAuth.status });
+      }
+
+      const res = NextResponse.json({
+        ok: true,
+        redirectTo: "/",
+        portal: "USER",
+      });
+      res.cookies.set(ADMIN_COOKIE_NAME, "", {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 0,
+      });
+      res.cookies.set(
+        USER_COOKIE_NAME,
+        createSignedUserToken({
+          userId: localAuth.account.id,
+          email: localAuth.account.email,
+          fullName: localAuth.account.fullName,
+          role: "CUSTOMER",
+        }),
+        {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+          path: "/",
+          maxAge: 7 * 24 * 60 * 60,
+        }
+      );
+      return res;
     }
 
     const supabase = await createServerSupabaseClient();
@@ -47,20 +84,36 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: AUTH_NOT_CONFIGURED }, { status: 503 });
     }
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: normalizedEmail,
       password,
     });
 
-    if (error) {
+    if (error || !data.user) {
       return NextResponse.json(
-        { error: friendlyAuthError(error.message) },
+        { error: friendlyAuthError(error?.message ?? "Invalid email or password.") },
         { status: 401 }
       );
     }
 
-    const res = NextResponse.json({ ok: true, redirectTo: "/" });
-    // Clear any stale admin cookie when explicitly signing in as a regular User
+    const { data: roleRows } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", data.user.id);
+    const roles = (roleRows ?? []).map((r) => r.role);
+
+    if (roles.includes("OWNER") && !roles.includes("CUSTOMER")) {
+      await supabase.auth.signOut();
+      return NextResponse.json(
+        {
+          error:
+            "This account belongs to an Arena Owner. Switch to the Arena Owner tab to sign in.",
+        },
+        { status: 403 }
+      );
+    }
+
+    const res = NextResponse.json({ ok: true, redirectTo: "/", portal: "USER" });
     res.cookies.set(ADMIN_COOKIE_NAME, "", {
       httpOnly: true,
       sameSite: "lax",
@@ -85,7 +138,6 @@ export async function POST(request: Request) {
     });
 
     if (!error && data.user) {
-      // Check DB ADMIN role or allowlist status
       const { data: roleRows } = await supabase
         .from("user_roles")
         .select("role")
@@ -119,6 +171,7 @@ export async function POST(request: Request) {
       }
 
       if (!roles.includes("OWNER")) {
+        await supabase.auth.signOut();
         return NextResponse.json(
           {
             error:
@@ -128,14 +181,20 @@ export async function POST(request: Request) {
         );
       }
 
-      return NextResponse.json({
+      const res = NextResponse.json({
         ok: true,
         redirectTo: "/owner/dashboard",
         portal: "OWNER",
       });
+      res.cookies.set(ADMIN_COOKIE_NAME, "", {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 0,
+      });
+      return res;
     }
 
-    // If Supabase auth failed, check whether it's an allowlisted admin using env credential
     if (allowlistedAdmin && verifyLocalAdminPassword(password)) {
       const res = NextResponse.json({
         ok: true,
@@ -158,7 +217,7 @@ export async function POST(request: Request) {
     );
   }
 
-  // Prototype mode (Supabase not configured): allowlisted admin emails authenticate via salted scrypt env credential
+  // Prototype mode (Supabase not configured)
   if (allowlistedAdmin) {
     if (!verifyLocalAdminPassword(password)) {
       return NextResponse.json(
@@ -179,14 +238,49 @@ export async function POST(request: Request) {
       path: "/",
       maxAge: 12 * 60 * 60,
     });
+    res.cookies.set(USER_COOKIE_NAME, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0,
+    });
     return res;
   }
 
-  return NextResponse.json(
+  const localOwnerAuth = authenticateLocalPortalAccount(normalizedEmail, password, "OWNER");
+  if (!localOwnerAuth.ok) {
+    return NextResponse.json(
+      { error: localOwnerAuth.error },
+      { status: localOwnerAuth.status }
+    );
+  }
+
+  const res = NextResponse.json({
+    ok: true,
+    redirectTo: "/owner/dashboard",
+    portal: "OWNER",
+  });
+  res.cookies.set(ADMIN_COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  res.cookies.set(
+    USER_COOKIE_NAME,
+    createSignedUserToken({
+      userId: localOwnerAuth.account.id,
+      email: localOwnerAuth.account.email,
+      fullName: localOwnerAuth.account.fullName,
+      role: "OWNER",
+    }),
     {
-      error:
-        "Incorrect credentials or Supabase Auth is not configured for regular Arena Owner accounts yet.",
-    },
-    { status: 401 }
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 7 * 24 * 60 * 60,
+    }
   );
+  return res;
 }

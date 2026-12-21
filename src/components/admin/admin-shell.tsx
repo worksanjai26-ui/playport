@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ArrowLeft, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { BrandLogo } from "@/components/common/brand-logo";
 import {
   ShellMobileNav,
@@ -34,17 +33,16 @@ export function AdminShell({
           <BrandLogo href="/admin/dashboard" dark subtitle="Admin Governance" />
         </div>
         <ShellSidebarNav items={ADMIN_NAV} />
-        <div className="border-t border-zinc-800 p-4 space-y-3">
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-brand"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Customer App
-          </Link>
+        <div className="border-t border-zinc-800 p-4 space-y-2.5">
+          {adminEmail && (
+            <p className="truncate text-[11px] font-semibold text-zinc-400">
+              {adminEmail}
+            </p>
+          )}
           <form action="/api/auth/logout" method="post">
             <button
               type="submit"
-              className="flex w-full items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-rose-400 cursor-pointer"
+              className="flex w-full items-center gap-2 rounded-lg border border-zinc-800 px-3 py-2 text-xs font-bold uppercase tracking-wider text-zinc-300 hover:border-rose-500/50 hover:text-rose-400 cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" /> Sign Out
             </button>
@@ -67,12 +65,14 @@ export function AdminShell({
                 {isAdmin ? "Admin" : "Admin role needed"}
               </Badge>
             </div>
-            <Link
-              href="/"
-              className="shrink-0 text-xs font-bold text-zinc-700 hover:text-black lg:hidden"
-            >
-              Customer app
-            </Link>
+            <form action="/api/auth/logout" method="post" className="lg:hidden">
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3 py-1.5 text-xs font-bold text-black hover:bg-zinc-100 cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5 text-brand" /> Sign out
+              </button>
+            </form>
           </div>
           <ShellMobileNav items={ADMIN_NAV} />
         </header>

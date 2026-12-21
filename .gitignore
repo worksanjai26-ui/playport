@@ -37,6 +37,7 @@ yarn-error.log*
 # vercel
 .vercel
 .playport-admin-*.json
+.playport-portal-*.json
 
 # typescript
 *.tsbuildinfo
