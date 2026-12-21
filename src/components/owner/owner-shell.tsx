@@ -1,23 +1,20 @@
 import Link from "next/link";
-import {
-  LayoutDashboard,
-  Building2,
-  Tag,
-  Clock,
-  CalendarCheck,
-  Wallet,
-  ArrowLeft,
-} from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { BrandLogo } from "@/components/common/brand-logo";
+import {
+  ShellMobileNav,
+  ShellSidebarNav,
+  type ShellNavItem,
+} from "@/components/common/shell-nav";
 import { Badge } from "@/components/ui/badge";
 
-const OWNER_NAV = [
-  { href: "/owner/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/owner/venues", label: "Businesses & Venues", icon: Building2 },
-  { href: "/owner/pricing", label: "Pricing Rules", icon: Tag },
-  { href: "/owner/availability", label: "Availability & Hours", icon: Clock },
-  { href: "/owner/bookings", label: "Bookings", icon: CalendarCheck },
-  { href: "/owner/earnings", label: "Earnings & Reports", icon: Wallet },
+const OWNER_NAV: ShellNavItem[] = [
+  { href: "/owner/dashboard", label: "Overview", icon: "overview" },
+  { href: "/owner/venues", label: "Businesses & Venues", icon: "venues" },
+  { href: "/owner/pricing", label: "Pricing Rules", icon: "pricing" },
+  { href: "/owner/availability", label: "Availability & Hours", icon: "availability" },
+  { href: "/owner/bookings", label: "Bookings", icon: "bookings" },
+  { href: "/owner/earnings", label: "Earnings & Reports", icon: "earnings" },
 ];
 
 export function OwnerShell({
@@ -35,21 +32,7 @@ export function OwnerShell({
         <div className="p-5 border-b border-zinc-800">
           <BrandLogo href="/owner/dashboard" dark subtitle="Partner Studio" />
         </div>
-        <nav className="flex-1 space-y-1 p-3">
-          {OWNER_NAV.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-zinc-900 hover:text-white transition-colors"
-              >
-                <Icon className="h-4 w-4 text-brand" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <ShellSidebarNav items={OWNER_NAV} />
         <div className="border-t border-zinc-800 p-4">
           <Link
             href="/"
@@ -69,7 +52,8 @@ export function OwnerShell({
               </span>
               <Badge
                 variant={isAuthorized ? "success" : "warning"}
-                className="max-w-full truncate" title={ownerEmail ?? undefined}
+                className="max-w-full truncate"
+                title={ownerEmail ?? undefined}
               >
                 {isAuthorized ? "Verified owner" : "Owner sign-in needed"}
               </Badge>
@@ -81,21 +65,7 @@ export function OwnerShell({
               Customer app
             </Link>
           </div>
-          {/* Phones: every section in one swipeable row (desktop has the sidebar). */}
-          <nav
-            className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3 lg:hidden"
-            aria-label="Sections"
-          >
-            {OWNER_NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="shrink-0 rounded-full border border-black/10 px-3 py-1.5 text-xs font-semibold text-black hover:bg-zinc-100"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+          <ShellMobileNav items={OWNER_NAV} />
         </header>
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>

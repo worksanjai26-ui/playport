@@ -254,6 +254,19 @@ export function ExploreClient({
     if (category) {
       list = list.filter((v) => v.category_slug === category);
     }
+    const activeTile = EXPLORE_SPORTS_TILES.find((t) => t.id === selectedSportTile);
+    if (activeTile?.searchHint) {
+      const hint = activeTile.searchHint.toLowerCase();
+      const hinted = list.filter(
+        (v) =>
+          v.name.toLowerCase().includes(hint) ||
+          v.description.toLowerCase().includes(hint) ||
+          v.category_name.toLowerCase().includes(hint)
+      );
+      if (hinted.length > 0) {
+        list = hinted;
+      }
+    }
     if (locality && locality !== "All Cities" && !coords) {
       const locLower = locality.toLowerCase().split(",")[0].trim();
       list = list.filter(
@@ -294,6 +307,7 @@ export function ExploreClient({
     initialVenues,
     query,
     category,
+    selectedSportTile,
     locality,
     bookingModeFilter,
     maxPrice,

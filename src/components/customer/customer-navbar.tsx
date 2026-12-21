@@ -61,6 +61,11 @@ export function CustomerNavbar({
     setMobileOpen(false);
   }
 
+  // Reset header visibility cleanly on every navigation so short pages never get stuck header-less
+  useEffect(() => {
+    document.documentElement.dataset.header = "shown";
+  }, [pathname]);
+
   // Header slides away while scrolling down and returns on the first scroll up.
   const headerRef = useRef<HTMLElement>(null);
   const keepHeader = mobileOpen;

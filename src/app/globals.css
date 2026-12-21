@@ -456,8 +456,7 @@ html.dark {
   --color-amber-800: #fde68a;
 }
 
-html.dark :is(.bg-brand, .bg-obsidian, .bg-carbon, [class*="bg-[#09090B]"], [class*="bg-[#0A0A0D]"],
-  [class*="bg-[#070709]"], [class*="bg-[#1F1F26]"], .keep-light-palette, :has(> img), :has(> video)) {
+html.dark :is(.bg-brand, .bg-obsidian, .bg-carbon, .bg-zinc-950, [class*="bg-[#09090B]"], [class*="bg-[#09090b]"], [class*="bg-[#0A0A0D]"], [class*="bg-[#0a0a0d]"], [class*="bg-[#070709]"], [class*="bg-[#141418]"], [class*="bg-[#1F1F26]"], .keep-light-palette, :has(> img), :has(> video)) {
   --color-white: #fff;
   --color-black: #000;
   --color-zinc-50: #fafafa;

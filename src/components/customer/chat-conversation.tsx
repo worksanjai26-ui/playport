@@ -163,6 +163,7 @@ export function ChatConversation({
                       src={msg.attachment_url}
                       alt="Attachment"
                       fill
+                      unoptimized={msg.attachment_url.startsWith("blob:")}
                       sizes="224px"
                       className="object-cover"
                     />

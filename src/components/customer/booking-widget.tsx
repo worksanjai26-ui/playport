@@ -36,6 +36,15 @@ function getTodayIST(): string {
   }).format(new Date());
 }
 
+function getTomorrowIST(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(Date.now() + 24 * 60 * 60 * 1000));
+}
+
 function getCurrentHourIST(): number {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kolkata",
@@ -43,20 +52,24 @@ function getCurrentHourIST(): number {
     hour12: false,
   }).formatToParts(new Date());
   const hourStr = parts.find((p) => p.type === "hour")?.value ?? "0";
-  return Number(hourStr);
+  return Number(hourStr) % 24;
 }
 
 export function BookingWidget({ venue }: { venue: VenueSummary }) {
   const defaultDate = getTodayIST();
   const currentHourIST = getCurrentHourIST();
+  const hasSlotToday = TIME_SLOTS.some((s) => s.startHour > currentHourIST);
   const [selectedResourceId, setSelectedResourceId] = useState(
     venue.resources[0]?.id ?? ""
   );
   const [selectedRuleId, setSelectedRuleId] = useState(
     venue.pricing_rules[0]?.id ?? ""
   );
-  const [selectedDate, setSelectedDate] = useState(defaultDate);
+  const [selectedDate, setSelectedDate] = useState(
+    hasSlotToday ? defaultDate : getTomorrowIST()
+  );
   const [selectedSlotIdx, setSelectedSlotIdx] = useState(() => {
+    if (!hasSlotToday) return 5;
     const firstValid = TIME_SLOTS.findIndex((s) => s.startHour > currentHourIST);
     return firstValid >= 0 ? firstValid : 5;
   });
@@ -121,6 +134,10 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
 
   async function handleConfirmBooking() {
     if (!selectedResource || !selectedRule) return;
+    if (selectedDate === defaultDate && slot.startHour <= currentHourIST) {
+      setError("That time slot has already passed today. Pick a later slot or tomorrow.");
+      return;
+    }
     setPhase(1);
     setError(null);
     setConfirmedRef(null);
@@ -278,7 +295,14 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
               type="date"
               min={defaultDate}
               value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
+              onChange={(e) => {
+                const nextDate = e.target.value;
+                setSelectedDate(nextDate);
+                if (nextDate === defaultDate && slot.startHour <= currentHourIST) {
+                  const firstValid = TIME_SLOTS.findIndex((s) => s.startHour > currentHourIST);
+                  if (firstValid >= 0) setSelectedSlotIdx(firstValid);
+                }
+              }}
               className="h-10 w-full rounded-xl border border-black/10 px-3 text-sm font-medium"
             />
           </div>

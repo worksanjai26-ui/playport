@@ -102,6 +102,7 @@ export function CommunityPost({
             src={post.media_url}
             alt={post.caption}
             fill
+            unoptimized={post.media_url.startsWith("blob:")}
             sizes="(max-width: 768px) 100vw, 640px"
             className="object-cover"
           />

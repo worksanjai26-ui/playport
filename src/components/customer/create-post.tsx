@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Select } from "@/components/ui/select";
 import { Film, Image as ImageIcon, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -220,6 +221,28 @@ export function CreatePost({
                       {preset.label}
                     </button>
                   ))}
+                </div>
+
+                <div className="relative mt-3 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-[#09090B] ring-1 ring-black/10">
+                  {mediaType === "VIDEO" ? (
+                    <video
+                      src={mediaUrl}
+                      muted
+                      loop
+                      autoPlay
+                      playsInline
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <Image
+                      src={mediaUrl}
+                      alt="Selected preview"
+                      fill
+                      unoptimized={mediaUrl.startsWith("blob:")}
+                      sizes="480px"
+                      className="object-cover"
+                    />
+                  )}
                 </div>
               </div>
 

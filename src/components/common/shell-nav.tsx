@@ -1,0 +1,111 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Building2,
+  CalendarCheck,
+  Clock,
+  CreditCard,
+  FileBarChart,
+  LayoutDashboard,
+  MapPinned,
+  ShieldCheck,
+  Tag,
+  Users,
+  Wallet,
+} from "lucide-react";
+
+export type ShellIconKey =
+  | "overview"
+  | "venues"
+  | "pricing"
+  | "availability"
+  | "bookings"
+  | "earnings"
+  | "users"
+  | "owners"
+  | "payments"
+  | "reports"
+  | "adminOverview"
+  | "venueApprovals";
+
+export interface ShellNavItem {
+  href: string;
+  label: string;
+  icon: ShellIconKey;
+}
+
+const ICONS: Record<ShellIconKey, typeof LayoutDashboard> = {
+  overview: LayoutDashboard,
+  venues: Building2,
+  pricing: Tag,
+  availability: Clock,
+  bookings: CalendarCheck,
+  earnings: Wallet,
+  users: Users,
+  owners: Building2,
+  payments: CreditCard,
+  reports: FileBarChart,
+  adminOverview: ShieldCheck,
+  venueApprovals: MapPinned,
+};
+
+export function ShellSidebarNav({ items }: { items: ShellNavItem[] }) {
+  const pathname = usePathname();
+
+  return (
+    <nav className="flex-1 space-y-1 p-3" aria-label="Dashboard sections">
+      {items.map((item) => {
+        const Icon = ICONS[item.icon];
+        const active =
+          pathname === item.href || pathname.startsWith(`${item.href}/`);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+              active
+                ? "bg-brand/15 text-white ring-1 ring-brand/40"
+                : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
+            }`}
+          >
+            <Icon className="h-4 w-4 shrink-0 text-brand" />
+            <span className="truncate">{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function ShellMobileNav({ items }: { items: ShellNavItem[] }) {
+  const pathname = usePathname();
+
+  return (
+    <nav
+      className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3 lg:hidden"
+      aria-label="Sections"
+    >
+      {items.map((item) => {
+        const active =
+          pathname === item.href || pathname.startsWith(`${item.href}/`);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+              active
+                ? "border-[#09090B] bg-[#09090B] text-white"
+                : "border-black/10 text-black hover:bg-zinc-100"
+            }`}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
