@@ -21,7 +21,6 @@ export default async function OwnerLayout({
     <OwnerShell
       ownerEmail={authUser.email}
       ownerName={authUser.fullName}
-      isAuthorized={isOwner}
     >
       {children}
     </OwnerShell>

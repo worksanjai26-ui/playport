@@ -5,43 +5,58 @@ import Image from "next/image";
 import Link from "next/link";
 import type { FeedItem } from "@/types";
 
+const SLIDE_MS = 5000;
+
 /**
  * Home advertisement banner carousel (PRD H-1, UI/UX 7.3 "Ad banner"):
- * full-width 16:9 slides, "Ad" label, dot indicators, swipe or tap.
- * Auto-advances every 5 s unless the user prefers reduced motion.
+ * slides with a gap between them (the next one peeks in), "Ad" label, and a
+ * bar under the active dot that fills until the next ad. The fill drives the
+ * auto-advance, so holding a slide pauses both. No auto-advance for reduced motion.
  */
 export function AdCarousel({ ads }: { ads: FeedItem[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
+  const [held, setHeld] = useState(false);
+  const [reduced, setReduced] = useState(false);
+
+  function slideAt(i: number) {
+    return trackRef.current?.children[i] as HTMLElement | undefined;
+  }
 
   function scrollToSlide(i: number) {
     const track = trackRef.current;
-    if (!track) return;
-    track.scrollTo({ left: i * track.clientWidth, behavior: "smooth" });
+    const slide = slideAt(i);
+    if (!track || !slide) return;
+    track.scrollTo({ left: slide.offsetLeft - (track.clientWidth - slide.clientWidth) / 2, behavior: "smooth" });
   }
 
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onMotion = () => setReduced(mq.matches);
+    onMotion();
+    mq.addEventListener("change", onMotion);
     const onScroll = () => {
-      setIndex(Math.round(track.scrollLeft / Math.max(track.clientWidth, 1)));
+      const centre = track.scrollLeft + track.clientWidth / 2;
+      let best = 0;
+      let bestDist = Infinity;
+      Array.from(track.children).forEach((el, i) => {
+        const c = (el as HTMLElement).offsetLeft + (el as HTMLElement).clientWidth / 2;
+        const d = Math.abs(c - centre);
+        if (d < bestDist) {
+          bestDist = d;
+          best = i;
+        }
+      });
+      setIndex(best);
     };
     track.addEventListener("scroll", onScroll, { passive: true });
-    return () => track.removeEventListener("scroll", onScroll);
+    return () => {
+      track.removeEventListener("scroll", onScroll);
+      mq.removeEventListener("change", onMotion);
+    };
   }, []);
-
-  useEffect(() => {
-    if (ads.length < 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => {
-      const track = trackRef.current;
-      if (!track) return;
-      const current = Math.round(track.scrollLeft / Math.max(track.clientWidth, 1));
-      const next = (current + 1) % ads.length;
-      track.scrollTo({ left: next * track.clientWidth, behavior: "smooth" });
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, [ads.length]);
 
   if (ads.length === 0) return null;
 
@@ -49,7 +64,11 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
     <section aria-label="Featured" aria-roledescription="carousel">
       <div
         ref={trackRef}
-        className="flex snap-x snap-mandatory overflow-x-auto no-scrollbar rounded-2xl"
+        onPointerDown={() => setHeld(true)}
+        onPointerUp={() => setHeld(false)}
+        onPointerCancel={() => setHeld(false)}
+        onPointerLeave={() => setHeld(false)}
+        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
       >
         {ads.map((ad, i) => (
           <Link
@@ -57,7 +76,7 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
             href={ad.cta_href}
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${ads.length}: ${ad.title}`}
-            className="relative aspect-[16/9] w-full shrink-0 snap-start overflow-hidden rounded-2xl bg-black md:aspect-[5/2]"
+            className="relative aspect-[16/9] w-[88%] shrink-0 snap-center overflow-hidden rounded-2xl bg-zinc-100 md:aspect-[5/2] lg:w-[92%]"
           >
             <Image
               src={ad.image_url}
@@ -87,19 +106,39 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
       </div>
 
       {ads.length > 1 && (
-        <div className="mt-2.5 flex justify-center gap-1.5">
-          {ads.map((ad, i) => (
-            <button
-              key={ad.id}
-              type="button"
-              onClick={() => scrollToSlide(i)}
-              aria-label={`Show slide ${i + 1}`}
-              aria-current={i === index ? "true" : undefined}
-              className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                i === index ? "w-5 bg-black" : "w-1.5 bg-zinc-300"
-              }`}
-            />
-          ))}
+        <div className="mt-3 flex items-center justify-center gap-1.5">
+          {ads.map((ad, i) =>
+            i === index ? (
+              <span
+                key={ad.id}
+                role="progressbar"
+                aria-label="Time until the next ad"
+                className="relative h-1.5 w-12 overflow-hidden rounded-full bg-zinc-200"
+              >
+                {!reduced && (
+                  <span
+                    // Re-keyed per slide so the fill restarts from empty.
+                    key={`fill-${index}`}
+                    onAnimationEnd={() => scrollToSlide((index + 1) % ads.length)}
+                    style={{
+                      animation: `pp-ad-fill ${SLIDE_MS}ms linear forwards`,
+                      animationPlayState: held ? "paused" : "running",
+                    }}
+                    className="absolute inset-y-0 left-0 rounded-full bg-brand"
+                  />
+                )}
+                {reduced && <span className="absolute inset-0 rounded-full bg-brand" />}
+              </span>
+            ) : (
+              <button
+                key={ad.id}
+                type="button"
+                onClick={() => scrollToSlide(i)}
+                aria-label={`Show slide ${i + 1}`}
+                className="h-1.5 w-4 rounded-full bg-zinc-300 transition-all cursor-pointer"
+              />
+            ),
+          )}
         </div>
       )}
     </section>

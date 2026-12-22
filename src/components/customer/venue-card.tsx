@@ -12,7 +12,7 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
   return (
     <TiltCard className="h-full">
       <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-black/10 bg-white has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-black shadow-[0_4px_18px_-6px_rgba(9,9,11,0.08)] transition-all duration-300 hover:border-brand/60 hover:shadow-[0_18px_38px_-14px_rgba(255,85,0,0.18)]">
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#09090B]">
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
           <Image
             src={venue.primary_image_url}
             alt={venue.name}
@@ -68,11 +68,8 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
             </p>
           )}
 
-          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-600">
-            {venue.description}
-          </p>
-
-          <div className="mt-auto space-y-3 border-t border-black/5 pt-3.5 mt-4">
+          {/* Name and price only: the description lives on the arena's own page. */}
+          <div className="mt-auto space-y-3 border-t border-black/5 pt-3 mt-3">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-[11px] font-medium text-zinc-500">From</span>
               <PriceTag

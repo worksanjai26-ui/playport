@@ -21,5 +21,7 @@ export async function POST(request: Request) {
     path: "/",
     maxAge: 0,
   });
+  // A new sign-in starts Explore fresh, without the last person's filters.
+  response.cookies.set("pp-explore", "", { path: "/", maxAge: 0 });
   return response;
 }

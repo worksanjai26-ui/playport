@@ -5,6 +5,7 @@ export interface LocalityPreset {
   longitude: number;
 }
 
+/** Where players can look for arenas: Chennai areas (where testing starts) and the main cities across Tamil Nadu. */
 export const LOCATION_PRESETS: LocalityPreset[] = [
   { name: "All Cities", city: "All", latitude: 13.0827, longitude: 80.2707 },
   { name: "Chennai", city: "Chennai", latitude: 13.0827, longitude: 80.2707 },
@@ -16,11 +17,18 @@ export const LOCATION_PRESETS: LocalityPreset[] = [
   { name: "Adyar, Chennai", city: "Chennai", latitude: 13.0012, longitude: 80.2565 },
   { name: "Guindy, Chennai", city: "Chennai", latitude: 13.0067, longitude: 80.2206 },
   { name: "Nungambakkam, Chennai", city: "Chennai", latitude: 13.0569, longitude: 80.2425 },
-  { name: "Bengaluru", city: "Bengaluru", latitude: 12.9716, longitude: 77.5946 },
-  { name: "Mumbai", city: "Mumbai", latitude: 19.076, longitude: 72.8777 },
-  { name: "Hyderabad", city: "Hyderabad", latitude: 17.385, longitude: 78.4867 },
-  { name: "Pune", city: "Pune", latitude: 18.5204, longitude: 73.8567 },
   { name: "Coimbatore", city: "Coimbatore", latitude: 11.0168, longitude: 76.9558 },
+  { name: "Madurai", city: "Madurai", latitude: 9.9252, longitude: 78.1198 },
+  { name: "Tiruchirappalli", city: "Tiruchirappalli", latitude: 10.7905, longitude: 78.7047 },
+  { name: "Salem", city: "Salem", latitude: 11.6643, longitude: 78.146 },
+  { name: "Tirunelveli", city: "Tirunelveli", latitude: 8.7139, longitude: 77.7567 },
+  { name: "Erode", city: "Erode", latitude: 11.341, longitude: 77.7172 },
+  { name: "Tiruppur", city: "Tiruppur", latitude: 11.1085, longitude: 77.3411 },
+  { name: "Vellore", city: "Vellore", latitude: 12.9165, longitude: 79.1325 },
+  { name: "Thoothukudi", city: "Thoothukudi", latitude: 8.7642, longitude: 78.1348 },
+  { name: "Thanjavur", city: "Thanjavur", latitude: 10.787, longitude: 79.1378 },
+  { name: "Hosur", city: "Hosur", latitude: 12.7409, longitude: 77.8253 },
+  { name: "Nagercoil", city: "Nagercoil", latitude: 8.1833, longitude: 77.4119 },
 ];
 
 export const CHENNAI_LOCALITIES = LOCATION_PRESETS;

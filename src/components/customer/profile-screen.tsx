@@ -1,6 +1,9 @@
 "use client";
 
+import { uploadWithProgress, type UploadProgress } from "@/lib/upload";
+
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { PhotoCropper } from "@/components/ui/photo-cropper";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -9,6 +12,7 @@ import {
   ImageMinus,
   MapPin,
   MoreHorizontal,
+  Settings,
   Share,
   User,
   X,
@@ -66,12 +70,16 @@ export function ProfileScreen({
   const [seenHash, setSeenHash] = useState("");
   if (hash !== seenHash) {
     setSeenHash(hash);
-    if (hash === "#settings") setTab("settings");
     if (hash === "#saved") setTab("saved");
     if (hash === "#bookings") setTab("bookings");
   }
   useEffect(() => {
-    if (!["#settings", "#saved", "#bookings"].includes(hash)) return;
+    // Old links to /profile#settings go to the Settings page.
+    if (hash === "#settings") {
+      window.location.replace("/settings");
+      return;
+    }
+    if (!["#saved", "#bookings"].includes(hash)) return;
     history.replaceState(history.state, "", window.location.pathname);
     window.dispatchEvent(new Event("hashchange"));
     document.getElementById("profile-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -93,60 +101,62 @@ export function ProfileScreen({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(initialSettings.avatar_url ?? avatarUrl);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  /** Square-crops and shrinks the photo in the browser, then uploads it. */
-  async function onPickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+
+  // A short note that fades out by itself.
+  useEffect(() => {
+    if (!statusMsg) return;
+    const t = setTimeout(() => setStatusMsg(null), 3000);
+    return () => clearTimeout(t);
+  }, [statusMsg]);
+
+  /** Picking a photo opens the adjuster first; the upload happens after "Use photo". */
+  function onPickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(file.type) && !file.type.startsWith("image/")) {
+    if (!file.type.startsWith("image/")) {
       setStatusMsg("Choose a photo (JPG, PNG or WebP).");
       return;
     }
-    setPhotoBusy(true);
     setStatusMsg(null);
+    setCropSrc(URL.createObjectURL(file));
+  }
+
+  function closeCropper() {
+    if (cropSrc) URL.revokeObjectURL(cropSrc);
+    setCropSrc(null);
+  }
+
+  async function uploadCropped(blob: Blob) {
+    setPhotoBusy(true);
     try {
-      const bitmap = await createImageBitmap(file);
-      const side = Math.min(bitmap.width, bitmap.height);
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 320;
-      canvas.getContext("2d")!.drawImage(
-        bitmap,
-        (bitmap.width - side) / 2,
-        (bitmap.height - side) / 2,
-        side,
-        side,
-        0,
-        0,
-        320,
-        320
-      );
-      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
-      if (!blob) throw new Error("resize");
-      const form = new FormData();
-      form.append("file", new File([blob], "avatar.jpg", { type: "image/jpeg" }));
-      const up = await fetch("/api/storage/upload", { method: "POST", body: form });
-      const upData = await up.json();
+      const up = await uploadWithProgress(new File([blob], "avatar.jpg", { type: "image/jpeg" }), setUploadProgress);
+      const upData = up.data;
       if (!up.ok || !upData.url) {
         setStatusMsg(upData.error ?? "Couldn't upload that photo. Try another.");
         return;
       }
       if (await saveSettings({ ...settings, avatar_url: upData.url })) {
         setPhoto(upData.url);
-        setStatusMsg("Profile photo updated.");
+        setStatusMsg("Profile photo updated");
       }
     } catch {
-      setStatusMsg("Couldn't read that photo. Try a JPG or PNG.");
+      setStatusMsg("Couldn't upload that photo. Check your connection and try again.");
     } finally {
       setPhotoBusy(false);
+      setUploadProgress(null);
+      closeCropper();
     }
   }
 
   async function removePhoto() {
     if (await saveSettings({ ...settings, avatar_url: null })) {
       setPhoto(null);
-      setStatusMsg("Profile photo removed.");
+      setStatusMsg("Profile photo removed");
     }
   }
 
@@ -279,6 +289,9 @@ export function ProfileScreen({
                 <Share className="h-4.5 w-4.5" /> Share profile
               </button>
             )}
+            <Link href="/settings" role="menuitem" className={menuItemClass} onClick={closeMenu}>
+              <Settings className="h-4.5 w-4.5" /> Settings
+            </Link>
           </MenuPopover>
         </div>
 
@@ -289,7 +302,7 @@ export function ProfileScreen({
           aria-label={photo ? "Change profile photo" : "Add profile photo"}
           className="relative mx-auto block h-20 w-20 cursor-pointer rounded-full"
         >
-          <span className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#09090B] ring-2 ring-brand ring-offset-2">
+          <span className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-brand ring-2 ring-brand ring-offset-2">
             {photo ? (
               <Image src={photo} alt="" fill sizes="80px" unoptimized className="object-cover" />
             ) : authenticated ? (
@@ -312,7 +325,7 @@ export function ProfileScreen({
         <p className="text-sm font-medium text-zinc-500">@{settings.username}</p>
         {settings.location && (
           <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-zinc-600">
-            <MapPin className="h-3.5 w-3.5" />
+            <MapPin className="h-3.5 w-3.5 text-brand" />
             {settings.location}
           </p>
         )}
@@ -355,9 +368,16 @@ export function ProfileScreen({
         )}
 
         {statusMsg && (
-          <p role="status" className="mt-3 rounded-xl bg-brand-tint px-3 py-2 text-xs font-semibold text-black">
+          <p
+            role="status"
+            aria-live="polite"
+            className="animate-toast-in fixed inset-x-0 bottom-24 z-[60] mx-auto w-fit max-w-[calc(100%-2rem)] rounded-full bg-brand px-4 py-2.5 text-center text-sm font-semibold text-white shadow-lg md:bottom-8"
+          >
             {statusMsg}
           </p>
+        )}
+        {cropSrc && (
+          <PhotoCropper src={cropSrc} busy={photoBusy} progress={uploadProgress} onCancel={closeCropper} onDone={uploadCropped} />
         )}
       </section>
 
@@ -374,9 +394,6 @@ export function ProfileScreen({
         likedPosts={likedPosts}
         savedVenues={savedVenues}
         settings={settings}
-        onSaveSettings={async (next) => {
-          await saveSettings(next);
-        }}
       />
 
 
@@ -444,10 +461,10 @@ export function ProfileScreen({
                 type="submit"
                 variant="accent"
                 size="lg"
-                disabled={saving}
+                loading={saving}
                 className="w-full font-bold"
               >
-                {saving ? "Saving..." : "Save Profile"}
+                {saving ? "Saving profile…" : "Save profile"}
               </Button>
             </form>
           </div>

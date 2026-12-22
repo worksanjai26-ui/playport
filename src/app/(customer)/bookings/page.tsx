@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { CalendarCheck, AlertCircle } from "lucide-react";
+import { CalendarCheck } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { BOOKING_EMPTY } from "@/lib/booking-empty";
 import { Badge, formatStatus } from "@/components/ui/badge";
 import { SignInPrompt } from "@/components/common/sign-in-prompt";
 import { Button } from "@/components/ui/button";
@@ -56,7 +58,7 @@ export default async function CustomerBookingsPage({
           </p>
         </div>
         <Link href="/explore">
-          <Button variant="accent" size="sm">Book Another Arena</Button>
+          <Button variant="accent" size="sm">Book another arena</Button>
         </Link>
       </div>
 
@@ -67,7 +69,7 @@ export default async function CustomerBookingsPage({
             href={`/bookings?tab=${tab.key}`}
             className={`rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${
               currentTab.key === tab.key
-                ? "bg-[#09090B] text-white"
+                ? "bg-brand text-white"
                 : "bg-white text-zinc-600 hover:bg-zinc-100"
             }`}
           >
@@ -78,15 +80,12 @@ export default async function CustomerBookingsPage({
 
       <div className="mt-6 space-y-4">
         {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center">
-            <AlertCircle className="mx-auto h-8 w-8 text-zinc-400" />
-            <p className="mt-3 text-sm font-semibold text-zinc-700">
-              No {currentTab.label.toLowerCase()} bookings found.
-            </p>
-            <Link href="/explore" className="mt-3 inline-block text-xs font-bold uppercase tracking-wider text-black">
-              Discover Chennai arenas &rarr;
-            </Link>
-          </div>
+          <EmptyState
+            icon={CalendarCheck}
+            title={BOOKING_EMPTY[currentTab.key]?.title ?? "No bookings here"}
+            body={BOOKING_EMPTY[currentTab.key]?.body ?? "Your bookings show up here."}
+            action={{ label: "Find an arena", href: "/explore" }}
+          />
         ) : (
           filtered.map((b: {
             id: string;

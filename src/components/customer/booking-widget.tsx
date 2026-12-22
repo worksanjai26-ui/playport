@@ -1,15 +1,26 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Select } from "@/components/ui/select";
 import { PriceTag } from "@/components/ui/price-tag";
-import { CheckmarkDraw } from "@/components/ui/checkmark-draw";
 import { StepProgress } from "@/components/ui/step-progress";
-import { readBookingPrefs, readPrefsRaw, saveBookingPrefs } from "@/lib/booking-prefs";
+import { BookingOffers } from "@/components/customer/booking-offers";
+import { BookingConfirmed } from "@/components/customer/booking-confirmed";
+import {
+  PayMethodPicker,
+  PaymentProblem,
+  PaymentProgress,
+  type PaymentProblemKind,
+} from "@/components/customer/payment-status";
+import { readBookingPrefs, saveBookingPrefs } from "@/lib/booking-prefs";
+import { clearDraftCoupon, readBookingDraft, saveBookingDraft, type PayMethod } from "@/lib/booking-draft";
+import { evaluateCoupon, findCoupon } from "@/lib/coupons";
+import { clearClaimedCode, readClaimedCode } from "@/lib/claimed-code";
 
-const noopSubscribe = () => () => {};
 import Link from "next/link";
-import { Calendar, Clock, Users, ShieldCheck, AlertCircle, CheckCircle2, ArrowRight, Loader2 } from "lucide-react";
+import { Calendar, Clock, Users, ShieldCheck, AlertCircle, CheckCircle2, ArrowRight, BadgePercent, Coins } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { coinsUsable } from "@/lib/wallet";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { calculateBookingPrice } from "@/services/pricing.service";
@@ -56,7 +67,7 @@ function getCurrentHourIST(): number {
   return Number(hourStr) % 24;
 }
 
-export function BookingWidget({ venue }: { venue: VenueSummary }) {
+export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary; coinBalance?: number }) {
   const defaultDate = getTodayIST();
   const currentHourIST = getCurrentHourIST();
   const hasSlotToday = TIME_SLOTS.some((s) => s.startHour > currentHourIST);
@@ -78,33 +89,69 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
   // 0 choose slot · 1 holding slot · 2 paying · 3 confirmed
   const [phase, setPhase] = useState(0);
   const submitting = phase === 1 || phase === 2;
-  const [error, setError] = useState<string | null>(null);
-  const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
+  // Blocks a second tap before React re-renders the disabled button.
+  const busyRef = useRef(false);
+  const [alert, setAlert] = useState<BookingAlert | null>(null);
+  const [problem, setProblem] = useState<{ kind: PaymentProblemKind; detail?: string } | null>(null);
+  const [confirmed, setConfirmed] = useState<{ ref: string; pendingApproval: boolean; paid: number; saved: number } | null>(null);
+  const [coupon, setCoupon] = useState<string | null>(null);
+  const [useCoins, setUseCoins] = useState(false);
+  const [claimedNote, setClaimedNote] = useState<string | null>(null);
+  const [method, setMethod] = useState<PayMethod>("upi");
+  /** Slot is held but the server didn't accept the offer: ask before paying full price. */
+  const [heldWithoutOffer, setHeldWithoutOffer] = useState<{ bookingId: string; ref: string; total: number; reason: string } | null>(null);
 
-  // Smart defaults from the last booking (read once on the client, applied during render).
+  // Smart defaults: the booking left half-done here, else the last booking's picks.
+  // Storage exists only in the browser, so this runs right after mount.
   const [prefsChecked, setPrefsChecked] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
-  // Server and hydration render see null, so markup matches; the client then reads storage.
-  const prefsRaw = useSyncExternalStore(noopSubscribe, readPrefsRaw, () => null);
-  if (!prefsChecked && prefsRaw !== null) {
-    setPrefsChecked(true);
-    const prefs = readBookingPrefs();
-    const forVenue = prefs?.byVenue[venue.id];
-    const startHour = forVenue?.startHour ?? prefs?.lastStartHour;
-    const players = forVenue?.players ?? prefs?.lastPlayers;
-    if (forVenue && venue.resources.some((r) => r.id === forVenue.resourceId)) {
-      setSelectedResourceId(forVenue.resourceId);
-    }
-    if (forVenue && venue.pricing_rules.some((r) => r.id === forVenue.ruleId)) {
-      setSelectedRuleId(forVenue.ruleId);
-    }
-    if (startHour !== undefined) {
-      const idx = TIME_SLOTS.findIndex((t) => t.startHour === startHour && t.startHour > currentHourIST);
-      if (idx >= 0) setSelectedSlotIdx(idx);
-    }
-    if (players) setParticipantCount(players);
-    if (forVenue || startHour !== undefined || players) setPrefilled(true);
-  }
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const prefs = readBookingPrefs();
+      const forVenue = prefs?.byVenue[venue.id];
+      const startHour = forVenue?.startHour ?? prefs?.lastStartHour;
+      const players = forVenue?.players ?? prefs?.lastPlayers;
+      if (forVenue && venue.resources.some((r) => r.id === forVenue.resourceId)) setSelectedResourceId(forVenue.resourceId);
+      if (forVenue && venue.pricing_rules.some((r) => r.id === forVenue.ruleId)) setSelectedRuleId(forVenue.ruleId);
+      if (startHour !== undefined) {
+        const idx = TIME_SLOTS.findIndex((t) => t.startHour === startHour && t.startHour > currentHourIST);
+        if (idx >= 0) setSelectedSlotIdx(idx);
+      }
+      if (players) setParticipantCount(players);
+      if (forVenue || startHour !== undefined || players) setPrefilled(true);
+
+      // A booking left half-done here wins over older defaults.
+      const draft = readBookingDraft(venue.id);
+      if (draft) {
+        if (venue.resources.some((r) => r.id === draft.resourceId)) setSelectedResourceId(draft.resourceId);
+        if (venue.pricing_rules.some((r) => r.id === draft.ruleId)) setSelectedRuleId(draft.ruleId);
+        if (draft.date >= defaultDate) {
+          const idx = TIME_SLOTS.findIndex(
+            (t) => t.startHour === draft.startHour && (draft.date !== defaultDate || t.startHour > currentHourIST)
+          );
+          if (idx >= 0) {
+            setSelectedDate(draft.date);
+            setSelectedSlotIdx(idx);
+          }
+        }
+        setParticipantCount(draft.players);
+        setCoupon(draft.coupon);
+        setMethod(draft.method);
+        setRestored(true);
+      }
+      // A code just claimed from an offer fills in on its own, over an older pick.
+      const claimed = readClaimedCode();
+      if (claimed && findCoupon(claimed)) {
+        setCoupon(claimed);
+        setClaimedNote(claimed);
+      }
+      setPrefsChecked(true);
+    }, 0);
+    return () => window.clearTimeout(t);
+    // Read once per arena; later changes are the player's own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [venue.id]);
 
   const selectedRule =
     venue.pricing_rules.find((r) => r.id === selectedRuleId) ??
@@ -123,15 +170,40 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
     return new Date(`${selectedDate}T${endH}:00:00+05:30`);
   }, [selectedDate, slot.endHour]);
 
+  const fullPrice = useMemo(() => {
+    if (!selectedRule) return null;
+    return calculateBookingPrice({ rule: selectedRule, startAt, endAt, participantCount });
+  }, [selectedRule, startAt, endAt, participantCount]);
+
+  const couponCtx = useMemo(
+    () => ({ baseAmount: fullPrice?.base_amount ?? 0, startAt, categorySlug: venue.category_slug }),
+    [fullPrice, startAt, venue.category_slug]
+  );
+  const couponDef = findCoupon(coupon);
+  const couponResult = couponDef ? evaluateCoupon(couponDef, couponCtx) : null;
+  const discount = couponResult?.ok ? couponResult.discount : 0;
+
   const breakdown = useMemo(() => {
     if (!selectedRule) return null;
-    return calculateBookingPrice({
-      rule: selectedRule,
-      startAt,
-      endAt,
-      participantCount,
+    return calculateBookingPrice({ rule: selectedRule, startAt, endAt, participantCount, discountAmount: discount });
+  }, [selectedRule, startAt, endAt, participantCount, discount]);
+  // Coins come off after the offer, up to half the booking; the server does the same sum.
+  const coinsOff = useCoins && breakdown ? coinsUsable(coinBalance, breakdown.total_amount) : 0;
+  const payable = breakdown ? Math.round((breakdown.total_amount - coinsOff) * 100) / 100 : 0;
+
+  // Remember the booking in progress, so leaving and coming back keeps it.
+  useEffect(() => {
+    if (!prefsChecked || phase === 3) return;
+    saveBookingDraft(venue.id, {
+      resourceId: selectedResourceId,
+      ruleId: selectedRuleId,
+      date: selectedDate,
+      startHour: slot.startHour,
+      players: participantCount,
+      coupon,
+      method,
     });
-  }, [selectedRule, startAt, endAt, participantCount]);
+  }, [prefsChecked, phase, venue.id, selectedResourceId, selectedRuleId, selectedDate, slot.startHour, participantCount, coupon, method]);
 
   // Let the phone's bottom bar show this slot's price (one price on the page, not two).
   useEffect(() => {
@@ -139,22 +211,74 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
     publishSelectedSlot({
       venueId: venue.id,
       label: slot.label,
-      price: breakdown.total_amount,
+      price: payable,
       peak: Boolean(breakdown.is_peak || breakdown.is_weekend),
     });
-  }, [breakdown, slot.label, venue.id]);
+  }, [breakdown, payable, slot.label, venue.id]);
   useEffect(() => () => publishSelectedSlot(null), []);
 
+  function resetForNewTry() {
+    setAlert(null);
+    setProblem(null);
+    setHeldWithoutOffer(null);
+  }
+
+  async function pay(hold: { bookingId: string; ref: string; total: number }, saved: number) {
+    setPhase(2);
+    try {
+      // Test switch for the simulated gateway: add ?pp-test=decline to the page address.
+      const simulateSuccess = !new URLSearchParams(window.location.search).has("pp-test");
+      const payRes = await fetch("/api/payments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingId: hold.bookingId, simulateSuccess }),
+      });
+      const payData = await payRes.json().catch(() => ({}));
+      if (!payRes.ok) {
+        setPhase(0);
+        setProblem({ kind: "failed", detail: explainPaymentError(payData.error) });
+        return;
+      }
+      if (payData.payment?.paymentStatus === "FAILED") {
+        setPhase(0);
+        setProblem({ kind: "declined" });
+        return;
+      }
+      saveBookingPrefs(venue.id, {
+        resourceId: selectedResource!.id,
+        ruleId: selectedRule!.id,
+        startHour: slot.startHour,
+        players: participantCount,
+      });
+      clearDraftCoupon(venue.id);
+      setCoupon(null);
+      setConfirmed({
+        ref: hold.ref,
+        pendingApproval: payData.payment?.bookingStatus === "PENDING_APPROVAL",
+        paid: hold.total,
+        saved,
+      });
+      setPhase(3);
+      clearClaimedCode();
+    } catch {
+      setPhase(0);
+      setProblem({ kind: "lost" });
+    } finally {
+      busyRef.current = false;
+    }
+  }
+
   async function handleConfirmBooking() {
-    if (!selectedResource || !selectedRule) return;
+    if (busyRef.current || !selectedResource || !selectedRule) return;
     if (selectedDate === defaultDate && slot.startHour <= currentHourIST) {
-      setError("That time slot has already passed today. Pick a later slot or tomorrow.");
+      setAlert({ kind: "past", text: "That time has already passed today." });
       return;
     }
+    busyRef.current = true;
+    resetForNewTry();
     setPhase(1);
-    setError(null);
-    setConfirmedRef(null);
 
+    const sendCoupon = couponResult?.ok ? couponDef!.code : undefined;
     try {
       const idempotencyKey = `web-${venue.id}-${selectedResource.id}-${startAt.toISOString()}-${Date.now()}`;
       const holdRes = await fetch("/api/bookings", {
@@ -168,47 +292,73 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
           endAt: endAt.toISOString(),
           participantCount,
           idempotencyKey,
+          couponCode: sendCoupon,
+          useCoins: coinsOff > 0 || undefined,
         }),
       });
-
-      const holdData = await holdRes.json();
+      const holdData = await holdRes.json().catch(() => ({}));
       if (!holdRes.ok) {
         setPhase(0);
-        setError(explainBookingError(holdData.error, holdRes.status));
+        setAlert(explainBookingError(holdData.error, holdRes.status));
+        busyRef.current = false;
         return;
       }
-      setPhase(2);
-
-      const payRes = await fetch("/api/payments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          bookingId: holdData.booking.booking_id,
-          simulateSuccess: true,
-        }),
-      });
-      const payData = await payRes.json();
-      if (!payRes.ok) {
+      const hold = {
+        bookingId: holdData.booking.booking_id as string,
+        ref: holdData.booking.booking_reference as string,
+        total: Number(holdData.booking.total_amount),
+      };
+      if (sendCoupon && !holdData.coupon?.applied) {
+        // Don't charge full price without asking first.
         setPhase(0);
-        setError(
-          `${payData.error ?? "The payment didn't go through"}. You haven't been charged. Tap Book again to retry, or pick another slot.`
-        );
+        setHeldWithoutOffer({ ...hold, reason: holdData.coupon?.reason ?? "The offer couldn't be added." });
+        busyRef.current = false;
         return;
       }
-
-      saveBookingPrefs(venue.id, {
-        resourceId: selectedResource.id,
-        ruleId: selectedRule.id,
-        startHour: slot.startHour,
-        players: participantCount,
-      });
-      setConfirmedRef(holdData.booking.booking_reference);
-      setPhase(3);
+      const coinsApplied = holdData.coins?.applied ? Number(holdData.coins.coins) : 0;
+      if (coinsOff > 0 && !coinsApplied) {
+        setPhase(0);
+        setHeldWithoutOffer({ ...hold, reason: `Coins couldn't be used: ${holdData.coins?.reason ?? "please try again."}` });
+        busyRef.current = false;
+        return;
+      }
+      await pay(hold, (holdData.coupon?.applied ? Number(holdData.coupon.discount) : 0) + coinsApplied);
     } catch {
       setPhase(0);
-      setError("Couldn't reach PlayPort. Check your internet connection and tap Book again. You haven't been charged.");
+      setAlert({ kind: "network", text: "Couldn't reach PlayPort, so nothing was booked and no money was taken." });
+      busyRef.current = false;
     }
   }
+
+  function payWithoutOffer() {
+    if (!heldWithoutOffer || busyRef.current) return;
+    busyRef.current = true;
+    const hold = heldWithoutOffer;
+    setHeldWithoutOffer(null);
+    // Only drop what failed: a coupon that did apply is already in the held total.
+    if (hold.reason.startsWith("Coins")) setUseCoins(false);
+    else setCoupon(null);
+    void pay(hold, 0);
+  }
+
+  function pickAnotherWayToPay() {
+    setProblem(null);
+    setMethod((m) => (m === "upi" ? "card" : "upi"));
+    document.getElementById("bw-pay")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function runAlertAction(kind: BookingAlert["kind"]) {
+    if (kind === "slot" || kind === "past") {
+      document.getElementById("bw-slots")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    } else if (kind === "players") {
+      setParticipantCount(selectedResource?.capacity ?? 1);
+      setAlert(null);
+    } else {
+      void handleConfirmBooking();
+    }
+  }
+
+  const savedNow = fullPrice && breakdown ? Math.max(0, fullPrice.total_amount - payable) : 0;
 
   return (
     <div className="sticky top-24 rounded-3xl border border-black/10 bg-white p-6 shadow-[0_20px_50px_-20px_rgba(9,9,11,0.18)]">
@@ -226,43 +376,39 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
       </div>
 
       <div className="mt-4">
-        <StepProgress steps={["Pick slot", "Hold", "Pay", "Done"]} current={phase} />
+        <StepProgress steps={["Pick slot", "Hold slot", "Pay", "Done"]} current={phase} />
       </div>
 
-      {phase === 3 && confirmedRef ? (
-        <div className="animate-fade-up mt-6 text-center" role="status">
-          <CheckmarkDraw />
-          <h3 className="mt-4 text-xl font-bold text-black">You&apos;re booked!</h3>
-          <p className="mt-1 text-sm text-zinc-700">
-            {selectedResource?.name} · {slot.label}
-          </p>
-          <p className="mt-1 text-xs text-zinc-600">
-            Booking ref <span className="font-semibold text-black tabular-nums">{confirmedRef}</span>
-          </p>
-          <div className="mt-5 grid gap-2">
-            <Link href="/bookings">
-              <Button variant="accent" size="lg" className="w-full">View my bookings</Button>
-            </Link>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="w-full"
-              onClick={() => {
-                setPhase(0);
-                setConfirmedRef(null);
-              }}
-            >
-              Book another slot
-            </Button>
-          </div>
+      {phase === 3 && confirmed ? (
+        <BookingConfirmed
+          pendingApproval={confirmed.pendingApproval}
+          bookingRef={confirmed.ref}
+          venueName={venue.name}
+          venueAddress={`${venue.address_line}, ${venue.locality}, ${venue.city}`}
+          lat={venue.latitude}
+          lng={venue.longitude}
+          court={selectedResource?.name ?? "Court"}
+          start={startAt}
+          end={endAt}
+          paid={confirmed.paid}
+          saved={confirmed.saved}
+          onBookAnother={() => {
+            setPhase(0);
+            setConfirmed(null);
+          }}
+        />
+      ) : submitting ? (
+        <div className="mt-5">
+          <PaymentProgress stage={phase === 1 ? "hold" : "pay"} method={method} />
         </div>
       ) : (
       <div className="mt-4 space-y-4">
-        {prefilled && (
+        {(restored || prefilled) && (
           <p className="flex items-center gap-1.5 rounded-xl bg-brand-tint px-3 py-2 text-xs font-medium text-black">
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand" />
-            Pre-filled from your last booking. Change anything below.
+            {restored
+              ? `We kept your choices from last time${couponResult?.ok ? `, with ${couponDef!.code} applied` : ""}. Change anything below.`
+              : "Pre-filled from your last booking. Change anything below."}
           </p>
         )}
         <div>
@@ -334,7 +480,7 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
           </div>
         </div>
 
-        <div>
+        <div id="bw-slots">
           <label className="mb-1.5 flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-zinc-600">
             <Clock className="h-3.5 w-3.5 text-brand" /> Time Slots
           </label>
@@ -354,7 +500,7 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
                     isPastSlot
                       ? "border-black/10 bg-zinc-100 text-zinc-600 cursor-not-allowed line-through"
                       : selectedSlotIdx === idx
-                      ? "border-brand bg-[#09090B] text-white shadow-xs cursor-pointer"
+                      ? "border-brand bg-brand text-white shadow-xs cursor-pointer"
                       : "border-black/10 bg-white text-zinc-700 hover:border-zinc-400 cursor-pointer"
                   }`}
                 >
@@ -365,74 +511,163 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
           </div>
         </div>
 
-        {breakdown && (
-          <div className="rounded-2xl bg-zinc-950 p-4 space-y-2 text-xs text-zinc-300">
+        {claimedNote && coupon === claimedNote && (
+          <p role="status" className="animate-fade-up flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+            <CheckCircle2 className="h-4 w-4 shrink-0" /> {claimedNote} from your claimed offer is filled in.
+          </p>
+        )}
+        <BookingOffers
+          ctx={couponCtx}
+          applied={coupon}
+          onApply={(code) => setCoupon(code)}
+          onRemove={() => {
+            // Removing it means they don't want it filled in again.
+            if (coupon === claimedNote) clearClaimedCode();
+            setClaimedNote(null);
+            setCoupon(null);
+          }}
+        />
+
+        {breakdown && fullPrice && (
+          <div className="space-y-2 rounded-2xl border border-black/10 bg-zinc-50 p-4 text-sm text-zinc-700">
             <div className="flex items-center justify-between">
-              <span>
-                Base Rate {breakdown.is_weekend ? "(Weekend)" : breakdown.is_peak ? "(Peak)" : ""}
-              </span>
-              <span className="font-semibold tabular-nums text-white">
-                {formatINR(breakdown.base_amount)}
-              </span>
+              <span>Court price {breakdown.is_weekend ? "(weekend)" : breakdown.is_peak ? "(peak hour)" : ""}</span>
+              <span className="font-semibold tabular-nums text-black">{formatINR(breakdown.base_amount)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span>Platform Fee &amp; GST (18%)</span>
-              <span className="font-semibold tabular-nums text-white">
-                {formatINR(breakdown.fees_amount)}
+              <span>Platform fee and GST</span>
+              <span className="font-semibold tabular-nums text-black">{formatINR(breakdown.fees_amount)}</span>
+            </div>
+            {discount > 0 && (
+              <div className="flex items-center justify-between font-semibold text-emerald-700">
+                <span>{couponDef!.code} offer</span>
+                <span className="tabular-nums">− {formatINR(discount)}</span>
+              </div>
+            )}
+            {couponDef && couponResult && !couponResult.ok && (
+              <p className="rounded-lg bg-white px-2.5 py-2 text-xs text-zinc-700">
+                <strong className="text-black">{couponDef.code} doesn&apos;t apply to this slot.</strong> {couponResult.reason}
+              </p>
+            )}
+            {coinsOff > 0 && (
+              <div className="flex items-center justify-between font-semibold text-emerald-700">
+                <span>PlayPort Coins</span>
+                <span className="tabular-nums">− {formatINR(coinsOff)}</span>
+              </div>
+            )}
+            <div className="flex items-end justify-between border-t border-black/10 pt-2.5">
+              <span className="font-bold text-black">Total payable</span>
+              <span className="flex items-baseline gap-2">
+                {savedNow > 0 && (
+                  <span className="text-sm font-medium tabular-nums text-zinc-500 line-through">{formatINR(fullPrice.total_amount)}</span>
+                )}
+                <span className="text-lg font-extrabold tabular-nums text-brand">{formatINR(payable)}</span>
               </span>
             </div>
-            <div className="flex items-center justify-between text-emerald-400">
-              <span>Discounts</span>
-              <span className="tabular-nums">- {formatINR(breakdown.discount_amount)}</span>
-            </div>
-            <div className="flex items-center justify-between border-t border-zinc-800 pt-2.5 text-sm font-bold text-white">
-              <span>Total Payable</span>
-              <span className="text-base font-extrabold tabular-nums text-brand">
-                {formatINR(breakdown.total_amount)}
-              </span>
-            </div>
+            {savedNow > 0 && (
+              <p className="flex items-center justify-center gap-1.5 rounded-full bg-emerald-50 py-1.5 text-xs font-bold text-emerald-800">
+                <BadgePercent className="h-4 w-4" /> You save {formatINR(savedNow)} on this booking
+              </p>
+            )}
           </div>
         )}
+
+        {breakdown && (
+          <div className="flex items-center gap-3 rounded-2xl border border-black/10 bg-white px-4 py-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand">
+              <Coins className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-black">Use wallet coins</span>
+              <span className="block text-xs text-zinc-500">
+                {coinBalance > 0
+                  ? useCoins
+                    ? `${formatINR(coinsOff)} off · ${formatINR(coinBalance - coinsOff)} left after this`
+                    : `You have ${formatINR(coinBalance)} · up to half the booking`
+                  : "No coins yet. Every game gives 5% back."}
+              </span>
+            </span>
+            <Switch label="Use wallet coins" checked={useCoins && coinBalance > 0} onChange={setUseCoins} disabled={coinBalance <= 0} />
+          </div>
+        )}
+
+        <PayMethodPicker value={method} onChange={setMethod} />
 
         <div className="flex items-start gap-2 rounded-2xl border border-black/10 bg-zinc-50 p-3 text-[11px] text-zinc-600">
           <ShieldCheck className="h-4 w-4 shrink-0 text-brand mt-0.5" />
           <span>
-            <strong className="text-black">Your slot is held for you.</strong> No one else
-            can book it while you check out.
+            <strong className="text-black">Your slot is held for 10 minutes</strong> while you pay. No one else
+            can book it.
           </span>
         </div>
 
-        {error && (
-          <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-            <div>
-              <p>{error}</p>
-              {error.toLowerCase().includes("sign in") && (
-                <Link href="/login" className="mt-1 inline-block font-bold underline">
-                  Go to Login &rarr;
-                </Link>
-              )}
+        {problem && (
+          <PaymentProblem
+            kind={problem.kind}
+            method={method}
+            detail={problem.detail}
+            onRetry={handleConfirmBooking}
+            onOtherMethod={pickAnotherWayToPay}
+          />
+        )}
+
+        {heldWithoutOffer && (
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4" role="alert">
+            <p className="text-sm font-bold text-black">Your offer couldn&apos;t be added</p>
+            <p className="mt-1 text-sm text-zinc-800">
+              {heldWithoutOffer.reason} Your slot is held for 10 minutes. Nothing has been charged yet.
+            </p>
+            <div className="mt-3 grid gap-2">
+              <Button type="button" variant="accent" onClick={payWithoutOffer}>
+                Pay {formatINR(heldWithoutOffer.total)} without the offer
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setHeldWithoutOffer(null)}>
+                Keep the offer and try later
+              </Button>
             </div>
           </div>
         )}
 
+        {alert && (
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-900" role="alert">
+            <p className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{alert.text}</span>
+            </p>
+            {alert.kind === "signin" ? (
+              <Link
+                href={`/login?next=/venues/${venue.slug}`}
+                className="mt-2.5 inline-flex h-9 items-center rounded-full bg-brand px-4 text-xs font-bold text-white"
+              >
+                Sign in to book
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => runAlertAction(alert.kind)}
+                className="mt-2.5 inline-flex h-9 items-center rounded-full bg-brand px-4 text-xs font-bold text-white active:scale-95 transition-transform cursor-pointer"
+              >
+                {alert.kind === "slot" || alert.kind === "past"
+                  ? "Pick another time"
+                  : alert.kind === "players"
+                    ? `Set players to ${selectedResource?.capacity ?? 1}`
+                    : "Try again"}
+              </button>
+            )}
+          </div>
+        )}
 
-        <Button
-          type="button"
-          variant="accent"
-          size="lg"
-          className="w-full text-base font-bold"
-          disabled={submitting}
-          onClick={handleConfirmBooking}
-        >
-          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {phase === 1 ? "Holding your slot…" : phase === 2 ? "Confirming payment…" : "Book slot now"}
-          {!submitting ? <ArrowRight className="h-4 w-4" strokeWidth={2} /> : null}
-        </Button>
-        {submitting && (
-          <p className="text-center text-xs text-zinc-600" aria-live="polite">
-            Keep this page open. This takes a few seconds.
-          </p>
+        {!problem && !heldWithoutOffer && (
+          <Button
+            type="button"
+            variant="accent"
+            size="lg"
+            className="w-full text-base font-bold"
+            onClick={handleConfirmBooking}
+          >
+            {breakdown ? `Pay ${formatINR(payable)} and book` : "Book slot"}
+            <ArrowRight className="h-4 w-4" strokeWidth={2} />
+          </Button>
         )}
       </div>
       )}
@@ -440,16 +675,25 @@ export function BookingWidget({ venue }: { venue: VenueSummary }) {
   );
 }
 
-/** Booking-engine errors rewritten to say what to do next. */
-function explainBookingError(raw: string | undefined, status: number): string {
+type BookingAlert = { kind: "signin" | "slot" | "players" | "past" | "network" | "generic"; text: string };
+
+/** Booking-engine errors rewritten to say what happened; each kind gets its own next step. */
+function explainBookingError(raw: string | undefined, status: number): BookingAlert {
   const msg = (raw ?? "").toLowerCase();
   if (status === 401 || msg.includes("sign in") || msg.includes("auth"))
-    return "Sign in to book. Your slot choice stays here while you do.";
+    return { kind: "signin", text: "Sign in to book. Your choices stay here while you do." };
   if (msg.includes("overlap") || msg.includes("unavailable") || msg.includes("already") || status === 409)
-    return "Someone just took this slot. Pick another time or date and tap Book again.";
+    return { kind: "slot", text: "Someone just took this slot. Nothing was charged." };
   if (msg.includes("capacity") || msg.includes("participant"))
-    return "Too many players for this court. Lower the number of players or choose a bigger court.";
-  if (msg.includes("past"))
-    return "That time has already passed. Pick a later slot.";
-  return `${raw ?? "We couldn't hold this slot"}. Try another slot, or tap Book again in a moment.`;
+    return { kind: "players", text: "Too many players for this court." };
+  if (msg.includes("past")) return { kind: "past", text: "That time has already passed." };
+  return { kind: "generic", text: `${raw ?? "We couldn't hold this slot"}. Nothing was charged.` };
+}
+
+/** Payment errors from the gateway, said plainly. */
+function explainPaymentError(raw: string | undefined): string {
+  const msg = (raw ?? "").toLowerCase();
+  if (msg.includes("expired")) return "Your 10-minute hold on the slot ran out before the payment finished, so the slot was released.";
+  if (msg.includes("status")) return "This booking was already paid or cancelled.";
+  return "The payment was cancelled before it completed.";
 }

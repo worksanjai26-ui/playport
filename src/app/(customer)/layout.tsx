@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { CustomerNavbar } from "@/components/customer/customer-navbar";
 import { MainBottomNavigation } from "@/components/customer/main-bottom-navigation";
-import { LocationPrompt } from "@/components/common/location-prompt";
 import { MotionHelpers } from "@/components/common/motion-helpers";
+import { OfflineGate } from "@/components/common/offline-gate";
 import { getAdminSession, hasRole } from "@/services/auth.service";
 import { getViewer } from "@/services/viewer.service";
 import { getConversationsForUser } from "@/services/social.service";
@@ -46,9 +46,10 @@ export default async function CustomerLayout({
         unreadMessagesCount={unreadMessagesCount}
         isDemo={demo}
       />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1">
+        <OfflineGate>{children}</OfflineGate>
+      </main>
       <MainBottomNavigation unreadMessagesCount={unreadMessagesCount} />
-      <LocationPrompt />
       <MotionHelpers />
     </div>
   );

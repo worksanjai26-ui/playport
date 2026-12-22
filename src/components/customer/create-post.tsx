@@ -1,5 +1,8 @@
 "use client";
 
+import { uploadWithProgress, type UploadProgress } from "@/lib/upload";
+import { UploadProgressBar } from "@/components/ui/progress-bar";
+
 import { useState } from "react";
 import Image from "next/image";
 import { Plus, X } from "lucide-react";
@@ -48,6 +51,7 @@ export function CreatePost({
   const [submitting, setSubmitting] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [uploadLabel, setUploadLabel] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -60,15 +64,10 @@ export function CreatePost({
 
     setError(null);
     setUploadingMedia(true);
-    setUploadLabel("Uploading photo...");
+    setUploadLabel(null);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await fetch("/api/storage/upload", {
-        method: "POST",
-        body: formData,
-      });
-      const data = await res.json();
+      const res = await uploadWithProgress(file, setUploadProgress);
+      const data = res.data;
       if (!res.ok || !data.url) {
         setError(data.error ?? "Photo upload failed.");
         setUploadLabel(null);
@@ -81,10 +80,11 @@ export function CreatePost({
           : "Photo attached"
       );
     } catch {
-      setError("Network error while uploading image.");
+      setError("The photo didn't upload because the connection dropped. Check your internet and pick it again.");
       setUploadLabel(null);
     } finally {
       setUploadingMedia(false);
+      setUploadProgress(null);
     }
   }
 
@@ -167,7 +167,7 @@ export function CreatePost({
           onClick={() => setOpen(true)}
           aria-label="New moment"
           title="New moment"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-white shadow-xs transition-colors hover:bg-[#E64D00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black cursor-pointer"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-xs transition-colors hover:bg-[#E64D00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black cursor-pointer"
         >
           <Plus className="h-5 w-5" strokeWidth={2.5} />
         </button>
@@ -211,8 +211,9 @@ export function CreatePost({
                     type="file"
                     accept="image/*"
                     onChange={handleFileChange}
-                    className="block w-full text-xs text-zinc-600 file:mr-3 file:rounded-xl file:border-0 file:bg-zinc-900 file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-brand cursor-pointer"
+                    className="block w-full text-xs text-zinc-600 file:mr-3 file:rounded-xl file:border-0 file:bg-brand file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-brand-hover cursor-pointer"
                   />
+                  {uploadProgress && <UploadProgressBar progress={uploadProgress} className="mt-2" />}
                   {uploadLabel && (
                     <p className="mt-1.5 text-[11px] font-semibold text-emerald-700">
                       {uploadLabel}
@@ -239,7 +240,7 @@ export function CreatePost({
                   </div>
 
                   {mediaUrl && (
-                    <div className="relative mt-3 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-[#09090B] ring-1 ring-black/10">
+                    <div className="relative mt-3 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-zinc-100 ring-1 ring-black/10">
                       <Image
                         src={mediaUrl}
                         alt="Selected preview"
@@ -331,10 +332,10 @@ export function CreatePost({
                 type="submit"
                 variant="accent"
                 size="lg"
-                disabled={submitting || uploadingMedia}
+                loading={submitting || uploadingMedia}
                 className="w-full font-bold"
               >
-                {uploadingMedia ? "Uploading photo..." : submitting ? "Publishing..." : "Share moment"}
+                {uploadingMedia ? (uploadProgress?.stage === "sending" ? `Uploading photo ${uploadProgress.percent}%` : "Saving photo…") : submitting ? "Sharing moment…" : "Share moment"}
               </Button>
             </form>
           </div>

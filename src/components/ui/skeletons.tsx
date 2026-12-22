@@ -2,8 +2,8 @@
  * Loading skeletons shaped like each screen, so the swap to real content is a
  * quiet hand-off rather than a jump. Shown only while a page's data streams in.
  */
-function Bar({ className = "" }: { className?: string }) {
-  return <div className={`skeleton ${className}`} />;
+function Bar({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
+  return <div className={`skeleton ${className}`} style={style} />;
 }
 
 function Shell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
@@ -51,21 +51,19 @@ export function HomeSkeleton() {
 }
 
 export function ExploreSkeleton() {
+  // Same shapes as the results: search, filter chips, count, then a row of cards per sport.
   return (
     <Shell wide>
-      <Bar className="h-8 w-40" />
-      <Bar className="h-12 w-full rounded-xl" />
-      <div className="flex gap-3 overflow-hidden">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Bar key={i} className="h-24 w-28 shrink-0" />
+      <Bar className="h-12 w-full !rounded-full" />
+      <div className="flex gap-2 overflow-hidden">
+        {[28, 24, 32, 24].map((w, i) => (
+          <Bar key={i} className="h-10 shrink-0 !rounded-full" style={{ width: `${w * 4}px` }} />
         ))}
       </div>
-      <div className="flex gap-2">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Bar key={i} className="h-9 w-24 rounded-full" />
-        ))}
-      </div>
-      <Bar className="h-5 w-32" />
+      <Bar className="h-4 w-28" />
+      <Bar className="h-6 w-36" />
+      <CardRail />
+      <Bar className="h-6 w-32" />
       <CardRail />
     </Shell>
   );

@@ -4,64 +4,94 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { VerifiedTick } from "@/components/ui/verified-tick";
-import { LayoutGrid, Search, Users } from "lucide-react";
+import { Camera, Search, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { communityRecent } from "@/lib/recent-searches";
+import { EmptyState } from "@/components/ui/empty-state";
 import { CommunityPost as CommunityPostCard } from "@/components/customer/community-post";
-import { forgivingFilter } from "@/lib/search/forgiving";
+import { forgivingFilter, suggestCorrection } from "@/lib/search/forgiving";
 import { CreatePost } from "@/components/customer/create-post";
-import { GlideTabs } from "@/components/ui/glide-tabs";
 import type { CommunityPost, SocialUserProfile, VenueSummary } from "@/types";
 
 interface CommunityScreenProps {
   initialPosts: CommunityPost[];
   profiles: SocialUserProfile[];
   venues: VenueSummary[];
-  initialView?: "feed" | "players";
   currentUserName: string;
   currentUsername: string;
+  /** From /community?q=, set by the Community search screen. */
+  initialQuery?: string;
 }
-
-const SPORT_FILTERS = [
-  "All",
-  "Football",
-  "Badminton",
-  "Swimming",
-  "Tennis",
-  "Gaming",
-  "Gym & Fitness",
-];
 
 export function CommunityScreen({
   initialPosts,
   profiles,
   venues,
-  initialView = "feed",
   currentUserName,
   currentUsername,
+  initialQuery = "",
 }: CommunityScreenProps) {
-  const [view, setView] = useState<"feed" | "players">(initialView);
-  const [sportFilter, setSportFilter] = useState("All");
+  const router = useRouter();
   const [posts, setPosts] = useState<CommunityPost[]>(initialPosts);
   const [shareNote, setShareNote] = useState<string | null>(null);
-  const [playerQuery, setPlayerQuery] = useState("");
+  // One search for both athletes and moments; empty shows the whole feed.
+  const [query, setQueryState] = useState(initialQuery);
+  // Clearing the search also clears ?q= from the address.
+  function setQuery(next: string) {
+    setQueryState(next);
+    if (!next && initialQuery) router.replace("/community", { scroll: false });
+  }
+  // The filter chips were removed: search covers athletes, sports and #tags.
+  const show = "all" as "all" | "athletes" | "moments";
+  const sport = null as string | null;
+  const q = query.trim().replace(/^[@#]/, "");
 
-  const shownPlayers = useMemo(
+  const correction = useMemo(
     () =>
-      forgivingFilter(profiles, playerQuery.replace(/^@/, ""), (p) => [
+      q
+        ? suggestCorrection(q, [
+            ...profiles.flatMap((p) => [p.full_name, p.username, ...p.favorite_sports]),
+            ...posts.flatMap((p) => [p.sport_category, p.venue_name ?? "", ...p.hashtags]),
+          ])
+        : null,
+    [q, profiles, posts]
+  );
+
+
+  const searchedPlayers = useMemo(
+    () =>
+      q
+        ? forgivingFilter(profiles, q, (p) => [
         p.full_name,
         p.username,
         p.location,
         ...p.favorite_sports,
-      ]),
-    [profiles, playerQuery]
+          ]).slice(0, 6)
+        : // No search words: list players only when a sport or "Athletes" is picked.
+          sport || show === "athletes"
+          ? profiles
+          : [],
+    [profiles, q, sport, show]
   );
 
-  const feedPosts = useMemo(() => {
-    return sportFilter === "All"
-      ? posts
-      : posts.filter((p) =>
-          p.sport_category.toLowerCase().includes(sportFilter.toLowerCase())
-        );
-  }, [posts, sportFilter]);
+  const searchedPosts = useMemo(
+    () =>
+      q
+        ? forgivingFilter(posts, q, (p) => [
+            p.author_name,
+            p.author_username,
+            p.caption,
+            p.sport_category,
+            p.venue_name ?? "",
+            p.location_name ?? "",
+            ...p.hashtags,
+          ])
+        : posts,
+    [posts, q]
+  );
+  const shownPlayers = show === "moments" ? [] : sport ? searchedPlayers.filter((p) => p.favorite_sports.includes(sport)) : searchedPlayers;
+  const feedPosts = show === "athletes" ? [] : sport ? searchedPosts.filter((p) => p.sport_category === sport) : searchedPosts;
+  const filtering = Boolean(q) || show !== "all" || sport !== null;
 
   async function toggleLike(postId: string) {
     let nextActive = true;
@@ -169,61 +199,42 @@ export function CommunityScreen({
   return (
     <div className="mx-auto max-w-5xl px-4 pt-3 pb-6 sm:px-6 sm:pt-5 sm:pb-8 space-y-5">
       <h1 className="sr-only">Community</h1>
-      {/* Feed | Athletes tabs, with the + New moment button beside them */}
+      {/* Search (athletes and moments) with the round + New moment button beside it */}
       <div className="flex items-center gap-3">
-        <GlideTabs
-          ariaLabel="Community sections"
-          value={view}
-          onChange={setView}
-          className="min-w-0 flex-1"
-          items={[
-            { key: "feed", label: "Feed", icon: LayoutGrid },
-            { key: "players", label: "Athletes", icon: Users },
-          ]}
-        />
-        <CreatePost
-          iconOnly
-          venues={venues}
-          authorName={currentUserName}
-          authorUsername={currentUsername}
-          onCreated={(newPost) => {
-            setPosts((prev) => [newPost, ...prev]);
-            setView("feed");
-          }}
-        />
-      </div>
-
-      {view === "players" ? (
-        <label className="flex h-11 items-center gap-2 rounded-2xl bg-zinc-100 px-3.5 focus-within:ring-2 focus-within:ring-black">
-          <Search className="h-4 w-4 shrink-0 text-zinc-600" />
-          <span className="sr-only">Search athletes</span>
-          <input
-            type="search"
-            enterKeyHint="search"
-            value={playerQuery}
-            onChange={(e) => setPlayerQuery(e.target.value)}
-            placeholder="Search"
-            className="w-full bg-transparent text-sm font-medium text-black placeholder:text-zinc-500 outline-none"
+        {/* On the search screen this same spot turns into the back button. */}
+        <span className="animate-morph-in flex shrink-0">
+          <CreatePost
+            iconOnly
+            venues={venues}
+            authorName={currentUserName}
+            authorUsername={currentUsername}
+            onCreated={(newPost) => {
+              setPosts((prev) => [newPost, ...prev]);
+              setQuery("");
+            }}
           />
-        </label>
-      ) : (
-        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-          {SPORT_FILTERS.map((sport) => (
+        </span>
+        {/* Opens the Community search screen: recent, popular, athletes and #tags as you type. */}
+        <div className="relative min-w-0 flex-1">
+          <Link
+            href={`/community/search${query ? `?q=${encodeURIComponent(query)}` : ""}`}
+            className="flex h-12 items-center gap-2 rounded-full bg-zinc-100 px-4 pr-12 text-sm font-medium"
+          >
+            <Search className="h-4 w-4 shrink-0 text-zinc-600" />
+            <span className={`truncate ${query ? "text-black" : "text-[13px] font-normal text-zinc-500"}`}>{query || "Search athletes, sports, #tags"}</span>
+          </Link>
+          {query && (
             <button
-              key={sport}
               type="button"
-              onClick={() => setSportFilter(sport)}
-              className={`h-9 whitespace-nowrap rounded-full px-4 text-xs font-semibold transition-colors cursor-pointer ${
-                sportFilter === sport
-                  ? "bg-brand text-white"
-                  : "border border-black/10 bg-white text-zinc-700 hover:border-black/30"
-              }`}
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-2.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-300/70 text-black cursor-pointer"
             >
-              {sport}
+              <X className="h-4 w-4" />
             </button>
-          ))}
+          )}
         </div>
-      )}
+      </div>
 
       {shareNote && (
         <div className="rounded-2xl border border-brand/30 bg-brand-tint px-4 py-2 text-xs font-semibold text-black">
@@ -231,39 +242,50 @@ export function CommunityScreen({
         </div>
       )}
 
-      {view === "feed" && (
-        <div className="mx-auto max-w-2xl space-y-5">
-          {feedPosts.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center text-sm text-zinc-500">
-              No {sportFilter} moments yet. Share the first one!
-            </div>
-          ) : (
-            feedPosts.map((post) => (
-              <CommunityPostCard
-                key={post.id}
-                post={post}
-                onToggleLike={toggleLike}
-                onToggleSave={toggleSave}
-                onAddComment={handleAddComment}
-                onShare={handleShare}
-              />
-            ))
-          )}
+      {filtering && (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1" aria-live="polite">
+          <p className="text-sm text-black">
+            <span className="font-bold tabular-nums">
+              {[
+                show !== "moments" && `${shownPlayers.length} ${shownPlayers.length === 1 ? "athlete" : "athletes"}`,
+                show !== "athletes" && `${feedPosts.length} ${feedPosts.length === 1 ? "moment" : "moments"}`,
+              ]
+                .filter(Boolean)
+                .join(" and ")}
+            </span>
+            {q && (
+              <>
+                {" "}for <span className="font-bold">&ldquo;{correction ?? q}&rdquo;</span>
+              </>
+            )}
+            {correction && (
+              <span className="block text-xs text-zinc-600">
+                You searched for &ldquo;{q}&rdquo;. We fixed the spelling.
+              </span>
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+            }}
+            className="h-9 text-sm font-semibold text-brand cursor-pointer"
+          >
+            Clear all
+          </button>
         </div>
       )}
 
       {/* Athletes: plain, compact account rows (no boxes, no Follow button). */}
-      {view === "players" && (
+      {shownPlayers.length > 0 && (
+        <section aria-label="Athletes">
+        <h2 className="mb-1 text-sm font-bold text-zinc-500">Athletes</h2>
         <ul className="-mx-1 divide-y divide-black/[0.04]">
-          {shownPlayers.length === 0 && (
-            <li className="py-10 text-center text-sm text-zinc-600">
-              No athletes match &ldquo;{playerQuery}&rdquo;. Try a name, @username, sport or area.
-            </li>
-          )}
           {shownPlayers.map((player) => (
             <li key={player.id}>
               <Link
                 href={`/community/users/${encodeURIComponent(player.username)}`}
+                onClick={() => q && communityRecent.add(query)}
                 className="flex items-center gap-3 rounded-xl px-1 py-2 transition-colors hover:bg-black/[0.03]"
               >
                 <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-zinc-100">
@@ -284,7 +306,48 @@ export function CommunityScreen({
             </li>
           ))}
         </ul>
+        </section>
       )}
+
+      {(show !== "athletes" || shownPlayers.length === 0) && (!filtering || feedPosts.length > 0 || shownPlayers.length === 0) && (
+        <div className="mx-auto max-w-2xl space-y-5">
+          {filtering && feedPosts.length > 0 && shownPlayers.length > 0 && <h2 className="text-sm font-bold text-zinc-500">Moments</h2>}
+          {feedPosts.length === 0 ? (
+            filtering ? (
+              <EmptyState
+                icon={Search}
+                title={q ? `Nothing for “${query.trim()}”` : "Nothing matches these filters"}
+                body="Search finds athletes and moments by name, @username, sport, arena or hashtag."
+                action={{
+                  label: "Clear search and filters",
+                  onClick: () => {
+                    setQuery("");
+
+                  },
+                }}
+              />
+            ) : (
+              <EmptyState
+                icon={Camera}
+                title="No moments yet"
+                body="Photos players share from their games show up here. Tap + to post yours."
+              />
+            )
+          ) : (
+            feedPosts.map((post) => (
+              <CommunityPostCard
+                key={post.id}
+                post={post}
+                onToggleLike={toggleLike}
+                onToggleSave={toggleSave}
+                onAddComment={handleAddComment}
+                onShare={handleShare}
+              />
+            ))
+          )}
+        </div>
+      )}
+
     </div>
   );
 }

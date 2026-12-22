@@ -1,129 +1,111 @@
 import Link from "next/link";
-import {
-  Building2,
-  CalendarCheck,
-  Clock,
-  IndianRupee,
-  TrendingUp,
-  CheckCircle2,
-  AlertCircle,
-} from "lucide-react";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { CalendarCheck, ChevronRight, Clock, Hourglass, IndianRupee, Plus } from "lucide-react";
 import { formatINR } from "@/lib/utils";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getAuthenticatedUser } from "@/services/auth.service";
+import { getOwnerOverview } from "@/services/owner.service";
+import { ApprovalSteps, approvalLabel } from "@/components/owner/approval-steps";
+import { BookingRow, summarize } from "@/components/owner/owner-bookings";
 
-export const metadata = { title: "Owner dashboard" };
+export const metadata = { title: "Owner Studio" };
 
-export default function OwnerDashboardPage() {
-  const configured = isSupabaseConfigured();
+export default async function OwnerDashboardPage() {
+  const user = await getAuthenticatedUser();
+  const { venues, bookings } = user ? await getOwnerOverview(user.userId) : { venues: [], bookings: [] };
+  const s = summarize(bookings);
+  const firstName = (user?.fullName ?? "").split(" ")[0];
 
-  const metrics = [
-    { label: "Total Venues", value: "0", note: "Approved & Draft facilities", icon: Building2 },
-    { label: "Total Bookings", value: "0", note: "All-time reservations", icon: CalendarCheck },
-    { label: "Today's Bookings", value: "0", note: "Scheduled today (IST)", icon: Clock },
-    { label: "Upcoming Bookings", value: "0", note: "Confirmed future slots", icon: TrendingUp },
-    { label: "Completed Bookings", value: "0", note: "Fulfilled sessions", icon: CheckCircle2 },
-    { label: "Pending Bookings", value: "0", note: "Awaiting payment / approval", icon: AlertCircle },
-    { label: "Total Booking Revenue", value: formatINR(0), note: "Gross booking value", icon: IndianRupee },
-    { label: "Monthly Revenue", value: formatINR(0), note: "Current billing month", icon: IndianRupee },
+  const stats = [
+    { label: "Today", value: String(s.today.length), note: s.today.length === 1 ? "booking" : "bookings", icon: CalendarCheck },
+    { label: "Coming up", value: String(s.upcoming.length), note: "confirmed", icon: Clock },
+    { label: "Waiting for you", value: String(s.waiting.length), note: "to accept", icon: Hourglass },
+    { label: "This month", value: formatINR(s.monthEarnings), note: "you earn", icon: IndianRupee },
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-extrabold uppercase text-black">
-            Partner Overview
-          </h1>
-          <p className="text-sm text-zinc-500">
-            Manage Chennai arenas, flexible pricing models, slot availability &amp; payouts.
+    <div className="space-y-5">
+      {firstName && <p className="text-base font-semibold text-black">Hi {firstName} 👋</p>}
+
+      {venues.length === 0 ? (
+        <section className="rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
+          <p className="text-base font-bold text-black">Add your first venue</p>
+          <p className="mt-1 text-sm text-zinc-600">
+            Players can book you once we approve it. Here&apos;s how it works:
           </p>
-        </div>
-        <Link href="/owner/venues">
-          <Button variant="accent">+ Add Business / Venue</Button>
-        </Link>
-      </div>
-
-      {!configured && (
-        <div className="rounded-2xl border border-zinc-800 bg-[#09090B] p-4 text-xs text-zinc-300">
-          Sign in as a venue owner to see your live bookings and earnings here.
-        </div>
-      )}
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map((m) => {
-          const Icon = m.icon;
-          return (
-            <Card key={m.label}>
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-                  {m.label}
-                </span>
-                <Icon className="h-4 w-4 text-brand" />
-              </CardHeader>
-              <CardContent>
-                <div className="font-mono-tech text-2xl font-extrabold text-black">
-                  {m.value}
+          <div className="mt-4">
+            <ApprovalSteps />
+          </div>
+          <Link
+            href="/owner/venues?add=1"
+            className="mt-4 flex h-12 items-center justify-center gap-2 rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand-hover"
+          >
+            <Plus className="h-5 w-5" /> Add a venue
+          </Link>
+        </section>
+      ) : (
+        <>
+          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {stats.map((m) => {
+              const Icon = m.icon;
+              return (
+                <div key={m.label} className="rounded-2xl border border-black/10 bg-white p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs font-semibold text-zinc-600">{m.label}</span>
+                    <Icon className="h-4 w-4 shrink-0 text-brand" />
+                  </div>
+                  <p className="mt-1 truncate text-xl font-extrabold tabular-nums text-black">{m.value}</p>
+                  <p className="text-xs text-zinc-500">{m.note}</p>
                 </div>
-                <p className="mt-1 text-xs text-zinc-500">{m.note}</p>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+              );
+            })}
+          </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <h2 className="font-display text-xl font-extrabold uppercase text-black">
-              Weekly Booking Volume
-            </h2>
-            <p className="text-xs text-zinc-500">
-              Bookings across your venues
-            </p>
-          </CardHeader>
-          <CardContent>
-            <div className="flex h-44 items-end gap-3 rounded-xl bg-zinc-950 p-4">
-              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
-                <div key={day} className="flex-1 flex flex-col items-center gap-2">
-                  <div className="w-full rounded-t-lg bg-brand/40 h-3" />
-                  <span className="font-mono-tech text-[11px] font-bold text-zinc-400">{day}</span>
-                </div>
-              ))}
+          <section className="rounded-2xl border border-black/10 bg-white">
+            <div className="flex items-center justify-between px-4 pt-3.5">
+              <p className="text-sm font-bold text-black">Your venues</p>
+              <Link href="/owner/venues" className="flex h-11 items-center text-sm font-semibold text-brand">
+                See all
+              </Link>
             </div>
-          </CardContent>
-        </Card>
+            <ul className="divide-y divide-black/5">
+              {venues.slice(0, 3).map((v) => {
+                const tag = approvalLabel(v.approval_status);
+                return (
+                  <li key={v.id}>
+                    <Link href="/owner/venues" className="flex min-h-14 items-center gap-3 px-4 py-2.5">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-black">{v.name}</span>
+                        <span className="block truncate text-xs text-zinc-500">{v.locality}</span>
+                      </span>
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${tag.tone}`}>{tag.text}</span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
 
-        <Card>
-          <CardHeader>
-            <h2 className="font-display text-xl font-extrabold uppercase text-black">
-              Quick Partner Actions
-            </h2>
-            <p className="text-xs text-zinc-500">
-              Owners cannot self-approve venues; Platform Admins review submissions.
-            </p>
-          </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2">
-            <Link href="/owner/venues" className="rounded-xl border border-black/10 p-3.5 hover:border-brand">
-              <p className="text-sm font-bold text-black">Register Business</p>
-              <p className="text-xs text-zinc-500">Submit KYC docs &amp; GPS coordinates</p>
-            </Link>
-            <Link href="/owner/pricing" className="rounded-xl border border-black/10 p-3.5 hover:border-brand">
-              <p className="text-sm font-bold text-black">Configure Pricing</p>
-              <p className="text-xs text-zinc-500">Hourly, Pass, Per-Person or Per-Game</p>
-            </Link>
-            <Link href="/owner/availability" className="rounded-xl border border-black/10 p-3.5 hover:border-brand">
-              <p className="text-sm font-bold text-black">Manage Schedule</p>
-              <p className="text-xs text-zinc-500">Set hours, breaks &amp; manual blocks</p>
-            </Link>
-            <Link href="/owner/earnings" className="rounded-xl border border-black/10 p-3.5 hover:border-brand">
-              <p className="text-sm font-bold text-black">View Net Payouts</p>
-              <p className="text-xs text-zinc-500">After platform commission snapshot</p>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
+          <section className="rounded-2xl border border-black/10 bg-white">
+            <div className="flex items-center justify-between px-4 pt-3.5">
+              <p className="text-sm font-bold text-black">Next bookings</p>
+              <Link href="/owner/bookings" className="flex h-11 items-center text-sm font-semibold text-brand">
+                See all
+              </Link>
+            </div>
+            {s.upcoming.length === 0 && s.waiting.length === 0 ? (
+              <p className="px-4 pb-4 text-sm text-zinc-600">
+                No bookings coming up. New bookings show here as soon as players pay.
+              </p>
+            ) : (
+              <ul className="divide-y divide-black/5">
+                {[...s.waiting, ...s.upcoming].slice(0, 4).map((b) => (
+                  <BookingRow key={b.id} booking={b} />
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 }

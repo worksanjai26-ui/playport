@@ -5,13 +5,16 @@ export function BrandLogo({
   href = "/",
   subtitle,
   dark = false,
+  compact = false,
 }: {
   href?: string;
   subtitle?: string;
   dark?: boolean;
+  /** Just the emblem, for tight app bars. */
+  compact?: boolean;
 }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-3 group">
+    <Link href={href} aria-label={compact ? "PlayPort Owner Studio home" : undefined} className="inline-flex min-w-0 items-center gap-2.5 group min-[360px]:gap-3">
       <span
         className={`relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#0A0A0D] transition-transform duration-300 group-hover:scale-105 ${
           dark
@@ -28,9 +31,9 @@ export function BrandLogo({
           priority
         />
       </span>
-      <span className="flex flex-col leading-none">
+      {!compact && <span className="flex flex-col leading-none">
         <span
-          className={`font-display text-2xl font-extrabold uppercase tracking-tight ${
+          className={`font-display text-xl font-extrabold uppercase tracking-tight min-[360px]:text-2xl ${
             dark ? "text-white" : "text-black"
           }`}
         >
@@ -38,14 +41,14 @@ export function BrandLogo({
         </span>
         {subtitle && (
           <span
-            className={`mt-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] ${
+            className={`mt-0.5 hidden whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.14em] min-[360px]:block ${
               dark ? "text-zinc-400" : "text-zinc-500"
             }`}
           >
             {subtitle}
           </span>
         )}
-      </span>
+      </span>}
     </Link>
   );
 }

@@ -28,23 +28,23 @@ export function AdminShell({
 }) {
   return (
     <div className="min-h-screen flex bg-background">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-zinc-800 bg-[#09090B] text-zinc-300 lg:flex">
-        <div className="p-5 border-b border-zinc-800">
-          <BrandLogo href="/admin/dashboard" dark subtitle="Admin Governance" />
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-black/10 bg-white text-black lg:flex">
+        <div className="p-5 border-b border-black/10">
+          <BrandLogo href="/admin/dashboard" subtitle="Admin Console" />
         </div>
         <ShellSidebarNav items={ADMIN_NAV} />
-        <div className="border-t border-zinc-800 p-4 space-y-2.5">
+        <div className="border-t border-black/10 p-4 space-y-2.5">
           {adminEmail && (
-            <p className="truncate text-[11px] font-semibold text-zinc-400">
+            <p className="truncate text-[11px] font-semibold text-zinc-600">
               {adminEmail}
             </p>
           )}
           <form action="/api/auth/logout" method="post">
             <button
               type="submit"
-              className="flex w-full items-center gap-2 rounded-lg border border-zinc-800 px-3 py-2 text-xs font-bold uppercase tracking-wider text-zinc-300 hover:border-rose-500/50 hover:text-rose-400 cursor-pointer"
+              className="flex w-full items-center gap-2 min-h-11 rounded-lg border border-black/10 px-3 text-sm font-semibold text-black hover:bg-brand-tint cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" /> Sign Out
+              <LogOut className="h-4 w-4 text-brand" /> Sign out
             </button>
           </form>
         </div>

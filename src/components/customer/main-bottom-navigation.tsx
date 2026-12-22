@@ -34,7 +34,7 @@ export const MOBILE_NAV_TABS: BottomNavItem[] = [
     key: "explore",
     label: "Explore",
     href: "/explore",
-    matchPrefixes: ["/explore", "/categories", "/venues"],
+    matchPrefixes: ["/explore", "/search", "/categories", "/venues"],
     icon: Compass,
   },
   {
@@ -75,6 +75,8 @@ export function MainBottomNavigation({
   unreadMessagesCount?: number;
 }) {
   const pathname = usePathname();
+  // Full-screen pages with their own back button.
+  if (pathname === "/settings") return null;
 
   return (
     <nav

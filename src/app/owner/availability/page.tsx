@@ -1,33 +1,44 @@
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { CalendarOff, Clock, ShieldCheck } from "lucide-react";
+import { getAuthenticatedUser } from "@/services/auth.service";
+import { getOwnerVenueDetails } from "@/services/owner.service";
+import { HoursEditor } from "@/components/owner/hours-editor";
 
-export const metadata = { title: "Availability" };
+export const metadata = { title: "Opening hours · Owner Studio" };
 
-export default function OwnerAvailabilityPage() {
+const POINTS = [
+  { icon: Clock, text: "Players can only book slots inside your opening hours." },
+  { icon: CalendarOff, text: "Holidays, repairs and slots you block can't be booked." },
+  { icon: ShieldCheck, text: "Two players can never book the same slot." },
+];
+
+export default async function OwnerAvailabilityPage() {
+  const user = await getAuthenticatedUser();
+  const details = user ? await getOwnerVenueDetails(user.userId) : [];
+
   return (
-    <div className="space-y-6 max-w-5xl">
-      <div>
-        <h1 className="font-display text-3xl font-extrabold uppercase text-black">
-          Availability &amp; Operating Hours
-        </h1>
-        <p className="text-sm text-zinc-500">
-          Weekly opening hours, breaks, holidays and courts you&apos;ve blocked off.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <section className="rounded-2xl border border-black/10 bg-white p-4">
+        <p className="text-sm font-bold text-black">When players can book you</p>
+        <ul className="mt-3 space-y-2.5">
+          {POINTS.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-start gap-3 text-sm text-zinc-700">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand">
+                <Icon className="h-4 w-4" />
+              </span>
+              <span className="pt-1.5">{text}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-xs text-zinc-500">All times are India time (IST).</p>
+      </section>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <h2 className="font-display text-xl font-extrabold uppercase text-black">
-            Automatic Double-Booking &amp; Block Protection
-          </h2>
-          <Badge variant="success">Asia/Kolkata IST</Badge>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm text-slate-600">
-          <p>
-            Players can&apos;t book a slot that falls on a holiday, maintenance time, special closure or a block you added.
-          </p>
-        </CardContent>
-      </Card>
+      {details.length === 0 ? (
+        <p className="rounded-2xl border border-black/10 bg-white p-4 text-sm text-zinc-600">
+          Add a venue first. Then set its opening hours here.
+        </p>
+      ) : (
+        <HoursEditor details={details} />
+      )}
     </div>
   );
 }

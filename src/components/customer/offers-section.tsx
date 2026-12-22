@@ -4,10 +4,12 @@ import { useState } from "react";
 import { PriceTag } from "@/components/ui/price-tag";
 import Image from "next/image";
 import Link from "next/link";
-import { Bookmark, Check, Copy, Tag, ArrowRight } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Bookmark, Check, Copy, Tag, ArrowRight, Timer } from "lucide-react";
+import { saveClaimedCode } from "@/lib/claimed-code";
+import { OfferStamp, splitDiscount } from "@/components/ui/offer-stamp";
 import { Button } from "@/components/ui/button";
 import type { FeedItem } from "@/types";
+import { endsLabel } from "@/lib/coupons";
 
 interface OffersSectionProps {
   offers: FeedItem[];
@@ -31,15 +33,22 @@ export function OffersSection({
   }
 
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:overflow-visible md:px-0">
+    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto no-scrollbar px-4 pt-1 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:overflow-visible md:px-0">
       {offers.map((offer) => {
         const isSaved = Boolean(savedIds[offer.id]);
         return (
+          <div key={offer.id} className="relative w-[82%] shrink-0 snap-start pt-3 pl-3 sm:w-[46%] md:w-auto">
+          {offer.discount_text && (
+            <OfferStamp
+              {...splitDiscount(offer.discount_text)}
+              size={70}
+              className="absolute top-0 left-0 z-10 -rotate-12"
+            />
+          )}
           <div
-            key={offer.id}
-            className="group relative flex w-[82%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-black border-brand/30 bg-brand-tint transition-all hover:border-brand sm:w-[46%] md:w-auto"
+            className="group relative flex h-full flex-col overflow-hidden rounded-2xl border has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-black border-brand/30 bg-brand-tint transition-all hover:border-brand"
           >
-            <div className="relative h-28 w-full bg-[#09090B]">
+            <div className="relative h-32 w-full bg-zinc-100">
               <Image
                 src={offer.image_url}
                 alt={offer.title}
@@ -48,13 +57,6 @@ export function OffersSection({
                 className="object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-              <div className="absolute top-3 left-3 flex items-center gap-2">
-                {offer.discount_text && (
-                  <Badge variant="accent" className="text-[10px] font-extrabold uppercase">
-                    {offer.discount_text}
-                  </Badge>
-                )}
-              </div>
               <button
                 type="button"
                 onClick={() => onToggleSave(offer.id)}
@@ -76,9 +78,6 @@ export function OffersSection({
                   {offer.title}
                 </Link>
               </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 line-clamp-2">
-                {offer.description}
-              </p>
               {offer.offer_price != null && (
                 <PriceTag
                   className="mt-2.5"
@@ -114,17 +113,20 @@ export function OffersSection({
                 )}
               </div>
 
-              <div className="mt-auto flex items-center justify-between gap-3 pt-3">
-                <span className="text-[11px] font-medium text-zinc-600">
-                  {offer.valid_until
-                    ? `Valid till ${new Intl.DateTimeFormat("en-IN", {
-                        day: "2-digit",
-                        month: "short",
-                        timeZone: "Asia/Kolkata",
-                      }).format(new Date(offer.valid_until))}`
-                    : "Limited time"}
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
+                <span
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-red-50 px-2 py-1 text-[11px] font-bold text-red-700 ring-1 ring-red-200"
+                  suppressHydrationWarning
+                >
+                  <Timer className="h-3.5 w-3.5 shrink-0" />
+                  {offer.valid_until ? endsLabel(new Date(offer.valid_until)) : "Limited time"}
                 </span>
-                <Link href={offer.cta_href} className="relative z-[2]">
+                <Link
+                  href={offer.cta_href}
+                  className="relative z-[2]"
+                  // The code goes with them, so checkout fills it in.
+                  onClick={() => offer.promo_code && saveClaimedCode(offer.promo_code)}
+                >
                   <Button variant="accent" size="sm" className="text-xs font-bold">
                     {offer.cta_label}
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -132,6 +134,7 @@ export function OffersSection({
                 </Link>
               </div>
             </div>
+          </div>
           </div>
         );
       })}

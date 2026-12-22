@@ -1,38 +1,22 @@
-import { Card, CardContent } from "@/components/ui/card";
+import Link from "next/link";
+import { getAuthenticatedUser } from "@/services/auth.service";
+import { getOwnerVenueDetails } from "@/services/owner.service";
+import { CourtsEditor } from "@/components/owner/courts-editor";
 
-export const metadata = { title: "Pricing" };
+export const metadata = { title: "Prices · Owner Studio" };
 
-const PRICING_MODELS = [
-  { name: "By the hour", example: "Turf: ₹1,200 an hour, ₹1,600 in peak hours (6 PM – 10 PM)" },
-  { name: "Per court, by the hour", example: "Badminton: ₹450 a court an hour, ₹650 on weekends" },
-  { name: "Day, week or month passes", example: "Gym: ₹299 for a day, ₹1,199 for a week" },
-  { name: "Per person or per session", example: "Swimming: ₹350 a person for a 60-minute session" },
-  { name: "Per game", example: "Bowling: ₹380 a game, per lane" },
-];
-
-export default function OwnerPricingPage() {
-  return (
-    <div className="max-w-5xl space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-extrabold uppercase text-black sm:text-3xl">
-          Pricing
-        </h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          Choose how each court or turf is charged. You can set peak-hour and weekend rates, plus
-          the shortest and longest booking you accept.
-        </p>
+export default async function OwnerPricingPage() {
+  const user = await getAuthenticatedUser();
+  const details = user ? await getOwnerVenueDetails(user.userId) : [];
+  if (details.length === 0) {
+    return (
+      <div className="rounded-2xl border border-black/10 bg-white p-4 text-sm text-zinc-600">
+        <p>Add a venue first, then set what each court costs here.</p>
+        <Link href="/owner/venues?add=1" className="mt-3 flex h-12 items-center justify-center rounded-xl bg-brand font-semibold text-white">
+          Add a venue
+        </Link>
       </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        {PRICING_MODELS.map((item) => (
-          <Card key={item.name}>
-            <CardContent className="space-y-1 p-5">
-              <p className="text-base font-bold text-black">{item.name}</p>
-              <p className="text-sm text-zinc-600">{item.example}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
+    );
+  }
+  return <CourtsEditor details={details} />;
 }

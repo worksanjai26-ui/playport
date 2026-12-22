@@ -30,19 +30,19 @@ export function UndoToast({
     <div
       role="status"
       aria-live="polite"
-      className="animate-toast-in fixed inset-x-4 bottom-20 z-[60] mx-auto flex max-w-md items-center gap-3 overflow-hidden rounded-xl bg-black px-4 py-3 text-sm text-white shadow-xl md:bottom-6"
+      className="animate-toast-in fixed inset-x-4 bottom-20 z-[60] mx-auto flex max-w-md items-center gap-3 overflow-hidden rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white shadow-xl md:bottom-6"
     >
       <span className="flex-1">{message}</span>
       <button
         type="button"
         onClick={onUndo}
-        className="rounded-lg px-3 py-1.5 text-sm font-bold text-brand hover:bg-white/10 cursor-pointer"
+        className="min-h-11 rounded-lg bg-white px-3 text-sm font-bold text-brand hover:bg-brand-tint cursor-pointer"
       >
         Undo
       </button>
       <span
         aria-hidden
-        className="absolute bottom-0 left-0 h-0.5 bg-brand"
+        className="absolute bottom-0 left-0 h-0.5 bg-white/80"
         style={{ animation: `undoTimer ${duration}ms linear forwards` }}
       />
     </div>

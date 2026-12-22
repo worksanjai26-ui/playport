@@ -5,6 +5,7 @@ import { Select } from "@/components/ui/select";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Wallet,
   Bookmark,
   CalendarCheck,
   TicketPercent,
@@ -22,7 +23,7 @@ import {
 import { BrandLogo } from "@/components/common/brand-logo";
 import { MOBILE_NAV_TABS } from "@/components/customer/main-bottom-navigation";
 import { Button } from "@/components/ui/button";
-import { ThemeSwitchRow, ThemeToggle } from "@/components/ui/theme-toggle";
+import { ThemeSwitchRow } from "@/components/ui/theme-toggle";
 import { CHENNAI_LOCALITIES, DISTANCE_OPTIONS_KM } from "@/lib/location/chennai";
 
 interface CustomerNavbarProps {
@@ -123,7 +124,7 @@ export function CustomerNavbar({
 
   function handleUseGps() {
     if (!navigator.geolocation) {
-      setGpsStatus("GPS unavailable — select a Chennai locality manually.");
+      setGpsStatus("GPS unavailable. Pick your area or city from the list.");
       return;
     }
     setGpsStatus("Detecting your location...");
@@ -138,17 +139,20 @@ export function CustomerNavbar({
         router.push(`/explore?${params.toString()}`);
       },
       () => {
-        setGpsStatus("Location permission denied — choose a Chennai area from the list.");
+        setGpsStatus("Location is off. Pick your area or city from the list.");
       },
       { enableHighAccuracy: false, timeout: 6000 }
     );
   }
 
+  // Full-screen pages with their own back button.
+  if (pathname === "/settings") return null;
+
   return (
     <header ref={headerRef} className="site-header sticky top-0 z-40 border-b border-black/10 bg-white/95 backdrop-blur-md">
       {/* Row 1: Primary Brand, Desktop 5-Section Navigation & Portals */}
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <div className="flex items-center gap-7 shrink-0">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-7">
           <BrandLogo href="/" subtitle="Sports & Arenas" />
           <nav className="hidden items-center gap-5 text-sm font-semibold text-zinc-700 lg:flex">
             {MOBILE_NAV_TABS.filter((tab) => tab.key !== "profile").map((tab) => {
@@ -198,7 +202,14 @@ export function CustomerNavbar({
 
         {/* Right Portals & Auth (Desktop) */}
         <div className="hidden items-center gap-2.5 lg:flex shrink-0">
-          <ThemeToggle />
+          <Link
+            href="/wallet"
+            aria-label="Wallet"
+            title="Wallet"
+            className={`flex h-11 w-11 items-center justify-center rounded-xl hover:bg-zinc-100 ${pathname === "/wallet" ? "text-brand" : "text-zinc-800"}`}
+          >
+            <Wallet className="h-5 w-5" strokeWidth={1.85} />
+          </Link>
 
           <span className="h-5 w-px bg-zinc-200 mx-1" aria-hidden="true" />
 
@@ -240,8 +251,23 @@ export function CustomerNavbar({
         </div>
 
         {/* Phone & Tablet Menu (5 primary destinations live in the bottom nav bar) */}
-        <div className="flex items-center gap-2 lg:hidden">
-          <ThemeToggle />
+        <div className="flex shrink-0 items-center gap-0.5 lg:hidden">
+          <Link
+            href="/search"
+            aria-label="Search arenas"
+            title="Search"
+            className={`flex h-11 w-11 items-center justify-center rounded-xl hover:bg-zinc-100 ${pathname === "/search" ? "text-brand" : "text-zinc-800"}`}
+          >
+            <Search className="h-5 w-5" strokeWidth={1.85} />
+          </Link>
+          <Link
+            href="/wallet"
+            aria-label="Wallet"
+            title="Wallet"
+            className={`flex h-11 w-11 items-center justify-center rounded-xl hover:bg-zinc-100 ${pathname === "/wallet" ? "text-brand" : "text-zinc-800"}`}
+          >
+            <Wallet className="h-5 w-5" strokeWidth={1.85} />
+          </Link>
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
@@ -274,7 +300,7 @@ export function CustomerNavbar({
                   value: loc.name,
                   label: loc.name,
                   group:
-                    loc.city === "All" ? undefined : loc.city === "Chennai" ? "Chennai" : "Other cities",
+                    loc.city === "All" ? undefined : loc.city === "Chennai" ? "Chennai" : "Across Tamil Nadu",
                 }))}
               />
             </div>
@@ -339,26 +365,26 @@ export function CustomerNavbar({
             </li>
             <li>
               <Link href="/profile#saved" className={drawerItem} onClick={pokeHash}>
-                <Bookmark className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Saved
+                <Bookmark className="h-5 w-5 text-brand" strokeWidth={1.75} /> Saved
               </Link>
             </li>
             <li>
               <Link href="/#offers" className={drawerItem}>
-                <TicketPercent className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Offers
+                <TicketPercent className="h-5 w-5 text-brand" strokeWidth={1.75} /> Offers
               </Link>
             </li>
             <li>
-              <Link href="/profile#settings" className={drawerItem} onClick={pokeHash}>
-                <Settings className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Settings
+              <Link href="/settings" className={drawerItem}>
+                <Settings className="h-5 w-5 text-brand" strokeWidth={1.75} /> Settings
               </Link>
             </li>
             <li>
               <Link href="/about" className={drawerItem}>
-                <Info className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> About us
+                <Info className="h-5 w-5 text-brand" strokeWidth={1.75} /> About us
               </Link>
             </li>
-            <li className="px-3 py-2.5">
-              <ThemeSwitchRow />
+            <li>
+              <ThemeSwitchRow menuItem />
             </li>
             <li className="my-1 border-t border-black/5" aria-hidden />
             <li>
@@ -370,7 +396,7 @@ export function CustomerNavbar({
                 </form>
               ) : (
                 <Link href="/login" className={drawerItem}>
-                  <LogIn className="h-5 w-5 text-zinc-700" strokeWidth={1.75} /> Log in or sign up
+                  <LogIn className="h-5 w-5 text-brand" strokeWidth={1.75} /> Log in or sign up
                 </Link>
               )}
             </li>

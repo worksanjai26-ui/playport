@@ -101,7 +101,7 @@ const DEFAULT_HOURS = [
   { day_of_week: 6, open_time: "06:00", close_time: "23:00", is_closed: false },
 ];
 
-export const SAMPLE_CHENNAI_VENUES: VenueSummary[] = [
+const BASE_VENUES: VenueSummary[] = [
   {
     id: "11111111-1111-4111-8111-111111111101",
     slug: "marina-kickoff-turf-velachery",
@@ -729,3 +729,121 @@ export const SAMPLE_CHENNAI_VENUES: VenueSummary[] = [
     created_at: "2026-12-04T09:00:00Z",
   },
 ];
+
+
+/** Unsplash photo, cropped to card size. */
+const u = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=70`;
+
+type Extra = {
+  n: number;
+  slug: string;
+  name: string;
+  cat: [slug: string, name: string];
+  locality: string;
+  address: string;
+  lat: number;
+  lng: number;
+  price: number;
+  original?: number;
+  rating: number;
+  reviews: number;
+  mode?: "INSTANT" | "APPROVAL_REQUIRED";
+  photos: string[];
+  amenities: string[];
+  court: [name: string, type: string, capacity: number];
+  model?: "HOURLY" | "COURT_HOURLY" | "PER_SESSION" | "PER_GAME" | "DAILY_PASS";
+  about: string;
+};
+
+/** Builds a full sample arena from the few things that make it different. */
+function arena(x: Extra): VenueSummary {
+  const id = `11111111-1111-4111-8111-${String(111111111100 + x.n)}`;
+  return {
+    id,
+    slug: x.slug,
+    name: x.name,
+    description: x.about,
+    category_id: `cat-${x.cat[0]}`,
+    category_slug: x.cat[0],
+    category_name: x.cat[1],
+    address_line: x.address,
+    city: "Chennai",
+    locality: x.locality,
+    latitude: x.lat,
+    longitude: x.lng,
+    starting_price: x.price,
+    original_price: x.original ?? null,
+    pricing_label: `₹${x.price.toLocaleString("en-IN")} / ${x.model === "PER_SESSION" ? "session" : x.model === "PER_GAME" ? "game" : x.model === "DAILY_PASS" ? "day" : "hr"}`,
+    average_rating: x.rating,
+    review_count: x.reviews,
+    total_bookings: x.reviews * 4,
+    booking_mode: x.mode ?? "INSTANT",
+    approval_status: "APPROVED",
+    is_active: true,
+    is_sample: true,
+    is_featured: false,
+    primary_image_url: u(x.photos[0]),
+    images: x.photos.map(u),
+    amenities: x.amenities,
+    resources: [
+      {
+        id: `22222222-2222-4222-8222-${String(222222222100 + x.n)}`,
+        venue_id: id,
+        name: x.court[0],
+        resource_type: x.court[1],
+        description: x.court[1],
+        capacity: x.court[2],
+        slot_duration_minutes: 60,
+        buffer_minutes: 0,
+        is_active: true,
+      },
+    ],
+    pricing_rules: [
+      {
+        id: `33333333-3333-4333-8333-${String(333333333100 + x.n)}`,
+        venue_id: id,
+        resource_id: null,
+        name: "Standard",
+        pricing_model: x.model ?? "HOURLY",
+        base_price: x.price,
+        peak_hour_price: Math.round(x.price * 1.3),
+        off_peak_price: Math.round(x.price * 0.85),
+        weekend_price: Math.round(x.price * 1.4),
+        special_day_price: null,
+        peak_start_time: "18:00",
+        peak_end_time: "22:00",
+        min_duration_minutes: 60,
+        max_duration_minutes: 180,
+        currency: "INR",
+        is_active: true,
+      },
+    ],
+    operating_hours: DEFAULT_HOURS,
+    reviews: [],
+    contact_phone: `+91 98400 ${String(10000 + x.n * 371).slice(0, 5)}`,
+    contact_email: `bookings@${x.slug.split("-")[0]}.sample`,
+    created_at: "2026-12-10T09:00:00Z",
+  };
+}
+
+const MORE_VENUES: VenueSummary[] = [
+  arena({ n: 9, slug: "chepauk-box-cricket-arena", name: "Chepauk Box Cricket Arena", cat: ["turf", "Turf"], locality: "Triplicane", address: "12, Wallajah Road, Triplicane, Chennai 600005", lat: 13.0628, lng: 80.2793, price: 1100, original: 1300, rating: 4.6, reviews: 92, photos: ["photo-1512719994953-eabf50895df7", "photo-1675693303492-9a5bc898bf94"], amenities: ["LED Floodlights", "Bowling Machine", "Changing Rooms"], court: ["Box Cricket Pitch", "Box Cricket", 16], about: "Netted box cricket pitch near the stadium, with a bowling machine and floodlights till midnight." }),
+  arena({ n: 10, slug: "porur-cricket-dome", name: "Porur Cricket Dome", cat: ["turf", "Turf"], locality: "Porur", address: "88, Mount Poonamallee Road, Porur, Chennai 600116", lat: 13.0382, lng: 80.1565, price: 950, rating: 4.4, reviews: 57, photos: ["photo-1774168062260-b0a1b63026ba", "photo-1625401586060-f12be3d7cc57"], amenities: ["Free Parking", "Drinking Water", "Scoreboard"], court: ["Dome Pitch", "Box Cricket", 16], about: "Covered cricket dome, so rain never cancels your game." }),
+  arena({ n: 11, slug: "sholinganallur-5s-football-turf", name: "Sholinganallur 5s Football Turf", cat: ["turf", "Turf"], locality: "Sholinganallur", address: "4, OMR Service Road, Sholinganallur, Chennai 600119", lat: 12.901, lng: 80.2279, price: 900, original: 1100, rating: 4.5, reviews: 76, photos: ["photo-1570498839593-e565b39455fc", "photo-1459865264687-595d652de67e"], amenities: ["LED Floodlights", "Bibs & Balls", "Washrooms"], court: ["5-a-side Pitch", "Football Turf", 10], about: "5-a-side turf right on OMR, popular for after-work games." }),
+  arena({ n: 12, slug: "mylapore-smash-badminton-centre", name: "Mylapore Smash Badminton Centre", cat: ["badminton", "Badminton"], locality: "Mylapore", address: "21, Luz Church Road, Mylapore, Chennai 600004", lat: 13.0339, lng: 80.2619, price: 450, rating: 4.7, reviews: 133, photos: ["photo-1626224583764-f87db24ac4ea", "photo-1775993167284-8e6a6e56ab69"], amenities: ["Wooden Courts", "Air Conditioning", "Racket Rental"], court: ["Court 1 (Wooden)", "Badminton Court", 4], model: "COURT_HOURLY", about: "Four air-conditioned wooden courts with non-glare lighting." }),
+  arena({ n: 13, slug: "kilpauk-shuttle-hub", name: "Kilpauk Shuttle Hub", cat: ["badminton", "Badminton"], locality: "Kilpauk", address: "7, Poonamallee High Road, Kilpauk, Chennai 600010", lat: 13.0827, lng: 80.2415, price: 400, rating: 4.3, reviews: 48, photos: ["photo-1626721105368-a69248e93b32", "photo-1547934045-2942d193cb49"], amenities: ["Synthetic Courts", "Shuttle Sales", "Parking"], court: ["Court A", "Badminton Court", 4], model: "COURT_HOURLY", about: "Synthetic mat courts with coaching batches every morning." }),
+  arena({ n: 14, slug: "besant-nagar-lap-pool", name: "Besant Nagar Lap Pool", cat: ["swimming", "Swimming"], locality: "Besant Nagar", address: "3, 2nd Avenue, Besant Nagar, Chennai 600090", lat: 13.0002, lng: 80.2668, price: 250, rating: 4.6, reviews: 110, photos: ["photo-1730244548329-4ae2f4fcaa7c", "photo-1797343106152-b72ec546066e"], amenities: ["Indoor Pool", "Lifeguard", "Lockers", "Showers"], court: ["25m Lap Lanes", "Swimming Pool", 24], model: "PER_SESSION", about: "Indoor 25m lap pool with lane booking and lifeguards on every session." }),
+  arena({ n: 15, slug: "perungudi-powerhouse-gym", name: "Perungudi PowerHouse Gym", cat: ["gym", "Gym & Fitness"], locality: "Perungudi", address: "55, Rajiv Gandhi Salai, Perungudi, Chennai 600096", lat: 12.9654, lng: 80.2461, price: 300, rating: 4.5, reviews: 88, photos: ["photo-1689877020200-403d8542d95d", "photo-1757924284732-4189190321cf"], amenities: ["Free Weights", "Cardio Zone", "Lockers", "Trainer on Floor"], court: ["Main Floor", "Gym Floor", 40], model: "DAILY_PASS", about: "Day passes for a full strength and cardio floor, no membership needed." }),
+  arena({ n: 16, slug: "nungambakkam-clay-court-tennis", name: "Nungambakkam Clay Court Tennis", cat: ["tennis", "Tennis"], locality: "Nungambakkam", address: "9, Haddows Road, Nungambakkam, Chennai 600006", lat: 13.0569, lng: 80.2425, price: 700, rating: 4.8, reviews: 64, mode: "APPROVAL_REQUIRED", photos: ["photo-1620742820748-87c09249a72a", "photo-1545151414-8a948e1ea54f"], amenities: ["Clay Courts", "Ball Machine", "Coaching"], court: ["Clay Court 1", "Tennis Court", 4], model: "COURT_HOURLY", about: "Two clay courts kept wet and rolled daily, with a ball machine to hire." }),
+  arena({ n: 17, slug: "velachery-phoenix-bowl", name: "Velachery Phoenix Bowl", cat: ["bowling", "Bowling"], locality: "Velachery", address: "142, Velachery Main Road, Velachery, Chennai 600042", lat: 12.9915, lng: 80.2178, price: 350, original: 450, rating: 4.4, reviews: 201, photos: ["photo-1538511059256-46e76f13f071", "photo-1545056453-f0359c3df6db"], amenities: ["8 Lanes", "Shoe Hire", "Cafe"], court: ["Lane 1", "Bowling Lane", 6], model: "PER_GAME", about: "Eight lanes inside the mall, with glow bowling on Friday nights." }),
+  arena({ n: 18, slug: "anna-nagar-level-up-gaming", name: "Anna Nagar Level Up Gaming", cat: ["gaming", "Gaming"], locality: "Anna Nagar", address: "18, 2nd Avenue, Anna Nagar, Chennai 600040", lat: 13.085, lng: 80.2101, price: 200, rating: 4.6, reviews: 154, photos: ["photo-1542751371-adc38448a05e", "photo-1775410631936-7de96322df0b"], amenities: ["RTX PCs", "PS5 Pods", "Snacks", "Air Conditioning"], court: ["PC Bay 1", "Gaming PC", 1], about: "High-refresh PC bays and PS5 couches, bookable by the hour." }),
+  arena({ n: 19, slug: "adyar-hoops-basketball-court", name: "Adyar Hoops Basketball Court", cat: ["other", "Other Entertainment"], locality: "Adyar", address: "6, Gandhi Nagar 1st Main Road, Adyar, Chennai 600020", lat: 13.0063, lng: 80.2574, price: 600, rating: 4.5, reviews: 39, photos: ["photo-1546519638-68e109498ffc", "photo-1768554630751-6448593749eb"], amenities: ["Indoor Court", "Wooden Floor", "Scoreboard"], court: ["Full Court", "Basketball Court", 10], about: "Indoor full-size court with a sprung wooden floor." }),
+  arena({ n: 20, slug: "tnagar-spin-table-tennis-club", name: "T. Nagar Spin Table Tennis Club", cat: ["other", "Other Entertainment"], locality: "T. Nagar", address: "31, Usman Road, T. Nagar, Chennai 600017", lat: 13.0418, lng: 80.2341, price: 200, rating: 4.4, reviews: 51, photos: ["photo-1676827613262-5fba25cee5fd", "photo-1774755458463-224dc3ca8331"], amenities: ["ITTF Tables", "Paddle Rental", "Air Conditioning"], court: ["Table 1", "Table Tennis", 4], model: "COURT_HOURLY", about: "Six tournament tables in an air-conditioned hall." }),
+];
+
+export const SAMPLE_CHENNAI_VENUES: VenueSummary[] = [...BASE_VENUES, ...MORE_VENUES];
+
+// Category tiles show how many arenas each has.
+for (const c of SAMPLE_CATEGORIES) {
+  c.venue_count = SAMPLE_CHENNAI_VENUES.filter((v) => v.category_slug === c.slug).length;
+}

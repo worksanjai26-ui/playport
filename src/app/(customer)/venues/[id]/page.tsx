@@ -15,8 +15,12 @@ import { TrackRecentlyViewed } from "@/components/customer/recently-viewed";
 import { VenueBookBar } from "@/components/customer/venue-book-bar";
 import { VenueGallery } from "@/components/customer/venue-gallery";
 import { SaveVenueButton } from "@/components/customer/save-venue-button";
-import { LeafletMap } from "@/components/common/leaflet-map";
+import { MapView } from "@/components/common/map-view";
 import { getVenueByIdOrSlug } from "@/services/venue.service";
+import { getCustomerBookings } from "@/services/booking.service";
+import { getViewer } from "@/services/viewer.service";
+import { DEMO_BOOKINGS } from "@/lib/demo/demo-data";
+import { buildWallet } from "@/lib/wallet";
 import { formatINR } from "@/lib/utils";
 import type { PricingModel } from "@/types";
 
@@ -48,11 +52,15 @@ export default async function VenueDetailsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { venue } = await getVenueByIdOrSlug(id);
+  const [{ venue }, viewer] = await Promise.all([getVenueByIdOrSlug(id), getViewer()]);
 
   if (!venue) {
     notFound();
   }
+
+  // Coins the player can put towards this booking (the server checks again when booking).
+  const myBookings = viewer.realUserId ? await getCustomerBookings(viewer.realUserId) : viewer.demo ? DEMO_BOOKINGS : [];
+  const coinBalance = buildWallet(myBookings).balance;
 
   const gallery = Array.from(new Set([venue.primary_image_url, ...venue.images].filter(Boolean)));
 
@@ -80,7 +88,7 @@ export default async function VenueDetailsPage({
   ];
   const TILE_STYLES = [
     "bg-brand text-white [--num:rgba(255,255,255,0.18)] [--sub:rgba(255,255,255,0.85)]",
-    "bg-[#09090B] text-white [--num:rgba(255,255,255,0.12)] [--sub:rgba(255,255,255,0.72)]",
+    "bg-white text-black border border-black/10 [--num:rgba(255,85,0,0.14)] [--sub:rgb(82,82,91)]",
     "bg-brand-tint text-black border border-brand/25 [--num:rgba(255,85,0,0.16)] [--sub:rgb(82,82,91)]",
   ];
 
@@ -119,12 +127,34 @@ export default async function VenueDetailsPage({
       </p>
       {/* Name on the left, Save on the right */}
       <div className="mt-1 flex items-start justify-between gap-3">
-        <h1
-          title={venue.name}
-          className="min-w-0 line-clamp-2 font-display text-[26px] leading-[1.1] font-extrabold uppercase tracking-tight text-black sm:text-4xl"
-        >
-          {venue.name}
-        </h1>
+        <div className="min-w-0">
+          <h1
+            title={venue.name}
+            className="line-clamp-2 font-display text-[26px] leading-[1.1] font-extrabold uppercase tracking-tight text-black sm:text-4xl"
+          >
+            {venue.name}
+          </h1>
+          {/* Just the star and how many ratings; the reviews are further down. */}
+          <a
+            href="#reviews-heading"
+            aria-label={
+              venue.review_count > 0
+                ? `Rated ${venue.average_rating.toFixed(1)} out of 5 from ${venue.review_count} ratings. See reviews`
+                : "No ratings yet"
+            }
+            className="mt-1.5 inline-flex min-h-8 items-center gap-1 text-sm"
+          >
+            <Star className="h-4 w-4 fill-brand text-brand" aria-hidden />
+            {venue.review_count > 0 ? (
+              <>
+                <span className="font-bold tabular-nums text-black">{venue.average_rating.toFixed(1)}</span>
+                <span className="tabular-nums text-zinc-600">({venue.review_count.toLocaleString("en-IN")})</span>
+              </>
+            ) : (
+              <span className="text-zinc-600">New</span>
+            )}
+          </a>
+        </div>
         <SaveVenueButton venueId={venue.id} venueName={venue.name} variant="plain" className="shrink-0" />
       </div>
       <p className="mt-1.5 flex items-start gap-1.5 text-sm text-zinc-600">
@@ -185,7 +215,7 @@ export default async function VenueDetailsPage({
         </div>
 
         <div id="book" className="min-w-0 scroll-mt-20 md:col-span-5 lg:col-span-4">
-          <BookingWidget venue={venue} />
+          <BookingWidget venue={venue} coinBalance={coinBalance} />
         </div>
       </div>
 
@@ -193,7 +223,7 @@ export default async function VenueDetailsPage({
       <div className="mt-8 grid gap-6 lg:grid-cols-12">
         <section className="min-w-0 rounded-2xl border border-black/10 bg-white p-5 lg:col-span-7" aria-labelledby="reviews-heading">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="reviews-heading" className="font-display text-xl font-extrabold uppercase text-black">
+            <h2 id="reviews-heading" className="scroll-mt-24 font-display text-xl font-extrabold uppercase text-black">
               Player reviews
             </h2>
             <p className="inline-flex shrink-0 items-center gap-1.5 text-sm">
@@ -229,7 +259,7 @@ export default async function VenueDetailsPage({
               Location
             </h2>
             <p className="mt-1 mb-3 text-sm text-zinc-600">{venue.address_line}</p>
-            <LeafletMap
+            <MapView
               centerLat={venue.latitude}
               centerLng={venue.longitude}
               zoom={14}

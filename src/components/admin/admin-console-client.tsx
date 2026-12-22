@@ -671,7 +671,7 @@ export function AdminConsoleClient({
                     onClick={() => setRoleFilter(r)}
                     className={`rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
                       roleFilter === r
-                        ? "bg-[#09090B] text-white"
+                        ? "bg-brand text-white"
                         : "bg-zinc-100 text-zinc-700"
                     }`}
                   >
@@ -871,7 +871,7 @@ export function AdminConsoleClient({
                     onClick={() => setBookingStatusFilter(st)}
                     className={`rounded-full px-3 py-1.5 text-xs font-bold cursor-pointer ${
                       bookingStatusFilter === st
-                        ? "bg-[#09090B] text-white"
+                        ? "bg-brand text-white"
                         : "bg-zinc-100 text-zinc-700"
                     }`}
                   >
@@ -942,7 +942,7 @@ export function AdminConsoleClient({
                   onClick={() => setVenueStatusFilter(st)}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
                     venueStatusFilter === st
-                      ? "bg-[#09090B] text-white"
+                      ? "bg-brand text-white"
                       : "bg-zinc-100 text-zinc-700"
                   }`}
                 >

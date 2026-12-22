@@ -1,9 +1,12 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
+import { clearExploreMemory } from "@/lib/explore-filters";
+import { clearOfflinePages } from "@/lib/outbox";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Building2, Check, CheckCircle2, Circle, Eye, EyeOff, User } from "lucide-react";
+import { AlertCircle, Building2, Check, CheckCircle2, Eye, EyeOff, User } from "lucide-react";
+import { PasswordRules } from "@/components/auth/password-rules";
 import { Input } from "@/components/ui/input";
 import { FormField, fieldA11y } from "@/components/ui/form-field";
 import { GlideTabs } from "@/components/ui/glide-tabs";
@@ -108,13 +111,6 @@ export default function RegisterPage() {
   };
   const sportsError = submitted ? (allErrors as Record<string, string | undefined>).favoriteSports : undefined;
 
-  const pw = values.password;
-  const rules = [
-    { ok: pw.length >= 8, label: "At least 8 characters" },
-    { ok: /[A-Za-z]/.test(pw), label: "At least one letter" },
-    { ok: /\d/.test(pw), label: "At least one number" },
-  ];
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitted(true);
@@ -158,6 +154,9 @@ export default function RegisterPage() {
       }
 
       setState("success");
+      // Signing in starts Explore fresh (no filters left from before).
+      clearExploreMemory();
+      clearOfflinePages();
       if (!data.requiresVerification) {
         setTimeout(() => {
           const next = new URLSearchParams(window.location.search).get("next");
@@ -192,6 +191,7 @@ export default function RegisterPage() {
 
       <GlideTabs
         ariaLabel="Account type"
+        brand
         className="mt-5"
         value={accountType}
         onChange={(v) => {
@@ -329,15 +329,7 @@ export default function RegisterPage() {
 
         {/* Password rules are shown before typing and tick off live */}
         <FormField id="password" label="Password" error={passwordError}>
-          <ul id="password-hint" className="mb-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="Password rules">
-            {rules.map((r) => (
-              <li key={r.label} className={`flex items-center gap-1 ${r.ok ? "text-emerald-700" : "text-zinc-600"}`}>
-                {r.ok ? <Check className="h-3.5 w-3.5" /> : <Circle className="h-3 w-3" />}
-                {r.label}
-                <span className="sr-only">{r.ok ? "(done)" : "(not yet)"}</span>
-              </li>
-            ))}
-          </ul>
+          <PasswordRules password={values.password} />
           <div className="relative">
             <Input
               id="password"
@@ -382,15 +374,25 @@ export default function RegisterPage() {
           />
           <span>
             I agree to PlayPort&apos;s{" "}
-            <Link href="/terms" className="font-semibold text-black underline underline-offset-2">Terms</Link> and{" "}
-            <Link href="/privacy" className="font-semibold text-black underline underline-offset-2">Privacy Policy</Link>.
+            <Link href="/terms" target="_blank" rel="noopener" className="font-semibold text-brand underline underline-offset-2">Terms</Link> and{" "}
+            <Link href="/privacy" target="_blank" rel="noopener" className="font-semibold text-brand underline underline-offset-2">Privacy Policy</Link>.
           </span>
         </label>
 
         {error && (
           <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
+            <span>
+              {error}
+              {/already|exists|registered/i.test(error) && (
+                <>
+                  {" "}
+                  <Link href="/login" className="font-bold underline underline-offset-2">
+                    Sign in instead
+                  </Link>
+                </>
+              )}
+            </span>
           </div>
         )}
 

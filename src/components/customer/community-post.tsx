@@ -81,7 +81,7 @@ export function CommunityPost({
           <Link
             href={`/community/users/${encodeURIComponent(post.author_username)}`}
             aria-label={`${post.author_username}'s profile`}
-            className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full ring-2 ring-brand/30 bg-zinc-900"
+            className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full ring-2 ring-brand/30 bg-zinc-100"
           >
             <Image src={post.author_avatar} alt="" fill sizes="40px" className="object-cover" />
           </Link>
@@ -109,7 +109,7 @@ export function CommunityPost({
 
       {/* Photo (optional — text-only posts skip the image frame) */}
       {post.media_type === "IMAGE" && post.media_url && (
-        <div data-post-photo className="relative aspect-[16/10] w-full select-none bg-[#09090B]" onClick={onPhotoTap}>
+        <div data-post-photo className="relative aspect-[16/10] w-full select-none bg-zinc-100" onClick={onPhotoTap}>
           <Image
             src={post.media_url}
             alt={post.caption}
@@ -242,7 +242,7 @@ export function CommunityPost({
               <div className="space-y-2.5 max-h-52 overflow-y-auto pr-1">
                 {post.comments.map((cmt) => (
                   <div key={cmt.id} className="flex items-start gap-2.5 text-xs">
-                    <div className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full bg-zinc-900">
+                    <div className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full bg-zinc-100">
                       <Image
                         src={cmt.author_avatar}
                         alt={cmt.author_name}

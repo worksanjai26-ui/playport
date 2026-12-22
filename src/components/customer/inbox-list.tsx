@@ -115,7 +115,7 @@ function InboxRow({
             <Image src={conv.avatar_url} alt="" fill sizes="56px" className="object-cover" />
           </span>
           {conv.kind === "ARENA" ? (
-            <span className="absolute -right-0.5 -bottom-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black text-white ring-2 ring-white">
+            <span className="absolute -right-0.5 -bottom-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-white ring-2 ring-white">
               <Building2 className="h-3 w-3" />
             </span>
           ) : (

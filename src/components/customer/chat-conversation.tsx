@@ -181,12 +181,12 @@ export function ChatConversation({
               <div
                 className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm shadow-2xs ${
                   isSelf
-                    ? "bg-[#09090B] text-white rounded-br-sm"
+                    ? "bg-brand text-white rounded-br-sm"
                     : "border border-black/10 bg-white text-black rounded-bl-sm"
                 }`}
               >
                 {msg.attachment_url && msg.attachment_type === "IMAGE" && (
-                  <div className="relative mb-2 h-44 w-56 overflow-hidden rounded-xl bg-zinc-900">
+                  <div className="relative mb-2 h-44 w-56 overflow-hidden rounded-xl bg-zinc-100">
                     <Image
                       src={msg.attachment_url}
                       alt="Attachment"

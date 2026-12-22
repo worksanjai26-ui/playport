@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { saveLocation } from "@/lib/location/saved";
-import { useRouter } from "next/navigation";
 import {
+  ArrowDownUp,
   ChevronDown,
   ChevronRight,
   LayoutList,
@@ -14,589 +14,436 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Star,
+  X,
 } from "lucide-react";
 import { VenueCard } from "@/components/customer/venue-card";
-import { RecentlyViewed } from "@/components/customer/recently-viewed";
 import {
+  ANY_PRICE,
+  DEFAULT_FILTERS,
   EXPLORE_SPORTS_TILES,
-  SportsCategoryCard,
-  type SportTile,
-} from "@/components/customer/sports-category-card";
-import { LeafletMap } from "@/components/common/leaflet-map";
+  type BookingMode,
+  type Filters,
+  type SortKey,
+} from "@/lib/explore-filters";
+import { MapView } from "@/components/common/map-view";
 import { BottomSheet, Chip } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
-import { GlideTabs } from "@/components/ui/glide-tabs";
 import { CHENNAI_LOCALITIES, DISTANCE_OPTIONS_KM, haversineDistanceKm } from "@/lib/location/chennai";
 import type { Category, VenueSummary } from "@/types";
-import { forgivingFilter, forgivingScore } from "@/lib/search/forgiving";
+import { forgivingFilter, suggestCorrection } from "@/lib/search/forgiving";
 
-type SortKey = "nearest" | "price_asc" | "rating_desc" | "popular" | "recent";
-type SheetKey = "filters" | "sort" | "price" | null;
+type SheetKey = "filters" | "sort" | null;
 
-const SORT_OPTIONS: { key: SortKey; label: string }[] = [
-  { key: "popular", label: "Most popular" },
-  { key: "nearest", label: "Nearest first" },
-  { key: "price_asc", label: "Lowest price" },
-  { key: "rating_desc", label: "Highest rated" },
-  { key: "recent", label: "Recently added" },
+const SORT_OPTIONS: { key: SortKey; label: string; short: string }[] = [
+  { key: "popular", label: "Recommended", short: "Recommended" },
+  { key: "price_asc", label: "Price: low to high", short: "Price ↑" },
+  { key: "price_desc", label: "Price: high to low", short: "Price ↓" },
+  { key: "rating_desc", label: "Customer rating", short: "Top rated" },
+  { key: "nearest", label: "Nearest first", short: "Nearest" },
+  { key: "recent", label: "Newest first", short: "Newest" },
 ];
 
-const ANY_PRICE = 2500;
 const PRICE_OPTIONS = [
   { value: ANY_PRICE, label: "Any price" },
   { value: 400, label: "Under ₹400" },
   { value: 700, label: "Under ₹700" },
   { value: 1200, label: "Under ₹1,200" },
 ];
-
 const RATING_OPTIONS = [0, 4.0, 4.5, 4.8];
-
-const BOOKING_MODES = [
-  { key: "ALL" as const, label: "All slots" },
-  { key: "INSTANT" as const, label: "Instant confirm" },
-  { key: "APPROVAL_REQUIRED" as const, label: "Owner approval" },
+const BOOKING_MODES: { key: BookingMode; label: string }[] = [
+  { key: "ALL", label: "Any" },
+  { key: "INSTANT", label: "Instant confirm" },
+  { key: "APPROVAL_REQUIRED", label: "Owner approval" },
 ];
+
+type VenueWithDistance = VenueSummary & { distance_km: number | null };
+
+function localityCentre(locality: string) {
+  if (!locality || locality === "All Cities") return null;
+  const found = CHENNAI_LOCALITIES.find((l) => l.name.toLowerCase().includes(locality.toLowerCase()));
+  return found ? { lat: found.latitude, lng: found.longitude } : null;
+}
+
+/** Applies the search text and filters (not the sort). Pure, so the sheet can count "what if". */
+function applyFilters(venues: VenueSummary[], f: Filters, query: string): VenueWithDistance[] {
+  const centre = f.coords ?? localityCentre(f.locality);
+  let list: VenueWithDistance[] = venues.map((v) => ({
+    ...v,
+    distance_km: centre ? haversineDistanceKm(centre.lat, centre.lng, v.latitude, v.longitude) : v.distance_km ?? null,
+  }));
+  if (query.trim()) {
+    list = forgivingFilter(list, query, (v) => [v.name, v.locality, v.category_name, v.city, v.description]);
+  }
+  const tile = EXPLORE_SPORTS_TILES.find((t) => t.id === f.sport);
+  if (tile && tile.id !== "all") {
+    list = list.filter((v) => v.category_slug === tile.categorySlug);
+    if (tile.searchHint) {
+      const hint = tile.searchHint.toLowerCase();
+      const hinted = list.filter((v) => `${v.name} ${v.description} ${v.category_name}`.toLowerCase().includes(hint));
+      if (hinted.length > 0) list = hinted;
+    }
+  }
+  if (f.locality !== "All Cities" && !f.coords) {
+    const loc = f.locality.toLowerCase().split(",")[0].trim();
+    list = list.filter((v) => v.locality.toLowerCase().includes(loc) || v.city.toLowerCase().includes(loc));
+  }
+  if (f.mode !== "ALL") list = list.filter((v) => v.booking_mode === f.mode);
+  list = list.filter((v) => v.starting_price <= f.maxPrice && v.average_rating >= f.minRating);
+  if (f.coords) list = list.filter((v) => (v.distance_km ?? 999) <= f.radiusKm);
+  return list;
+}
+
+function sortVenues(list: VenueWithDistance[], sort: SortKey) {
+  const out = [...list];
+  switch (sort) {
+    case "nearest":
+      return out.sort((a, b) => (a.distance_km ?? 999) - (b.distance_km ?? 999));
+    case "price_asc":
+      return out.sort((a, b) => a.starting_price - b.starting_price);
+    case "price_desc":
+      return out.sort((a, b) => b.starting_price - a.starting_price);
+    case "rating_desc":
+      return out.sort((a, b) => b.average_rating - a.average_rating);
+    case "recent":
+      return out.sort((a, b) => b.created_at.localeCompare(a.created_at));
+    default:
+      return out.sort((a, b) => b.total_bookings - a.total_bookings);
+  }
+}
+
+function countActive(f: Filters) {
+  return (
+    (f.sport !== "all" ? 1 : 0) +
+    (f.locality !== "All Cities" && !f.coords ? 1 : 0) +
+    (f.maxPrice !== ANY_PRICE ? 1 : 0) +
+    (f.minRating > 0 ? 1 : 0) +
+    (f.mode !== "ALL" ? 1 : 0) +
+    (f.coords ? 1 : 0)
+  );
+}
 
 interface ExploreClientProps {
   initialVenues: VenueSummary[];
   categories: Category[];
-  initialCategory?: string;
-  initialLocality?: string;
   initialQuery?: string;
-  initialLat?: number;
-  initialLng?: number;
-  initialRadiusKm?: number;
+  initialFilters?: Partial<Filters>;
   initialSort?: SortKey;
 }
 
 export function ExploreClient({
   initialVenues,
   categories,
-  initialCategory = "",
-  initialLocality = "All Cities",
   initialQuery = "",
-  initialLat,
-  initialLng,
-  initialRadiusKm = 25,
+  initialFilters,
   initialSort = "popular",
 }: ExploreClientProps) {
-  const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
-  const [category, setCategory] = useState(initialCategory);
-  const [selectedSportTile, setSelectedSportTile] = useState<string>(
-    EXPLORE_SPORTS_TILES.find((t) => t.categorySlug === initialCategory)?.id ?? "all"
-  );
-  const [locality, setLocality] = useState(initialLocality);
-  const [maxPrice, setMaxPrice] = useState<number>(ANY_PRICE);
-  const [minRating, setMinRating] = useState<number>(0);
-  const [bookingModeFilter, setBookingModeFilter] = useState<
-    "ALL" | "INSTANT" | "APPROVAL_REQUIRED"
-  >("ALL");
-  const [radiusKm, setRadiusKm] = useState<number>(initialRadiusKm);
+  const [filters, setFilters] = useState<Filters>({ ...DEFAULT_FILTERS, ...initialFilters });
   const [sort, setSort] = useState<SortKey>(initialSort);
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
-    initialLat !== undefined && initialLng !== undefined
-      ? { lat: initialLat, lng: initialLng }
-      : null
-  );
-  // Phones and tablets switch between list and map; desktop shows both.
+  // The Filters sheet edits a draft; "Show N venues" applies it, closing discards it.
+  const [draft, setDraft] = useState<Filters>(filters);
   const [view, setView] = useState<"list" | "map">("list");
   const [sheet, setSheet] = useState<SheetKey>(null);
   const [gpsError, setGpsError] = useState<string | null>(null);
-  // Keep search + filters in the URL, so Back from a venue returns to the same
-  // list (and the browser restores the scroll position).
+  const [locating, setLocating] = useState(false);
+
+  // Keep search, filters and sort in the URL (so Back and refresh land on the same list) and
+  // in a cookie for this visit only (so opening Explore again from the bottom bar keeps them).
+  // The cookie has no expiry: closing the browser, signing in or signing out starts fresh.
   useEffect(() => {
     const t = setTimeout(() => {
-      const params = new URLSearchParams();
-      if (query.trim()) params.set("q", query.trim());
-      if (category) params.set("category", category);
-      if (locality && locality !== "All Cities") params.set("locality", locality);
-      if (sort !== "popular") params.set("sort", sort);
-      const next = params.toString();
+      const p = new URLSearchParams();
+      if (query.trim()) p.set("q", query.trim());
+      if (filters.sport !== "all") p.set("sport", filters.sport);
+      if (filters.locality !== "All Cities") p.set("locality", filters.locality);
+      if (filters.maxPrice !== ANY_PRICE) p.set("price", String(filters.maxPrice));
+      if (filters.minRating > 0) p.set("rating", String(filters.minRating));
+      if (filters.mode !== "ALL") p.set("mode", filters.mode);
+      if (filters.coords) {
+        p.set("lat", filters.coords.lat.toFixed(4));
+        p.set("lng", filters.coords.lng.toFixed(4));
+        p.set("radiusKm", String(filters.radiusKm));
+      }
+      if (sort !== "popular") p.set("sort", sort);
+      const next = p.toString();
       if (next !== window.location.search.replace(/^\?/, "")) {
         window.history.replaceState(window.history.state, "", next ? `?${next}` : window.location.pathname);
       }
+      document.cookie = `pp-explore=${encodeURIComponent(next)}; path=/; samesite=lax`;
     }, 300);
     return () => clearTimeout(t);
-  }, [query, category, locality, sort]);
+  }, [query, filters, sort]);
 
-  const [searchFocused, setSearchFocused] = useState(false);
-  const [recentSearches, setRecentSearches] = useState<string[]>([]);
-
-  type Suggestion = { kind: "sport" | "area" | "venue" | "recent"; label: string; value: string };
-
-  // Instant text suggestions (sports, areas, venues), ranked by the forgiving matcher.
-  const suggestions = useMemo<Suggestion[]>(() => {
-    if (!query.trim()) return [];
-    const pool: Suggestion[] = [
-      ...categories.map((c) => ({ kind: "sport" as const, label: c.name, value: c.slug })),
-      ...CHENNAI_LOCALITIES.map((l) => ({ kind: "area" as const, label: l.name.split(",")[0], value: l.name })),
-      ...initialVenues.map((v) => ({ kind: "venue" as const, label: v.name, value: v.slug })),
-    ];
-    return pool
-      .map((sug) => ({ sug, score: forgivingScore(query, sug.label) }))
-      .filter((r) => r.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 6)
-      .map((r) => r.sug);
-  }, [query, categories, initialVenues]);
-
-  function loadRecentSearches() {
-    try {
-      setRecentSearches(JSON.parse(localStorage.getItem("pp-recent-searches") ?? "[]"));
-    } catch {
-      setRecentSearches([]);
-    }
+  function openFilters() {
+    setDraft(filters);
+    setSheet("filters");
   }
+  const closeSheet = () => setSheet(null);
 
-  function rememberSearch(term: string) {
-    const t = term.trim();
-    if (!t) return;
-    try {
-      const prev: string[] = JSON.parse(localStorage.getItem("pp-recent-searches") ?? "[]");
-      const next = [t, ...prev.filter((p) => p.toLowerCase() !== t.toLowerCase())].slice(0, 5);
-      localStorage.setItem("pp-recent-searches", JSON.stringify(next));
-    } catch {
-      // storage unavailable
-    }
-  }
-
-  function applySuggestion(sug: Suggestion) {
-    setSearchFocused(false);
-    if (sug.kind === "venue") {
-      rememberSearch(sug.label);
-      router.push(`/venues/${sug.value}`);
-      return;
-    }
-    if (sug.kind === "sport") {
-      setQuery("");
-      setCategory(sug.value);
-      setSelectedSportTile(EXPLORE_SPORTS_TILES.find((t) => t.categorySlug === sug.value)?.id ?? "all");
-      rememberSearch(sug.label);
-      return;
-    }
-    if (sug.kind === "area") {
-      setQuery("");
-      setLocality(sug.value);
-      rememberSearch(sug.label);
-      return;
-    }
-    setQuery(sug.value);
-  }
-  const closeSheet = useCallback(() => setSheet(null), []);
-
-  function handleSelectSportTile(tile: SportTile) {
-    setSelectedSportTile(tile.id);
-    setCategory(tile.categorySlug);
-  }
-
-  function detectGps() {
+  function detectGps(onDone?: (c: { lat: number; lng: number }) => void) {
     if (!navigator.geolocation) {
       setGpsError("Location isn't available in this browser. Pick an area instead.");
       return;
     }
     setGpsError(null);
+    setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setSort("nearest");
-        saveLocation({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          label: "Your current location",
-          source: "gps",
-        });
+        const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setLocating(false);
+        saveLocation({ ...c, label: "Your current location", source: "gps" });
+        if (onDone) onDone(c);
+        else setFilters((f) => ({ ...f, coords: c }));
       },
       () => {
-        setGpsError("Location permission denied. Pick an area instead.");
+        setLocating(false);
+        setGpsError("Location is turned off for PlayPort. Pick an area in Filters instead.");
       },
-      { timeout: 6000 }
+      { timeout: 8000 },
     );
   }
 
-  function resetFilters() {
-    setQuery("");
-    setCategory("");
-    setSelectedSportTile("all");
-    setLocality("All Cities");
-    setBookingModeFilter("ALL");
-    setMaxPrice(ANY_PRICE);
-    setMinRating(0);
-    setSort("popular");
-    setCoords(null);
-  }
+  const filteredVenues = useMemo(
+    () => sortVenues(applyFilters(initialVenues, filters, query), sort),
+    [initialVenues, filters, query, sort],
+  );
+  const draftCount = useMemo(() => applyFilters(initialVenues, draft, query).length, [initialVenues, draft, query]);
+  /** How many venues the draft would show with one field changed. */
+  const countIf = (patch: Partial<Filters>) => applyFilters(initialVenues, { ...draft, ...patch }, query).length;
 
-  const filteredVenues = useMemo(() => {
-    let list = initialVenues.map((v) => {
-      const activeCenter =
-        coords ??
-        (locality && locality !== "All Cities"
-          ? (() => {
-              const found = CHENNAI_LOCALITIES.find((l) =>
-                l.name.toLowerCase().includes(locality.toLowerCase())
-              );
-              return found ? { lat: found.latitude, lng: found.longitude } : null;
-            })()
-          : null);
-
-      const dist = activeCenter
-        ? haversineDistanceKm(activeCenter.lat, activeCenter.lng, v.latitude, v.longitude)
-        : v.distance_km ?? null;
-
-      return { ...v, distance_km: dist };
-    });
-
-    if (query.trim()) {
-      // Forgiving: typos, prefixes and synonyms ("football" finds turfs).
-      list = forgivingFilter(list, query, (v) => [v.name, v.locality, v.category_name, v.city, v.description]);
-    }
-    if (category) {
-      list = list.filter((v) => v.category_slug === category);
-    }
-    const activeTile = EXPLORE_SPORTS_TILES.find((t) => t.id === selectedSportTile);
-    if (activeTile?.searchHint) {
-      const hint = activeTile.searchHint.toLowerCase();
-      const hinted = list.filter(
-        (v) =>
-          v.name.toLowerCase().includes(hint) ||
-          v.description.toLowerCase().includes(hint) ||
-          v.category_name.toLowerCase().includes(hint)
-      );
-      if (hinted.length > 0) {
-        list = hinted;
-      }
-    }
-    if (locality && locality !== "All Cities" && !coords) {
-      const locLower = locality.toLowerCase().split(",")[0].trim();
-      list = list.filter(
-        (v) =>
-          v.locality.toLowerCase().includes(locLower) ||
-          v.city.toLowerCase().includes(locLower)
-      );
-    }
-    if (bookingModeFilter !== "ALL") {
-      list = list.filter((v) => v.booking_mode === bookingModeFilter);
-    }
-    list = list.filter(
-      (v) => v.starting_price <= maxPrice && v.average_rating >= minRating
-    );
-    if (coords) {
-      list = list.filter((v) => (v.distance_km ?? 999) <= radiusKm);
-    }
-
-    switch (sort) {
-      case "nearest":
-        list.sort((a, b) => (a.distance_km ?? 999) - (b.distance_km ?? 999));
-        break;
-      case "price_asc":
-        list.sort((a, b) => a.starting_price - b.starting_price);
-        break;
-      case "rating_desc":
-        list.sort((a, b) => b.average_rating - a.average_rating);
-        break;
-      case "recent":
-        list.sort((a, b) => b.created_at.localeCompare(a.created_at));
-        break;
-      default:
-        list.sort((a, b) => b.total_bookings - a.total_bookings);
-    }
-
-    return list;
-  }, [
-    initialVenues,
-    query,
-    category,
-    selectedSportTile,
-    locality,
-    bookingModeFilter,
-    maxPrice,
-    minRating,
-    radiusKm,
-    sort,
-    coords,
-  ]);
+  const correction = useMemo(() => {
+    if (!query.trim()) return null;
+    return suggestCorrection(query, [
+      ...categories.map((c) => c.name),
+      ...EXPLORE_SPORTS_TILES.map((t) => t.label),
+      ...CHENNAI_LOCALITIES.map((l) => l.name.split(",")[0]),
+      ...initialVenues.map((v) => v.name),
+    ]);
+  }, [query, categories, initialVenues]);
 
   // One swipe row per sport, in the category display order.
   const groups = useMemo(() => {
     const order = new Map(categories.map((c, i) => [c.slug, i]));
     const bySlug = new Map<string, { slug: string; name: string; venues: VenueSummary[] }>();
     for (const v of filteredVenues) {
-      const g = bySlug.get(v.category_slug) ?? {
-        slug: v.category_slug,
-        name: v.category_name,
-        venues: [],
-      };
+      const g = bySlug.get(v.category_slug) ?? { slug: v.category_slug, name: v.category_name, venues: [] };
       g.venues.push(v);
       bySlug.set(v.category_slug, g);
     }
-    return [...bySlug.values()].sort(
-      (a, b) => (order.get(a.slug) ?? 99) - (order.get(b.slug) ?? 99)
-    );
+    return [...bySlug.values()].sort((a, b) => (order.get(a.slug) ?? 99) - (order.get(b.slug) ?? 99));
   }, [filteredVenues, categories]);
 
-  const recreationVenues = useMemo(
-    () =>
-      initialVenues.filter((v) =>
-        ["gaming", "bowling", "gym", "other"].includes(v.category_slug)
-      ),
-    [initialVenues]
-  );
+  const activeCount = countActive(filters);
+  const sortOption = SORT_OPTIONS.find((o) => o.key === sort) ?? SORT_OPTIONS[0];
+  const sportTile = EXPLORE_SPORTS_TILES.find((t) => t.id === filters.sport);
 
-  const activeFilterCount =
-    (locality !== "All Cities" ? 1 : 0) +
-    (maxPrice !== ANY_PRICE ? 1 : 0) +
-    (minRating > 0 ? 1 : 0) +
-    (bookingModeFilter !== "ALL" ? 1 : 0) +
-    (coords ? 1 : 0);
+  const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
+  const clearAll = () => {
+    setFilters(DEFAULT_FILTERS);
+    setQuery("");
+  };
 
-  const sortLabel = SORT_OPTIONS.find((o) => o.key === sort)?.label ?? "Sort";
-  const activeFilterChips = [
-    query.trim() && { label: `“${query.trim()}”`, clear: () => setQuery("") },
-    category && {
-      label: categories.find((c) => c.slug === category)?.name ?? category,
-      clear: () => {
-        setCategory("");
-        setSelectedSportTile("all");
-      },
+  /** Active filters as removable chips: the × clears just that one. */
+  const activeChips = [
+    filters.sport !== "all" && sportTile && { key: "sport", label: sportTile.label, clear: () => set({ sport: "all" }) },
+    filters.locality !== "All Cities" && !filters.coords && {
+      key: "area",
+      label: filters.locality.split(",")[0],
+      clear: () => set({ locality: "All Cities" }),
     },
-    locality && locality !== "All Cities" && { label: locality.split(",")[0], clear: () => setLocality("All Cities") },
-    maxPrice !== ANY_PRICE && { label: `Under ₹${maxPrice}`, clear: () => setMaxPrice(ANY_PRICE) },
-    minRating > 0 && { label: `${minRating}+ rating`, clear: () => setMinRating(0) },
-    bookingModeFilter !== "ALL" && { label: "Instant only", clear: () => setBookingModeFilter("ALL") },
-    coords && { label: `Within ${radiusKm} km`, clear: () => setCoords(null) },
-  ].filter(Boolean) as { label: string; clear: () => void }[];
+    filters.maxPrice !== ANY_PRICE && { key: "price", label: `Under ₹${filters.maxPrice.toLocaleString("en-IN")}`, clear: () => set({ maxPrice: ANY_PRICE }) },
+    filters.minRating > 0 && { key: "rating", label: `${filters.minRating}+ rating`, clear: () => set({ minRating: 0 }) },
+    filters.mode !== "ALL" && {
+      key: "mode",
+      label: filters.mode === "INSTANT" ? "Instant confirm" : "Owner approval",
+      clear: () => set({ mode: "ALL" }),
+    },
+    filters.coords && { key: "near", label: `Within ${filters.radiusKm} km`, clear: () => set({ coords: null }) },
+  ].filter(Boolean) as { key: string; label: string; clear: () => void }[];
 
-  const priceLabel = PRICE_OPTIONS.find((o) => o.value === maxPrice)?.label ?? "Price";
-  const mapCenter = coords ?? { lat: 13.025, lng: 80.22 };
-
-  const mapNode = (heightClass: string) => (
-    <LeafletMap
-      centerLat={mapCenter.lat}
-      centerLng={mapCenter.lng}
-      zoom={11}
-      heightClass={heightClass}
-      markers={filteredVenues.map((v) => ({
+  const mapCenter = filters.coords ?? { lat: 13.025, lng: 80.22 };
+  const mapMarkers = useMemo(
+    () =>
+      filteredVenues.map((v) => ({
         id: v.id,
         title: v.name,
-        subtitle: `${v.locality} • ${v.category_name}`,
+        subtitle: `${v.locality} · ${v.category_name}`,
         latitude: v.latitude,
         longitude: v.longitude,
         priceLabel: `₹${v.starting_price}`,
-      }))}
-    />
+        href: `/venues/${v.slug}`,
+      })),
+    [filteredVenues],
   );
-
-  const showResultsFooter = (
-    <div className="flex gap-3">
-      <Button type="button" variant="outline" className="h-12 flex-1" onClick={resetFilters}>
-        Reset
-      </Button>
-      <Button type="button" variant="accent" className="h-12 flex-[2]" onClick={closeSheet}>
-        Show {filteredVenues.length} venues
-      </Button>
-    </div>
+  const mapNode = (heightClass: string) => (
+    <MapView centerLat={mapCenter.lat} centerLng={mapCenter.lng} zoom={11} heightClass={heightClass} markers={mapMarkers} />
   );
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 pt-3 pb-8 sm:px-6">
-      {/* Title + search */}
-      <section className="space-y-3">
-        <h1 className="sr-only">Explore</h1>
-        <div className="relative">
-          <label className="flex h-12 items-center gap-2.5 rounded-2xl bg-zinc-100 px-4 focus-within:ring-2 focus-within:ring-black">
-            <Search className="h-5 w-5 shrink-0 text-zinc-600" />
-            <span className="sr-only">Search venues</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onFocus={() => {
-                loadRecentSearches();
-                setSearchFocused(true);
-              }}
-              onBlur={() => {
-                setTimeout(() => setSearchFocused(false), 120);
-                if (query.trim()) rememberSearch(query);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  rememberSearch(query);
-                  (e.target as HTMLInputElement).blur();
-                }
-              }}
-              placeholder="Search arena, sport or area"
-              aria-describedby="explore-search-hint"
-              className="w-full bg-transparent text-sm font-medium text-black placeholder:text-zinc-600 outline-none"
-            />
-          </label>
-          <p id="explore-search-hint" className="sr-only">
-            Typos are fine. Try a sport like turf, an area like Velachery, or a venue name.
-          </p>
-          {/* Text suggestions appear instantly, before any image results */}
-          {searchFocused && (suggestions.length > 0 || (!query.trim() && recentSearches.length > 0)) && (
-            <ul className="animate-menu-pop absolute inset-x-0 top-full z-30 mt-2 origin-top overflow-hidden rounded-xl border border-black/10 bg-white p-1 shadow-lg">
-              {!query.trim() && (
-                <li className="px-3 pt-2 pb-1 text-xs font-semibold text-zinc-600">Recent searches</li>
-              )}
-              {(query.trim() ? suggestions : recentSearches.map((r) => ({ kind: "recent" as const, label: r, value: r }))).map(
-                (sug, i) => (
-                  <li key={`${sug.kind}-${sug.label}`} className="animate-stack-in" style={{ animationDelay: `${i * 25}ms` }}>
-                    <button
-                      type="button"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => applySuggestion(sug)}
-                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-black hover:bg-zinc-100 cursor-pointer"
-                    >
-                      <span className="w-14 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-zinc-600">
-                        {sug.kind === "sport" ? "Sport" : sug.kind === "area" ? "Area" : sug.kind === "venue" ? "Venue" : "Recent"}
-                      </span>
-                      <span className="truncate font-medium">{sug.label}</span>
-                    </button>
-                  </li>
-                )
-              )}
-            </ul>
-          )}
-        </div>
-      </section>
+      <h1 className="sr-only">Explore</h1>
 
-      <RecentlyViewed />
-
-      {/* Browse by sport */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-black">Browse by sport</h2>
-          <Link
-            href="/categories"
-            className="inline-flex items-center gap-0.5 text-sm font-bold text-black hover:underline"
-          >
-            All categories <ChevronRight className="h-4 w-4" />
-          </Link>
-        </div>
-        <div className="-mx-4 flex gap-2.5 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:px-6">
-          {EXPLORE_SPORTS_TILES.map((tile) => (
-            <SportsCategoryCard
-              key={tile.id}
-              tile={tile}
-              active={selectedSportTile === tile.id}
-              onSelect={handleSelectSportTile}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* Sticky filter bar: result count + filters stay in reach while scrolling */}
-      <div className="sticky-under-header sticky z-30 -mx-4 border-b border-black/5 bg-background/85 px-4 pt-2 pb-2.5 backdrop-blur-md sm:-mx-6 sm:px-6">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-black tabular-nums" aria-live="polite">
-            {filteredVenues.length} {filteredVenues.length === 1 ? "venue" : "venues"}
-            {activeFilterCount > 0 && (
-              <span className="font-medium text-zinc-600"> · {activeFilterCount} {activeFilterCount === 1 ? "filter" : "filters"} on</span>
-            )}
-          </p>
-          {activeFilterCount > 0 && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="-my-2 h-10 px-1 text-sm font-semibold text-black underline underline-offset-2 cursor-pointer"
-            >
-              Clear all
-            </button>
-          )}
-        </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:px-6">
-        <Chip selected={activeFilterCount > 0} onClick={() => setSheet("filters")}>
-          <SlidersHorizontal className="h-4 w-4" />
-          Filters{activeFilterCount > 0 && ` (${activeFilterCount})`}
-        </Chip>
-        <Chip selected={sort !== "popular"} onClick={() => setSheet("sort")}>
-          {sortLabel} <ChevronDown className="h-4 w-4" />
-        </Chip>
-        <Chip selected={maxPrice !== ANY_PRICE} onClick={() => setSheet("price")}>
-          {priceLabel} <ChevronDown className="h-4 w-4" />
-        </Chip>
-        <Chip
-          selected={bookingModeFilter === "INSTANT"}
-          onClick={() =>
-            setBookingModeFilter(bookingModeFilter === "INSTANT" ? "ALL" : "INSTANT")
-          }
+      {/* Search opens its own screen with recent and popular searches. */}
+      <div className="relative">
+        <Link
+          href={`/search${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`}
+          className="flex h-12 items-center gap-2.5 rounded-full bg-zinc-100 px-4 pr-12 text-sm font-medium active:scale-[0.99] transition-transform"
         >
-          <ShieldCheck className="h-4 w-4 text-brand" /> Instant
-        </Chip>
-        <Chip selected={coords !== null} onClick={detectGps}>
-          <LocateFixed className="h-4 w-4" /> Near me
-        </Chip>
+          <Search className="h-5 w-5 shrink-0 text-zinc-600" />
+          {query.trim() ? (
+            <span className="truncate text-black">{query.trim()}</span>
+          ) : (
+            <span className="truncate text-zinc-600">Search arena, sport or area</span>
+          )}
+        </Link>
+        {query.trim() && (
+          <button
+            type="button"
+            onClick={() => setQuery("")}
+            aria-label="Clear search"
+            className="absolute top-1/2 right-2.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-300/70 text-black cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
+      {/* Filter bar under the search: Sort, Filters, Map/List, then the active filters. */}
+      <div className="sticky-under-header sticky z-30 -mx-4 border-b border-black/5 bg-background/90 px-4 pt-2 pb-2.5 backdrop-blur-md sm:-mx-6 sm:px-6">
+        <div className="-mx-4 flex items-center gap-2 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:px-6">
+          <Chip selected={sort !== "popular"} onClick={() => setSheet("sort")}>
+            <ArrowDownUp className="h-4 w-4" />
+            {/* Phones show just "Sort" until a sort is picked, so Sort, Filters and Map fit on one line. */}
+            {sort === "popular" ? (
+              <>
+                <span className="sm:hidden">Sort</span>
+                <span className="hidden sm:inline">Sort: {sortOption.short}</span>
+              </>
+            ) : (
+              sortOption.short
+            )}
+            <ChevronDown className="h-4 w-4" />
+          </Chip>
+          <Chip selected={activeCount > 0} onClick={openFilters}>
+            <SlidersHorizontal className="h-4 w-4" /> Filters
+            {activeCount > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold text-brand">
+                {activeCount}
+              </span>
+            )}
+          </Chip>
+          <span className="lg:hidden">
+            <Chip selected={view === "map"} onClick={() => setView(view === "map" ? "list" : "map")}>
+              {view === "map" ? <LayoutList className="h-4 w-4" /> : <MapIcon className="h-4 w-4" />}
+              {view === "map" ? "List" : "Map"}
+            </Chip>
+          </span>
+          <span className="mx-0.5 h-6 w-px shrink-0 bg-black/10" aria-hidden />
+          {/* Quick filters not in use yet: tapping one adds it. */}
+          {filters.mode === "ALL" && (
+            <Chip selected={false} onClick={() => set({ mode: "INSTANT" })}>
+              <ShieldCheck className="h-4 w-4 text-brand" /> Instant confirm
+            </Chip>
+          )}
+          {!filters.coords && (
+            <Chip selected={false} onClick={() => detectGps()}>
+              <LocateFixed className={`h-4 w-4 ${locating ? "animate-pulse text-brand" : ""}`} />
+              {locating ? "Finding you…" : "Near me"}
+            </Chip>
+          )}
+        </div>
       </div>
 
-      {gpsError && (
-        <p className="rounded-xl bg-brand-tint px-3 py-2 text-xs font-medium text-black">
-          {gpsError}
-        </p>
+      {/* Every filter in use, each with its own × (Clear all removes them together). */}
+      {activeChips.length > 0 && (
+        <ul aria-label="Filters in use" className="flex flex-wrap gap-2">
+          {activeChips.map((chip) => (
+            <li
+              key={chip.key}
+              className="animate-chip-in inline-flex h-9 items-center gap-0.5 rounded-full bg-brand pr-1 pl-3.5 text-[13px] font-semibold text-white"
+            >
+              {chip.label}
+              <button
+                type="button"
+                onClick={chip.clear}
+                aria-label={`Remove ${chip.label} filter`}
+                className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/20 active:scale-90 transition-transform cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
 
-      {/* List / Map switch (phones and tablets) */}
-      <GlideTabs
-        ariaLabel="View"
-        className="lg:hidden"
-        value={view}
-        onChange={setView}
-        items={[
-          { key: "list", label: "List", icon: LayoutList },
-          { key: "map", label: "Map", icon: MapIcon },
-        ]}
-      />
+      {/* What the list shows, said plainly (no count, just what you searched). */}
+      {(activeCount > 0 || query.trim()) && (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1" aria-live="polite">
+          <p className="min-w-0 text-sm text-black">
+            {query.trim() && (
+              <>
+                Results for <span className="font-bold">&ldquo;{correction ?? query.trim()}&rdquo;</span>
+              </>
+            )}
+            {correction && (
+              <span className="block text-xs text-zinc-600">
+                You searched for &ldquo;{query.trim()}&rdquo;. We fixed the spelling.
+              </span>
+            )}
+          </p>
+          <button type="button" onClick={clearAll} className="ml-auto h-9 text-sm font-semibold text-brand cursor-pointer">
+            Clear all
+          </button>
+        </div>
+      )}
+
+      {gpsError && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-brand-tint px-3 py-2 text-xs font-medium text-black">
+          <span className="min-w-0 flex-1">{gpsError}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setGpsError(null);
+              openFilters();
+            }}
+            className="h-8 rounded-full bg-brand px-3 font-bold text-white cursor-pointer"
+          >
+            Pick an area
+          </button>
+        </div>
+      )}
 
       {/* Results */}
       <div className="lg:grid lg:grid-cols-12 lg:gap-6">
         <div className={`lg:col-span-7 ${view === "map" ? "hidden lg:block" : ""}`}>
           {filteredVenues.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-6 text-center sm:p-8">
-              <Search className="mx-auto h-8 w-8 text-zinc-500" />
+              <Search className="mx-auto h-8 w-8 text-brand" />
               <h2 className="mt-3 text-lg font-bold text-black">
-                {query.trim() ? `No venues match “${query.trim()}”` : "No venues match these filters"}
+                {query.trim() ? `No arenas for “${query.trim()}” yet` : "No arenas match all these filters"}
               </h2>
               <p className="prose-width mx-auto mt-1 text-sm text-zinc-600">
                 {query.trim()
-                  ? "Search works with a sport (turf, badminton), an area (Velachery, OMR) or a venue name. Small typos are fine."
-                  : "Each filter narrows the list. Remove one below to see more venues."}
+                  ? "Arenas show up here when their name, sport or area matches. Try a sport like turf or an area like Velachery."
+                  : "Each filter narrows the list. Remove one with its × to see more arenas."}
               </p>
-              {activeFilterChips.length > 0 && (
+              {activeChips.length > 0 && (
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  {activeFilterChips.map((chip) => (
+                  {activeChips.map((chip) => (
                     <button
-                      key={chip.label}
+                      key={chip.key}
                       type="button"
                       onClick={chip.clear}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-zinc-300 bg-white px-3 text-sm font-medium text-black hover:border-black cursor-pointer"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-full border border-brand bg-brand-tint px-3.5 text-sm font-semibold text-black cursor-pointer"
                     >
-                      {chip.label} <span aria-hidden>✕</span>
+                      {chip.label} <X className="h-4 w-4" />
                       <span className="sr-only">Remove this filter</span>
                     </button>
                   ))}
                 </div>
               )}
-              <div className="mt-5">
-                <p className="text-xs font-semibold text-zinc-600">Try one of these</p>
-                <div className="mt-2 flex flex-wrap justify-center gap-2">
-                  {["Turf", "Badminton", "Swimming", "Velachery", "Gaming"].map((term) => (
-                    <button
-                      key={term}
-                      type="button"
-                      onClick={() => {
-                        resetFilters();
-                        setQuery(term);
-                      }}
-                      className="h-9 rounded-full bg-zinc-100 px-3.5 text-sm font-medium text-black hover:bg-zinc-200 cursor-pointer"
-                    >
-                      {term}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <Button type="button" variant="outline" className="mt-5" onClick={resetFilters}>
-                Clear search and filters
+              <Button type="button" variant="accent" className="mt-5 h-11 px-6" onClick={clearAll}>
+                Show all arenas
               </Button>
             </div>
           ) : (
@@ -605,19 +452,14 @@ export function ExploreClient({
                 <section key={group.slug} className="space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <h2 className="text-lg font-bold text-black">
-                      {group.name}{" "}
-                      <span className="font-medium text-zinc-500">· {group.venues.length}</span>
+                      {group.name}
                     </h2>
-                    {!category && group.venues.length > 1 && (
+                    {filters.sport === "all" && group.venues.length > 1 && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setCategory(group.slug);
-                          setSelectedSportTile(
-                            EXPLORE_SPORTS_TILES.find((t) => t.categorySlug === group.slug)?.id ??
-                              "all"
-                          );
-                        }}
+                        onClick={() =>
+                          set({ sport: EXPLORE_SPORTS_TILES.find((t) => t.categorySlug === group.slug && !t.searchHint)?.id ?? "all" })
+                        }
                         className="inline-flex items-center gap-0.5 text-sm font-bold text-black hover:underline cursor-pointer"
                       >
                         See all <ChevronRight className="h-4 w-4" />
@@ -626,10 +468,7 @@ export function ExploreClient({
                   </div>
                   <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
                     {group.venues.map((venue) => (
-                      <div
-                        key={venue.id}
-                        className="w-[82%] max-w-[320px] shrink-0 snap-start sm:w-[46%] lg:w-[300px]"
-                      >
+                      <div key={venue.id} className="w-[82%] max-w-[320px] shrink-0 snap-start sm:w-[46%] lg:w-[300px]">
                         <VenueCard venue={venue} />
                       </div>
                     ))}
@@ -640,162 +479,137 @@ export function ExploreClient({
           )}
         </div>
 
-        {/* Map: full view on phones when "Map" is picked; always beside the list on desktop */}
+        {/* Map: full view on phones when picked; always beside the list on desktop */}
         <div className={`lg:col-span-5 ${view === "map" ? "" : "hidden lg:block"}`}>
           <div className="lg:sticky lg:top-24">
-            <div className="lg:hidden">{view === "map" && mapNode("h-[calc(100dvh-22rem)] min-h-[380px]")}</div>
+            <div className="lg:hidden">{view === "map" && mapNode("h-[calc(100dvh-20rem)] min-h-[380px]")}</div>
             <div className="hidden lg:block">{mapNode("h-[560px]")}</div>
           </div>
         </div>
       </div>
 
-      {/* E-sports & recreation */}
-      {recreationVenues.length > 0 && view === "list" && (
-        <section className="space-y-3">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-brand">
-                E-sports &amp; Recreation
-              </p>
-              <h2 className="mt-1 text-lg font-bold text-black">
-                Gaming, bowling &amp; indoor action
-              </h2>
-            </div>
-            <Link
-              href="/explore?category=gaming"
-              className="inline-flex shrink-0 items-center gap-0.5 text-sm font-bold text-black hover:underline"
-            >
-              See all <ChevronRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
-            {recreationVenues.map((venue) => (
-              <div
-                key={venue.id}
-                className="w-[82%] max-w-[320px] shrink-0 snap-start sm:w-[46%] lg:w-[300px]"
-              >
-                <VenueCard venue={venue} />
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Sheets */}
+      {/* Sort */}
       <BottomSheet open={sheet === "sort"} onClose={closeSheet} title="Sort by">
-        <div className="flex flex-col">
-          {SORT_OPTIONS.map((o) => (
-            <button
-              key={o.key}
-              type="button"
-              onClick={() => {
-                setSort(o.key);
-                if (o.key === "nearest" && !coords) detectGps();
-                closeSheet();
-              }}
-              className="flex h-12 items-center justify-between border-b border-black/5 text-left text-[15px] font-semibold text-black cursor-pointer last:border-0"
-            >
-              {o.label}
-              <span
-                className={`h-5 w-5 rounded-full border-2 ${
-                  sort === o.key ? "border-black bg-black ring-2 ring-inset ring-white" : "border-zinc-300"
-                }`}
-              />
-            </button>
-          ))}
+        <div role="radiogroup" aria-label="Sort by" className="flex flex-col gap-4 pt-2 pb-3">
+          {SORT_OPTIONS.map((o) => {
+            const on = sort === o.key;
+            return (
+              <button
+                key={o.key}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => {
+                  setSort(o.key);
+                  if (o.key === "nearest" && !filters.coords) detectGps();
+                  closeSheet();
+                }}
+                className="flex min-h-11 items-center gap-4 text-left text-base font-semibold text-black cursor-pointer"
+              >
+                <span
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${
+                    on ? "border-brand" : "border-zinc-300"
+                  }`}
+                >
+                  {on && <span className="h-3 w-3 rounded-full bg-brand" />}
+                </span>
+                {o.label}
+              </button>
+            );
+          })}
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === "price"} onClose={closeSheet} title="Price per hour">
-        <div className="flex flex-wrap gap-2 py-1">
-          {PRICE_OPTIONS.map((o) => (
-            <Chip
-              key={o.value}
-              selected={maxPrice === o.value}
-              onClick={() => {
-                setMaxPrice(o.value);
-                closeSheet();
-              }}
-            >
-              {o.label}
-            </Chip>
-          ))}
-        </div>
-      </BottomSheet>
-
+      {/* Filters: changes are a draft until "Show N arenas" */}
       <BottomSheet
         open={sheet === "filters"}
         onClose={closeSheet}
         title="Filters"
-        footer={showResultsFooter}
+        footer={
+          <div className="flex gap-3">
+            <Button type="button" variant="outline" className="h-12 flex-1" onClick={() => setDraft(DEFAULT_FILTERS)}>
+              Clear filters
+            </Button>
+            <Button
+              type="button"
+              variant="accent"
+              className="h-12 flex-[2]"
+              onClick={() => {
+                setFilters(draft);
+                closeSheet();
+              }}
+            >
+              {draftCount === 0 ? "No arenas match" : `Show ${draftCount} ${draftCount === 1 ? "arena" : "arenas"}`}
+            </Button>
+          </div>
+        }
       >
-        <div className="space-y-5 py-1">
-          <FilterGroup title="Sort by">
-            {SORT_OPTIONS.map((o) => (
-              <Chip key={o.key} selected={sort === o.key} onClick={() => setSort(o.key)}>
-                {o.label}
-              </Chip>
+        <div className="space-y-6 py-1">
+          <FilterGroup title="Sport">
+            {EXPLORE_SPORTS_TILES.map((t) => (
+              <CountChip key={t.id} selected={draft.sport === t.id} count={countIf({ sport: t.id })} onClick={() => setDraft({ ...draft, sport: t.id })}>
+                {t.id === "all" ? "All sports" : t.label}
+              </CountChip>
             ))}
           </FilterGroup>
 
           <FilterGroup title="Price per hour">
             {PRICE_OPTIONS.map((o) => (
-              <Chip key={o.value} selected={maxPrice === o.value} onClick={() => setMaxPrice(o.value)}>
+              <CountChip key={o.value} selected={draft.maxPrice === o.value} count={countIf({ maxPrice: o.value })} onClick={() => setDraft({ ...draft, maxPrice: o.value })}>
                 {o.label}
-              </Chip>
+              </CountChip>
             ))}
           </FilterGroup>
 
           <FilterGroup title="Rating">
             {RATING_OPTIONS.map((r) => (
-              <Chip key={r} selected={minRating === r} onClick={() => setMinRating(r)}>
-                {r === 0 ? "Any" : (
+              <CountChip key={r} selected={draft.minRating === r} count={countIf({ minRating: r })} onClick={() => setDraft({ ...draft, minRating: r })}>
+                {r === 0 ? (
+                  "Any rating"
+                ) : (
                   <>
                     {r}+ <Star className="h-3.5 w-3.5 fill-brand text-brand" />
                   </>
                 )}
-              </Chip>
+              </CountChip>
             ))}
           </FilterGroup>
 
           <FilterGroup title="Booking">
             {BOOKING_MODES.map((m) => (
-              <Chip
-                key={m.key}
-                selected={bookingModeFilter === m.key}
-                onClick={() => setBookingModeFilter(m.key)}
-              >
+              <CountChip key={m.key} selected={draft.mode === m.key} count={countIf({ mode: m.key })} onClick={() => setDraft({ ...draft, mode: m.key })}>
                 {m.key === "INSTANT" && <ShieldCheck className="h-3.5 w-3.5 text-brand" />}
                 {m.label}
-              </Chip>
+              </CountChip>
             ))}
           </FilterGroup>
 
           <FilterGroup title="Area">
             {CHENNAI_LOCALITIES.map((l) => (
-              <Chip
+              <CountChip
                 key={l.name}
-                selected={locality === l.name && !coords}
-                onClick={() => {
-                  setCoords(null);
-                  setLocality(l.name);
-                }}
+                selected={draft.locality === l.name && !draft.coords}
+                count={countIf({ locality: l.name, coords: null })}
+                onClick={() => setDraft({ ...draft, locality: l.name, coords: null })}
               >
-                {l.name.replace(", Chennai", "")}
-              </Chip>
+                {l.name === "All Cities" ? "All areas" : l.name.replace(", Chennai", "")}
+              </CountChip>
             ))}
           </FilterGroup>
 
-          <FilterGroup
-            title="Distance"
-            hint={coords ? undefined : "Uses your location. Tap Near me first."}
-          >
-            {DISTANCE_OPTIONS_KM.map((d) => (
-              <Chip key={d} selected={radiusKm === d} onClick={() => setRadiusKm(d)}>
-                Within {d} km
-              </Chip>
-            ))}
+          <FilterGroup title="Distance" hint={draft.coords ? undefined : "Needs your location. We only use it to sort arenas by distance."}>
+            {draft.coords ? (
+              DISTANCE_OPTIONS_KM.map((d) => (
+                <CountChip key={d} selected={draft.radiusKm === d} count={countIf({ radiusKm: d })} onClick={() => setDraft({ ...draft, radiusKm: d })}>
+                  Within {d} km
+                </CountChip>
+              ))
+            ) : (
+              <Button type="button" variant="outline" loading={locating} onClick={() => detectGps((c) => setDraft((d) => ({ ...d, coords: c })))}>
+                {!locating && <LocateFixed className="h-4 w-4" />}
+                {locating ? "Finding you…" : "Use my location"}
+              </Button>
+            )}
           </FilterGroup>
         </div>
       </BottomSheet>
@@ -803,20 +617,34 @@ export function ExploreClient({
   );
 }
 
-function FilterGroup({
-  title,
-  hint,
+function CountChip({
+  selected,
+  count,
+  onClick,
   children,
 }: {
-  title: string;
-  hint?: string;
+  selected: boolean;
+  count: number;
+  onClick: () => void;
   children: React.ReactNode;
 }) {
   return (
-    <div>
-      <h3 className="text-sm font-semibold text-black">{title}</h3>
+    <Chip selected={selected} onClick={onClick}>
+      {children}
+      <span className={`tabular-nums text-xs font-medium ${selected ? "opacity-80" : count === 0 ? "text-zinc-400" : "text-zinc-500"}`}>
+        {count}
+      </span>
+    </Chip>
+  );
+}
+
+function FilterGroup({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h3 className="text-sm font-bold text-black">{title}</h3>
       {hint && <p className="mt-0.5 text-xs text-zinc-500">{hint}</p>}
-      <div className="mt-2 flex flex-wrap gap-2">{children}</div>
-    </div>
+      {/* 16px between items, 24px between groups. */}
+      <div className="mt-3 flex flex-wrap gap-4">{children}</div>
+    </section>
   );
 }

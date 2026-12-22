@@ -38,6 +38,7 @@ export default async function MessagesPage({
     <MessagesScreen
       initialConversations={conversations}
       initialTab={target ? "direct" : initialTab}
+      openChatId={typeof params.chat === "string" ? params.chat : null}
       openWith={
         target
           ? { id: target.id, username: target.username, name: target.full_name, avatarUrl: target.avatar_url }

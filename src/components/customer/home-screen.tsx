@@ -12,6 +12,9 @@ import { OffersSection } from "@/components/customer/offers-section";
 import { TimedOffers } from "@/components/customer/timed-offers";
 import { LatestUpdatesFeed } from "@/components/customer/latest-updates-feed";
 import { SportTag } from "@/components/customer/sport-tag";
+import { WalletCard } from "@/components/customer/wallet-card";
+import { RateLastGame, type RateableBooking } from "@/components/customer/rate-last-game";
+import type { WalletSummary } from "@/lib/wallet";
 import { useGeolocation } from "@/hooks/use-geolocation";
 import { haversineDistanceKm } from "@/lib/location/chennai";
 import type { Category, FeedItem, VenueSummary } from "@/types";
@@ -26,6 +29,11 @@ interface HomeScreenProps {
   /** Shown instead of "Book again" when the user has no bookings yet. */
   popularVenues: VenueSummary[];
   venues: VenueSummary[];
+  wallet: WalletSummary;
+  /** Most recent completed game without a rating, if any. */
+  rateBooking: RateableBooking | null;
+  /** Used for the review's public name ("Rahul M"). */
+  playerName: string;
 }
 
 /**
@@ -39,6 +47,9 @@ export function HomeScreen({
   bookAgainVenues,
   popularVenues,
   venues,
+  wallet,
+  rateBooking,
+  playerName,
 }: HomeScreenProps) {
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
   const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
@@ -126,10 +137,12 @@ export function HomeScreen({
         )}
       </section>
 
+      {rateBooking && <RateLastGame booking={rateBooking} authorName={playerName} />}
+
       {toast && (
         <div
           role="status"
-          className="fixed inset-x-4 top-4 z-[60] mx-auto max-w-sm rounded-xl bg-black px-4 py-3 text-center text-sm font-semibold text-white shadow-lg"
+          className="fixed inset-x-4 top-4 z-[60] mx-auto max-w-sm rounded-xl bg-brand px-4 py-3 text-center text-sm font-semibold text-white shadow-lg"
         >
           {toast}
         </div>
@@ -160,6 +173,8 @@ export function HomeScreen({
         </section>
       )}
 
+      <WalletCard wallet={wallet} />
+
       {/* Venues near you */}
       {nearbyVenues.length > 0 && (
         <section className="space-y-3">
@@ -181,7 +196,15 @@ export function HomeScreen({
             </p>
           )}
           {locationError && (
-            <p role="alert" className="text-xs font-medium text-red-700">{locationError}</p>
+            <div role="alert" className="flex flex-wrap items-center gap-2 text-xs font-medium text-red-700">
+              <span>{locationError}</span>
+              <button type="button" onClick={requestLocation} className="font-bold text-brand underline underline-offset-2 cursor-pointer">
+                Try again
+              </button>
+              <Link href="/explore" className="font-bold text-brand underline underline-offset-2">
+                Pick an area instead
+              </Link>
+            </div>
           )}
           <VenueRail venues={nearbyVenues} />
         </section>
@@ -247,7 +270,7 @@ function VenueRail({ venues }: { venues: VenueSummary[] }) {
             {/* Full name (wraps, never cut off) with the area right under it; price sits at the bottom so cards line up. */}
             <p className="text-base font-semibold leading-snug text-black">{venue.name}</p>
             <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium text-zinc-500">
-              <MapPin className="h-3 w-3 shrink-0" />
+              <MapPin className="h-3 w-3 shrink-0 text-brand" strokeWidth={2.25} />
               {venue.locality}
               {typeof venue.distance_km === "number" && ` · ${venue.distance_km.toFixed(1)} km`}
             </p>

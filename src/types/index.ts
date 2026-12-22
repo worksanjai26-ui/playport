@@ -291,12 +291,8 @@ export interface ExtendedProfileSettings {
   location: string;
   favorite_sports: string[];
   preferred_locations: string[];
-  notification_settings: {
-    bookingAlerts: boolean;
-    messageAlerts: boolean;
-    promoOffers: boolean;
-    communityActivity: boolean;
-  };
+  /** Alert types, channels and quiet hours (see src/lib/notifications.ts). */
+  notification_settings: import("@/lib/notifications").NotificationSettings;
   privacy_settings: {
     publicProfile: boolean;
     showOnlineStatus: boolean;

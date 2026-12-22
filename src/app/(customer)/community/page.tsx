@@ -5,16 +5,8 @@ import { getViewer } from "@/services/viewer.service";
 
 export const metadata = { title: "Community" };
 
-export default async function CommunityPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const params = await searchParams;
-  const viewParam = typeof params.view === "string" ? params.view : "feed";
-  const initialView = viewParam === "players" ? "players" : "feed";
-
-  const { user: authUser, realUserId } = await getViewer();
+export default async function CommunityPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const [{ q = "" }, { user: authUser, realUserId }] = await Promise.all([searchParams, getViewer()]);
   const [{ posts, profiles }, { venues }, settings] = await Promise.all([
     getCommunityFeed({ postType: "POST", userId: realUserId }),
     searchVenues({ sort: "popular" }),
@@ -30,9 +22,10 @@ export default async function CommunityPage({
       initialPosts={posts}
       profiles={profiles}
       venues={venues}
-      initialView={initialView}
       currentUserName={currentUserName}
       currentUsername={currentUsername}
+      initialQuery={q}
+      key={q}
     />
   );
 }

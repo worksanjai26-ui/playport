@@ -49,7 +49,7 @@ export function SavedVenueRow({
             <p className="text-xs font-semibold text-brand">{venue.category_name}</p>
             <p className="truncate text-[15px] font-bold text-black">{venue.name}</p>
             <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-zinc-600">
-              <MapPin className="h-3 w-3 shrink-0" />
+              <MapPin className="h-3 w-3 shrink-0 text-brand" strokeWidth={2.25} />
               <span className="truncate">{venue.locality}</span>
               <span aria-hidden>·</span>
               <span className="shrink-0 font-semibold text-black tabular-nums">

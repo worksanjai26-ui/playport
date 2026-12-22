@@ -3,7 +3,7 @@ import { VerifiedTick } from "@/components/ui/verified-tick";
 
 import { useState } from "react";
 import Image from "next/image";
-import { Building2, Heart, MapPin, ShieldAlert } from "lucide-react";
+import { Heart, MapPin } from "lucide-react";
 import { CreatePost } from "@/components/customer/create-post";
 import { Badge } from "@/components/ui/badge";
 import type { CommunityPost, VenueSummary } from "@/types";
@@ -24,31 +24,7 @@ export function OwnerPostsClient({
   const [posts, setPosts] = useState<CommunityPost[]>(initialPosts);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div className="rounded-3xl border border-black/10 bg-[#09090B] p-6 text-white">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-brand">
-              <Building2 className="h-3.5 w-3.5" /> Arena Partner Feed
-            </div>
-            <h1 className="mt-3 font-display text-2xl font-extrabold uppercase sm:text-3xl">
-              Arena Announcements &amp; Posts
-            </h1>
-            <p className="mt-1 text-sm text-zinc-300">
-              Publish tournament announcements, venue photo highlights, and slot updates for players.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs text-zinc-300 max-w-xs">
-            <span className="inline-flex items-center gap-1.5 font-bold text-white">
-              <ShieldAlert className="h-3.5 w-3.5 text-brand" /> Owner Policy
-            </span>
-            <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
-              Arena Owners can publish posts and manage bookings, while player venue booking is restricted to Customer accounts.
-            </p>
-          </div>
-        </div>
-      </div>
-
+    <div className="mx-auto max-w-4xl space-y-5">
       <CreatePost
         venues={venues}
         authorName={ownerName}
@@ -57,16 +33,11 @@ export function OwnerPostsClient({
       />
 
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-extrabold uppercase text-black">
-            Published Posts ({posts.length})
-          </h2>
-          <Badge variant="default">Text &amp; Photo Posts</Badge>
-        </div>
+        <p className="text-sm font-bold text-black">Your posts</p>
 
         {posts.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-black/15 bg-white p-10 text-center text-sm text-zinc-500">
-            No posts published yet. Share an update or photo from your arena above.
+            No posts yet. Share a tournament, offer or photo from your venue above.
           </div>
         ) : (
           <div className="grid gap-5 md:grid-cols-2">
@@ -96,7 +67,7 @@ export function OwnerPostsClient({
                 </div>
 
                 {post.media_type === "IMAGE" && post.media_url && (
-                  <div className="relative aspect-[16/10] w-full bg-[#09090B]">
+                  <div className="relative aspect-[16/10] w-full bg-zinc-100">
                     <Image
                       src={post.media_url}
                       alt={post.caption}

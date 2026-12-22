@@ -57,7 +57,7 @@ function CategoryBox({
       href={href}
       className="group flex flex-col overflow-hidden rounded-2xl border border-black/10 bg-white text-black hover:border-brand/70"
     >
-      <div className="relative h-20 w-full overflow-hidden bg-black">
+      <div className="relative h-20 w-full overflow-hidden bg-zinc-100">
         <Image
           src={imageUrl}
           alt=""

@@ -8,17 +8,27 @@ export function StepProgress({ steps, current }: { steps: string[]; current: num
         const done = i < current;
         const active = i === current;
         return (
-          <li key={label} className="flex min-w-0 flex-1 items-center gap-1.5" aria-current={active ? "step" : undefined}>
+          <li
+            key={label}
+            className={`flex items-center gap-1.5 ${active ? "min-w-0 flex-[2_1_auto]" : "flex-1 sm:min-w-0"}`}
+            aria-current={active ? "step" : undefined}
+          >
             <span
               className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition-colors duration-200 ${
-                done ? "bg-emerald-600 text-white" : active ? "bg-black text-white" : "bg-zinc-200 text-zinc-700"
+                done ? "bg-emerald-600 text-white" : active ? "bg-brand text-white" : "bg-zinc-200 text-zinc-700"
               }`}
             >
               {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
             </span>
-            <span className={`truncate text-xs font-semibold ${active || done ? "text-black" : "text-zinc-600"}`}>
+            {/* Phones: only the current step has room for its name; others show the number. */}
+            <span
+              className={`whitespace-nowrap text-xs font-semibold ${active ? "text-black" : "hidden sm:inline"} ${
+                done ? "text-black" : active ? "" : "text-zinc-600"
+              }`}
+            >
               {label}
             </span>
+            {!active && <span className="sr-only sm:hidden">{label}</span>}
             {i < steps.length - 1 && (
               <span className="h-0.5 min-w-3 flex-1 overflow-hidden rounded-full bg-zinc-200">
                 <span

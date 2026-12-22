@@ -58,6 +58,7 @@ export async function getCustomerBookings(customerId: string) {
       *,
       venues(name, locality, city),
       booking_items(*, venue_resources(name)),
+      reviews(id),
       payments(status, is_test_transaction, provider)
     `
     )

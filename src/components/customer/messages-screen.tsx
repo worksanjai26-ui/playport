@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Bell,
@@ -31,6 +31,8 @@ interface MessagesScreenProps {
   initialTab?: "arena" | "direct";
   /** Open (or start) a chat with this player, e.g. from "Message" on their profile. */
   openWith?: { id: string; username: string; name: string; avatarUrl: string } | null;
+  /** Open this chat straight away (from the Messages search screen). */
+  openChatId?: string | null;
 }
 
 const sheetItem =
@@ -40,9 +42,12 @@ export function MessagesScreen({
   initialConversations,
   initialTab = "direct",
   openWith = null,
+  openChatId = null,
 }: MessagesScreenProps) {
   // Their existing chat if there is one, otherwise a new empty one at the top.
   const [start] = useState(() => {
+    const byId = openChatId ? initialConversations.find((c) => c.id === openChatId) : undefined;
+    if (byId) return { list: initialConversations, id: byId.id as string | null };
     if (!openWith) return { list: initialConversations, id: null as string | null };
     const who = openWith.username.toLowerCase();
     const existing = initialConversations.find(
@@ -63,16 +68,14 @@ export function MessagesScreen({
     };
     return { list: [fresh, ...initialConversations], id: fresh.id };
   });
-  const [section, setSection] = useState<"arena" | "direct">(initialTab);
+  const [section, setSection] = useState<"arena" | "direct">(() => {
+    const byId = openChatId ? initialConversations.find((c) => c.id === openChatId) : undefined;
+    return byId ? (byId.kind === "ARENA" ? "arena" : "direct") : initialTab;
+  });
   const [conversations, setConversations] =
     useState<ConversationSummary[]>(start.list);
-  const [activeId, setActiveId] = useState<string | null>(() => {
-    if (start.id) return start.id;
-    const first = initialConversations.find(
-      (c) => c.kind === (initialTab === "direct" ? "DIRECT" : "ARENA")
-    );
-    return first?.id ?? null;
-  });
+  // Nothing opens by itself: a chat opens only when you pick it (or a link names one).
+  const [activeId, setActiveId] = useState<string | null>(start.id ?? null);
   const [mobileShowThread, setMobileShowThread] = useState(Boolean(start.id));
   const [collapsingId, setCollapsingId] = useState<string | null>(null);
   const [lastDeleted, setLastDeleted] = useState<{ conv: ConversationSummary; index: number } | null>(null);
@@ -102,8 +105,6 @@ export function MessagesScreen({
   }
   useHideBottomNav(mobileShowThread);
 
-  const [search, setSearch] = useState("");
-  const searchRef = useRef<HTMLInputElement>(null);
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
   const [muted, setMuted] = useState<Set<string>>(() => new Set());
   const [optionsFor, setOptionsFor] = useState<ConversationSummary | null>(null);
@@ -144,23 +145,16 @@ export function MessagesScreen({
     if (action === "delete") window.setTimeout(() => handleDeleteConversation(conv.id), 120);
   }
 
-  // Pinned first, then newest; search matches names, usernames and message text.
-  const sorted = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return conversations
-      .filter(
-        (c) =>
-          !q ||
-          c.title.toLowerCase().includes(q) ||
-          (c.participant_username ?? "").toLowerCase().includes(q) ||
-          c.last_message_preview.toLowerCase().includes(q)
-      )
-      .sort(
+  // Pinned first, then newest. (Searching happens on its own screen, /messages/search.)
+  const sorted = useMemo(
+    () =>
+      [...conversations].sort(
         (a, b) =>
           Number(pinned.has(b.id)) - Number(pinned.has(a.id)) ||
           new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime()
-      );
-  }, [conversations, search, pinned]);
+      ),
+    [conversations, pinned]
+  );
   const arenaChats = useMemo(() => sorted.filter((c) => c.kind === "ARENA"), [sorted]);
   const directChats = useMemo(() => sorted.filter((c) => c.kind === "DIRECT"), [sorted]);
 
@@ -170,8 +164,7 @@ export function MessagesScreen({
   function switchSection(next: "arena" | "direct") {
     setSection(next);
     setMobileShowThread(false);
-    const list = next === "arena" ? arenaChats : directChats;
-    setActiveId(list[0]?.id ?? null);
+    setActiveId(null);
   }
 
   function handleSelectConversation(id: string) {
@@ -236,19 +229,14 @@ export function MessagesScreen({
         <div className={`md:col-span-5 ${mobileShowThread ? "hidden md:block" : "block"}`}>
           <h1 className="sr-only">Messages</h1>
 
-          {/* Search */}
-          <label className="flex h-10 items-center gap-2.5 rounded-2xl bg-zinc-100 px-3.5 focus-within:ring-2 focus-within:ring-black">
+          {/* Search opens its own screen: chats, players, arenas and message text. */}
+          <Link
+            href="/messages/search"
+            className="flex h-11 items-center gap-2.5 rounded-full bg-zinc-100 px-4 text-sm font-medium text-zinc-500"
+          >
             <Search className="h-[18px] w-[18px] shrink-0 text-zinc-600" />
-            <span className="sr-only">Search chats</span>
-            <input
-              ref={searchRef}
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search"
-              className="w-full bg-transparent text-base text-black placeholder:text-zinc-600 outline-none"
-            />
-          </label>
+            <span className="truncate">Search chats, players, arenas</span>
+          </Link>
 
           {/* Sections: the boxed switch, Messages (players) first. */}
           <GlideTabs
@@ -288,8 +276,12 @@ export function MessagesScreen({
               onSendMessage={handleSendMessage}
             />
           ) : (
-            <div className="flex h-[460px] items-center justify-center rounded-3xl border border-dashed border-zinc-300 bg-white p-8 text-center text-sm text-zinc-500">
-              Select a conversation to view messages.
+            <div className="flex h-[min(660px,calc(100dvh-12rem))] min-h-[360px] flex-col items-center justify-center gap-2 rounded-3xl border border-black/10 bg-white p-8 text-center">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-tint text-brand">
+                <MessageCircle className="h-7 w-7" />
+              </span>
+              <p className="text-base font-bold text-black">Pick a chat to read it</p>
+              <p className="max-w-xs text-sm text-zinc-600">Your messages with players and arenas open here.</p>
             </div>
           )}
         </div>
@@ -380,7 +372,7 @@ export function MessagesScreen({
       {notice && (
         <div
           role="status"
-          className="fixed inset-x-4 bottom-24 z-[80] mx-auto max-w-sm rounded-2xl bg-[#09090B] px-4 py-3 text-center text-sm font-semibold text-white shadow-lg"
+          className="fixed inset-x-4 bottom-24 z-[80] mx-auto max-w-sm rounded-2xl bg-brand px-4 py-3 text-center text-sm font-semibold text-white shadow-lg"
           onAnimationEnd={() => setNotice(null)}
           style={{ animation: "pp-notice 2.6s ease forwards" }}
         >

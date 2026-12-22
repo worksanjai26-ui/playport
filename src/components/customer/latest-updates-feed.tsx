@@ -34,9 +34,9 @@ export function LatestUpdatesFeed({
         return (
           <article
             key={update.id}
-            className="flex flex-col gap-4 overflow-hidden rounded-2xl border border-black/10 bg-white p-4 shadow-2xs transition-colors hover:border-brand/50 sm:flex-row sm:items-center"
+            className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-black/10 bg-white p-4 shadow-2xs transition-colors hover:border-brand/50 sm:flex-row sm:items-center"
           >
-            <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-xl bg-[#09090B] sm:h-32 sm:w-48">
+            <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-xl bg-zinc-100 sm:h-32 sm:w-48">
               <Image
                 src={update.image_url}
                 alt={update.title}
@@ -66,13 +66,13 @@ export function LatestUpdatesFeed({
               </div>
 
               <h3 className="mt-1.5 text-base font-bold leading-snug text-black">
-                {update.title}
+                {/* The whole card opens the update's own page; the buttons below stay tappable. */}
+                <Link href={`/updates/${update.id}`} className="after:absolute after:inset-0 after:content-['']">
+                  {update.title}
+                </Link>
               </h3>
-              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-zinc-600">
-                {update.description}
-              </p>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-3 pt-1">
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"

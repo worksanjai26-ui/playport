@@ -286,7 +286,7 @@ function PostFeedViewer({
         </div>
       </div>
       {note && (
-        <p role="status" className="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-black px-4 py-2 text-xs font-semibold text-white">
+        <p role="status" className="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-brand px-4 py-2 text-xs font-semibold text-white">
           {note}
         </p>
       )}
@@ -305,7 +305,7 @@ export function PostGrid({
   posts: Post[];
   title?: string;
   subtitle?: string;
-  emptyText?: string;
+  emptyText?: React.ReactNode;
 }) {
   const [open, setOpen] = useState<{ id: string; origin: Origin } | null>(null);
 
@@ -331,7 +331,7 @@ export function PostGrid({
               })
             }
             aria-label={`Open moment: ${post.caption.slice(0, 60)}`}
-            className="group relative aspect-square overflow-hidden rounded-2xl bg-[#09090B] cursor-pointer"
+            className="group relative aspect-square overflow-hidden rounded-2xl bg-zinc-100 cursor-pointer"
           >
             {post.thumbnail_url || post.media_url ? (
               <Image
@@ -376,12 +376,12 @@ export function PostRows({
 }: {
   posts: Post[];
   title: string;
-  emptyText?: string;
+  emptyText?: React.ReactNode;
 }) {
   const [open, setOpen] = useState<{ id: string; origin: Origin } | null>(null);
 
   if (posts.length === 0) {
-    return <p className="py-4 text-center text-sm text-zinc-500">{emptyText}</p>;
+    return typeof emptyText === "string" ? <p className="py-4 text-center text-sm text-zinc-500">{emptyText}</p> : <>{emptyText}</>;
   }
 
   return (
@@ -399,7 +399,7 @@ export function PostRows({
                 }}
                 className="flex w-full min-w-0 items-center gap-3 rounded-2xl border border-black/10 bg-white p-2.5 text-left transition-colors hover:border-black/25 cursor-pointer"
               >
-                <span data-thumb className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-zinc-900">
+                <span data-thumb className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-zinc-100">
                   {src && (
                     <Image src={src} alt="" fill sizes="44px" unoptimized={/^(blob:|data:|\/api\/)/.test(src)} className="object-cover" />
                   )}

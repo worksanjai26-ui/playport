@@ -81,6 +81,9 @@ export const createBookingSchema = z.object({
   endAt: z.string().datetime("Invalid end timestamp"),
   participantCount: z.number().int().min(1).max(100).default(1),
   idempotencyKey: z.string().min(8).max(128),
+  couponCode: z.string().trim().max(24).optional(),
+  /** Pay part of the booking with PlayPort Coins (the server works out how many). */
+  useCoins: z.boolean().optional(),
 });
 
 export const confirmTestPaymentSchema = z.object({
@@ -181,8 +184,22 @@ export const updateProfileSchema = z.object({
     .object({
       bookingAlerts: z.boolean(),
       messageAlerts: z.boolean(),
+      walletAlerts: z.boolean().default(true),
       promoOffers: z.boolean(),
       communityActivity: z.boolean(),
+      channels: z
+        .record(
+          z.enum(["bookingAlerts", "messageAlerts", "walletAlerts", "promoOffers", "communityActivity"]),
+          z.object({ push: z.boolean(), email: z.boolean(), sms: z.boolean() })
+        )
+        .optional(),
+      quietHours: z
+        .object({
+          enabled: z.boolean(),
+          start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+          end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+        })
+        .optional(),
     })
     .optional(),
   privacySettings: z

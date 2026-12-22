@@ -70,11 +70,11 @@ export function ShellSidebarNav({ items }: { items: ShellNavItem[] }) {
             aria-current={active ? "page" : undefined}
             className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
               active
-                ? "bg-brand/15 text-white ring-1 ring-brand/40"
-                : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
+                ? "bg-brand text-white"
+                : "text-black hover:bg-brand-tint"
             }`}
           >
-            <Icon className="h-4 w-4 shrink-0 text-brand" />
+            <Icon className={`h-4 w-4 shrink-0 ${active ? "text-white" : "text-brand"}`} />
             <span className="truncate">{item.label}</span>
           </Link>
         );
@@ -101,7 +101,7 @@ export function ShellMobileNav({ items }: { items: ShellNavItem[] }) {
             aria-current={active ? "page" : undefined}
             className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
               active
-                ? "border-[#09090B] bg-[#09090B] text-white"
+                ? "border-brand bg-brand text-white"
                 : "border-black/10 text-black hover:bg-zinc-100"
             }`}
           >

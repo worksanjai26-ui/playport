@@ -72,7 +72,7 @@ export function BottomSheet({
   );
 }
 
-/** Selectable pill (UI/UX doc 7.4): white with grey border, black when selected. */
+/** Selectable pill: white with grey border, orange with white text when selected. */
 export function Chip({
   selected,
   onClick,
@@ -89,7 +89,7 @@ export function Chip({
       aria-pressed={selected}
       className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold cursor-pointer ${
         selected
-          ? "border-black bg-black text-white"
+          ? "border-brand bg-brand text-white"
           : "border-black/10 bg-white text-black hover:border-zinc-400"
       }`}
     >

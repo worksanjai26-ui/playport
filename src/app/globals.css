@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "leaflet/dist/leaflet.css";
 
 :root {
   --ease-out-strong: cubic-bezier(0.22, 1, 0.36, 1);
@@ -411,6 +410,70 @@ html[data-bottom-nav="hidden"] .bottom-nav {
   .collapse-row { transition: none; }
 }
 
+/* Community: the + button turns into the back arrow when search opens.
+   "backwards" fill leaves no transform behind, so sheets opened inside stay fixed to the screen. */
+@keyframes morphIn {
+  from { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes morphOut {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: rotate(135deg) scale(0.6); }
+}
+.animate-morph-in { animation: morphIn 320ms var(--ease-out-strong) backwards; }
+.animate-morph-out { animation: morphOut 320ms var(--ease-out-strong) forwards; }
+/* Opening a search screen: the bar starts where it sat on the page and slides right,
+   while the back button slides in from the left edge into the space it leaves. */
+@keyframes searchShift {
+  from { transform: translateX(-3.5rem); }
+  to { transform: none; }
+}
+@keyframes backIn {
+  from { opacity: 0; transform: translateX(-140%); }
+  to { opacity: 1; transform: none; }
+}
+.animate-search-shift { animation: searchShift 340ms var(--ease-out-strong) backwards; }
+.animate-back-in { animation: backIn 340ms var(--ease-out-strong) backwards; }
+/* Leaving search runs the same move backwards: the back button slides out to the
+   left and the bar slides back to where it sits on the page. */
+@keyframes backOut {
+  to { opacity: 0; transform: translateX(-140%); }
+}
+@keyframes searchUnshift {
+  to { transform: translateX(-3.5rem); }
+}
+.animate-back-out { animation: backOut 220ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+.animate-search-unshift { animation: searchUnshift 220ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+.animate-morph-back-in { animation: morphIn 220ms var(--ease-out-strong) both; }
+.animate-morph-back-out { animation: morphOut 220ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+/* Search field grows in from the button's side. */
+@keyframes searchGrow {
+  from { opacity: 0.4; transform: scaleX(0.92); }
+  to { opacity: 1; transform: none; }
+}
+.animate-search-grow { transform-origin: left center; animation: searchGrow 280ms var(--ease-out-strong) backwards; }
+
+/* Everything you tap changes colour softly instead of snapping
+   (low specificity, so any component's own transition still wins). */
+:where(a, button, [role="button"], [role="tab"], input, select, textarea, label) {
+  transition-property: color, background-color, border-color, box-shadow, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
+}
+
+@keyframes chipIn {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+.animate-chip-in { animation: chipIn 220ms var(--ease-out-strong) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-chip-in, .animate-search-shift, .animate-back-in, .animate-back-out, .animate-search-unshift,
+  .animate-morph-back-in, .animate-morph-back-out,
+  .animate-morph-in, .animate-morph-out, .animate-search-grow { animation: none !important; }
+  .animate-morph-out { opacity: 0; }
+}
+
 /* Page hand-off: opacity only (no transform, so fixed sheets inside pages still work) */
 @keyframes pageIn { from { opacity: 0; } to { opacity: 1; } }
 .animate-page-in { animation: pageIn 180ms ease-out; }
@@ -488,7 +551,7 @@ html.dark :is(.bg-brand, .bg-obsidian, .bg-carbon, .bg-zinc-950, [class*="bg-[#0
 html[data-intro-seen] .pp-intro { display: none; }
 html[data-intro-seen] .pp-intro-content { opacity: 1 !important; transition: none !important; }
 html.dark .badge-accent { color: var(--color-brand); }
-html.dark .leaflet-container { filter: brightness(0.8) contrast(1.1); }
+html.dark .maplibregl-canvas { filter: brightness(0.8) contrast(1.1); }
 html.dark img { opacity: 0.94; }
 
 /* Smooth swap when toggling (skipped for reduced motion) */
@@ -554,6 +617,49 @@ html.dark img { opacity: 0.94; }
 }
 .animate-squash { animation: squashStretch 240ms var(--ease-out-strong); }
 
+/* Wishlist heart: a quick overshoot pop, with a ring and sparks bursting out behind it. */
+@keyframes heartPop {
+  0% { transform: scale(1); }
+  25% { transform: scale(0.7); }
+  60% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+.animate-heart-pop { animation: heartPop 450ms var(--ease-out-strong); }
+.heart-burst {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  border: 2px solid var(--color-brand, #ff5500);
+  animation: heartRing 500ms var(--ease-out-strong) forwards;
+}
+.heart-burst::before,
+.heart-burst::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  /* Six small dots around the heart. */
+  background:
+    radial-gradient(circle, #ff5500 2px, transparent 2.5px) 50% 0 / 6px 6px no-repeat,
+    radial-gradient(circle, #ff5500 2px, transparent 2.5px) 100% 30% / 6px 6px no-repeat,
+    radial-gradient(circle, #ff5500 2px, transparent 2.5px) 100% 75% / 6px 6px no-repeat,
+    radial-gradient(circle, #ff5500 2px, transparent 2.5px) 50% 100% / 6px 6px no-repeat,
+    radial-gradient(circle, #ff5500 2px, transparent 2.5px) 0 75% / 6px 6px no-repeat,
+    radial-gradient(circle, #ff5500 2px, transparent 2.5px) 0 30% / 6px 6px no-repeat;
+  animation: heartSparks 550ms var(--ease-out-strong) forwards;
+}
+.heart-burst::after { inset: -2px; transform: rotate(30deg); animation-delay: 40ms; }
+@keyframes heartRing {
+  from { transform: scale(0.4); opacity: 0.9; }
+  to { transform: scale(1.6); opacity: 0; border-width: 0; }
+}
+@keyframes heartSparks {
+  0% { transform: scale(0.5); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
 @keyframes pinDrop {
   0% { transform: translateY(-10px); opacity: 0; }
   100% { transform: translateY(0); opacity: 1; }
@@ -588,7 +694,7 @@ html[data-header="hidden"] { --header-offset: 0px; }
 .nav-progress { transform-origin: left; animation: navProgress 2.5s var(--ease-out-strong) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .stagger-rows > *, .animate-squash, .animate-pin-drop, .animate-pin-ripple, .animate-focus-ring, .stage-in, .nav-progress { animation: none !important; }
+  .stagger-rows > *, .animate-squash, .animate-heart-pop, .heart-burst, .heart-burst::before, .heart-burst::after, .animate-pin-drop, .animate-pin-ripple, .animate-focus-ring, .stage-in, .nav-progress { animation: none !important; }
   .reveal-mask, .site-header, .sticky-under-header, .tactile, .press-hold { transition: none !important; }
   .reveal-mask[data-pending] { clip-path: none; opacity: 1; }
 }
@@ -653,3 +759,29 @@ html[data-header="hidden"] { --header-offset: 0px; }
   10%, 85% { opacity: 1; transform: none; }
   100% { opacity: 0; transform: translateY(4px); }
 }
+
+/* Home ad carousel: the bar under the active dot fills until the next ad. */
+@keyframes pp-ad-fill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+/* Map pins and tap cards (MapLibre + OpenFreeMap) */
+.playport-map-pin {
+  background: #ff5500;
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font: 800 11px/1.3 var(--font-poppins, Poppins), system-ui, sans-serif;
+  border: 2px solid #fff;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgb(255 85 0 / 0.35);
+  cursor: pointer;
+  transition: scale 150ms var(--ease-out-strong);
+}
+.playport-map-pin:active { scale: 0.94; }
+.maplibregl-popup-content { border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+.playport-map-card { display: flex; flex-direction: column; gap: 2px; font-family: var(--font-poppins, Poppins), system-ui, sans-serif; }
+.playport-map-card strong { font-size: 13px; color: #09090b; }
+.playport-map-card span { font-size: 12px; color: #52525b; }
+.playport-map-card a { margin-top: 4px; font-size: 12px; font-weight: 700; color: #ff5500; }

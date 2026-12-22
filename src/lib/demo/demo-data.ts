@@ -1,3 +1,4 @@
+import { DEFAULT_NOTIFICATIONS } from "@/lib/notifications";
 import type { RawProfileBooking } from "@/components/customer/booking-history";
 import type { AuthenticatedContext } from "@/services/auth.service";
 import type { CommunityPost, ExtendedProfileSettings } from "@/types";
@@ -23,12 +24,7 @@ export const DEMO_PROFILE_SETTINGS: ExtendedProfileSettings = {
   location: "Velachery, Chennai",
   favorite_sports: ["Football", "Cricket", "Gym & Fitness"],
   preferred_locations: ["Velachery", "Adyar", "OMR"],
-  notification_settings: {
-    bookingAlerts: true,
-    messageAlerts: true,
-    promoOffers: true,
-    communityActivity: true,
-  },
+  notification_settings: DEFAULT_NOTIFICATIONS,
   privacy_settings: {
     publicProfile: true,
     showOnlineStatus: true,
@@ -140,5 +136,5 @@ export const DEMO_EXTRA_POSTS: CommunityPost[] = [
   post("demo-post-4", "/images/athletes/tennis-action.jpg", "/images/athletes/tennis-action.jpg",
     "Early morning rally drills on hard courts. Footwork consistency is improving.", ["Tennis", "MorningSession"], "Tennis", null, 61, "2026-12-05T01:30:00Z"),
   post("demo-post-5", "/images/athletes/swimmer-dive.jpg", "/images/athletes/swimmer-dive.jpg",
-    "Recovery lap set at BayWave after a heavy training week.", ["Recovery", "AdyarSwim"], "Swimming", VENUE.swim, 88, "2026-12-03T00:45:00Z"),
+    "Recovery lap set at BlueWave after a heavy training week.", ["Recovery", "AdyarSwim"], "Swimming", VENUE.swim, 88, "2026-12-03T00:45:00Z"),
 ];

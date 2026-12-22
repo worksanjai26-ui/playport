@@ -1,3 +1,4 @@
+import { DEFAULT_NOTIFICATIONS, withNotificationDefaults } from "@/lib/notifications";
 import {
   SAMPLE_COMMUNITY_POSTS,
   SAMPLE_CONVERSATIONS,
@@ -27,12 +28,7 @@ export const DEFAULT_PROFILE_SETTINGS: ExtendedProfileSettings = {
   location: "Chennai, India",
   favorite_sports: [],
   preferred_locations: ["Velachery", "Anna Nagar", "OMR"],
-  notification_settings: {
-    bookingAlerts: true,
-    messageAlerts: true,
-    promoOffers: true,
-    communityActivity: true,
-  },
+  notification_settings: DEFAULT_NOTIFICATIONS,
   privacy_settings: {
     publicProfile: true,
     showOnlineStatus: true,
@@ -402,9 +398,7 @@ export async function getExtendedProfileSettings(
               data.favorite_sports ?? DEFAULT_PROFILE_SETTINGS.favorite_sports,
             preferred_locations:
               data.preferred_locations ?? DEFAULT_PROFILE_SETTINGS.preferred_locations,
-            notification_settings:
-              data.notification_settings ??
-              DEFAULT_PROFILE_SETTINGS.notification_settings,
+            notification_settings: withNotificationDefaults(data.notification_settings),
             privacy_settings:
               data.privacy_settings ?? DEFAULT_PROFILE_SETTINGS.privacy_settings,
           };

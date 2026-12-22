@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { clearExploreMemory } from "@/lib/explore-filters";
+import { clearOfflinePages } from "@/lib/outbox";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Building2, Eye, EyeOff, User } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { GlideTabs } from "@/components/ui/glide-tabs";
 import { FormField, fieldA11y } from "@/components/ui/form-field";
 import { ProgressButton, type ProgressState } from "@/components/ui/progress-button";
 import { loginSchema } from "@/lib/validations";
@@ -68,6 +71,9 @@ export default function LoginPage() {
       }
 
       setState("success");
+      // Signing in starts Explore fresh (no filters left from before).
+      clearExploreMemory();
+      clearOfflinePages();
       setTimeout(() => {
         const nextParam = new URLSearchParams(window.location.search).get("next");
         const safeNext =
@@ -88,65 +94,33 @@ export default function LoginPage() {
     }
   }
 
-  const hints = {
-    email:
-      portal === "OWNER"
-        ? "Arena owner email address"
-        : "The email you signed up with, like name@gmail.com",
-    password: "At least 8 characters",
-  };
+  // Sign-in stays short enough for one phone screen: the placeholder shows the example.
+  const hints = { email: undefined, password: undefined };
 
   return (
-    <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-white p-6 sm:p-7 text-black shadow-2xl">
+    <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-white p-5 sm:p-7 text-black shadow-2xl">
       <h1 className="text-2xl font-bold text-black">Sign in</h1>
       <p className="mt-1 text-sm text-zinc-600">
         Choose your account portal to continue.
       </p>
 
       {/* Only two public portals: User & Arena Owner */}
-      <div
-        role="tablist"
-        aria-label="Account type"
-        className="mt-5 grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-100 p-1"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={portal === "USER"}
-          onClick={() => {
-            setPortal("USER");
-            setError(null);
-          }}
-          className={`flex h-10 items-center justify-center gap-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-            portal === "USER"
-              ? "bg-[#09090B] text-white shadow-xs"
-              : "text-zinc-600 hover:text-black"
-          }`}
-        >
-          <User className={`h-4 w-4 ${portal === "USER" ? "text-brand" : ""}`} />
-          <span>User</span>
-        </button>
+      <GlideTabs
+        ariaLabel="Account type"
+        brand
+        className="mt-4"
+        value={portal}
+        onChange={(v) => {
+          setPortal(v);
+          setError(null);
+        }}
+        items={[
+          { key: "USER", label: "User", icon: User },
+          { key: "OWNER", label: "Arena Owner", icon: Building2 },
+        ]}
+      />
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={portal === "OWNER"}
-          onClick={() => {
-            setPortal("OWNER");
-            setError(null);
-          }}
-          className={`flex h-10 items-center justify-center gap-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-            portal === "OWNER"
-              ? "bg-[#09090B] text-white shadow-xs"
-              : "text-zinc-600 hover:text-black"
-          }`}
-        >
-          <Building2 className={`h-4 w-4 ${portal === "OWNER" ? "text-brand" : ""}`} />
-          <span>Arena Owner</span>
-        </button>
-      </div>
-
-      <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-3.5">
         <FormField id="email" label="Email" hint={hints.email} error={errorFor("email")}>
           <Input
             {...fieldA11y("email", hints.email, errorFor("email"))}
@@ -202,7 +176,12 @@ export default function LoginPage() {
             className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
+            <span>
+              {error}{" "}
+              <Link href="/forgot-password" className="font-bold underline underline-offset-2">
+                Reset your password
+              </Link>
+            </span>
           </div>
         )}
 
@@ -214,7 +193,7 @@ export default function LoginPage() {
         />
       </form>
 
-      <p className="mt-6 text-center text-sm text-zinc-600">
+      <p className="mt-4 text-center text-sm text-zinc-600">
         New to PlayPort?{" "}
         <Link
           href={portal === "OWNER" ? "/register?role=owner" : "/register"}

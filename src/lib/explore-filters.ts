@@ -1,6 +1,4 @@
-"use client";
-
-import Image from "next/image";
+/** Explore's filter model, shared by the server page and the client screen. */
 
 export interface SportTile {
   id: string;
@@ -12,6 +10,7 @@ export interface SportTile {
 
 export const EXPLORE_SPORTS_TILES: SportTile[] = [
   { id: "all", label: "All Sports", categorySlug: "", imageUrl: "/images/athletes/runner-sprint.jpg" },
+  { id: "turf", label: "Turf", categorySlug: "turf", imageUrl: "/images/athletes/turf-night.jpg" },
   { id: "football", label: "Football", categorySlug: "turf", searchHint: "Football", imageUrl: "/images/athletes/football-kick.jpg" },
   { id: "cricket", label: "Cricket", categorySlug: "turf", searchHint: "Cricket", imageUrl: "/images/athletes/turf-night.jpg" },
   { id: "badminton", label: "Badminton", categorySlug: "badminton", imageUrl: "/images/athletes/badminton-smash.jpg" },
@@ -26,40 +25,33 @@ export const EXPLORE_SPORTS_TILES: SportTile[] = [
   { id: "bowling", label: "Bowling", categorySlug: "bowling", imageUrl: "/images/athletes/bowling-alley.jpg" },
 ];
 
-export function SportsCategoryCard({
-  tile,
-  active,
-  onSelect,
-}: {
-  tile: SportTile;
-  active: boolean;
-  onSelect: (tile: SportTile) => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onSelect(tile)}
-      aria-pressed={active}
-      className={`group relative flex w-28 shrink-0 flex-col overflow-hidden rounded-2xl border text-left transition-all cursor-pointer active:scale-95 ${
-        active
-          ? "border-brand bg-white text-black ring-1 ring-brand"
-          : "border-black/10 bg-white text-black hover:border-black/25"
-      }`}
-    >
-      <div className="relative h-16 w-full overflow-hidden bg-[#09090B]">
-        <Image
-          src={tile.imageUrl}
-          alt={tile.label}
-          fill
-          sizes="112px"
-          className="object-cover transition-transform duration-300 group-hover:scale-105"
-        />
-              </div>
-      <div className="px-2.5 py-2">
-        <span className="block truncate text-xs font-bold tracking-tight">
-          {tile.label}
-        </span>
-      </div>
-    </button>
-  );
+export type SortKey = "popular" | "price_asc" | "price_desc" | "rating_desc" | "nearest" | "recent";
+export const SORT_KEYS: SortKey[] = ["popular", "price_asc", "price_desc", "rating_desc", "nearest", "recent"];
+export type BookingMode = "ALL" | "INSTANT" | "APPROVAL_REQUIRED";
+export const ANY_PRICE = 2500;
+
+/** Everything the Filters sheet controls. Sort and the search text live apart. */
+export type Filters = {
+  sport: string; // EXPLORE_SPORTS_TILES id
+  locality: string;
+  maxPrice: number;
+  minRating: number;
+  mode: BookingMode;
+  coords: { lat: number; lng: number } | null;
+  radiusKm: number;
+};
+
+export const DEFAULT_FILTERS: Filters = {
+  sport: "all",
+  locality: "All Cities",
+  maxPrice: ANY_PRICE,
+  minRating: 0,
+  mode: "ALL",
+  coords: null,
+  radiusKm: 25,
+};
+
+/** Forget the saved Explore search and filters (on sign-in, so each account starts fresh). */
+export function clearExploreMemory() {
+  document.cookie = "pp-explore=; path=/; max-age=0";
 }

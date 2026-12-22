@@ -48,15 +48,19 @@ export function TrackRecentlyViewed({ venue }: { venue: RecentVenue }) {
   return null;
 }
 
+/** Arenas this device opened lately, newest first. */
+export function useRecentVenues(): RecentVenue[] {
+  const raw = useSyncExternalStore(subscribe, readRaw, () => "[]");
+  try {
+    return JSON.parse(raw) as RecentVenue[];
+  } catch {
+    return [];
+  }
+}
+
 /** Small "Recently viewed" stack of venue chips. Hidden until there's history. */
 export function RecentlyViewed({ excludeId }: { excludeId?: string }) {
-  const raw = useSyncExternalStore(subscribe, readRaw, () => "[]");
-  let items: RecentVenue[] = [];
-  try {
-    items = (JSON.parse(raw) as RecentVenue[]).filter((v) => v.id !== excludeId);
-  } catch {
-    items = [];
-  }
+  const items = useRecentVenues().filter((v) => v.id !== excludeId);
   if (items.length === 0) return null;
 
   return (

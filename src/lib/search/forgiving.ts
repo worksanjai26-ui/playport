@@ -101,3 +101,30 @@ export function forgivingFilter<T>(
     .sort((a, b) => b.score - a.score)
     .map((r) => r.item);
 }
+
+/**
+ * For "Showing results for…": swaps each misspelt query word for the closest
+ * known word (sports, areas, arena names). Returns null when nothing changed.
+ */
+export function suggestCorrection(query: string, vocabulary: string[]): string | null {
+  const qWords = normalize(query).split(" ").filter(Boolean);
+  if (qWords.length === 0) return null;
+  const vocab = [...new Set(vocabulary.flatMap((v) => normalize(v).split(" ")).filter((w) => w.length > 2))];
+  let changed = false;
+  const fixed = qWords.map((q) => {
+    // Already a real word, a prefix of one, or a known synonym: keep it.
+    if (SYNONYMS[q] || vocab.some((w) => w === q || (w.startsWith(q) && q.length >= 2))) return q;
+    let best = q;
+    let bestScore = 0;
+    for (const w of vocab) {
+      const score = wordScore(q, w);
+      if (score > bestScore) {
+        bestScore = score;
+        best = w;
+      }
+    }
+    if (bestScore > 0 && best !== q) changed = true;
+    return bestScore > 0 ? best : q;
+  });
+  return changed ? fixed.join(" ") : null;
+}
