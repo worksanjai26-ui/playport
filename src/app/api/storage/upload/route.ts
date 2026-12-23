@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import sharp from "sharp";
 import { isGoogleDriveConfigured, uploadMediaToDrive } from "@/lib/gdrive-store";
 import { getAdminSession, getAuthenticatedUser } from "@/services/auth.service";
 
@@ -51,11 +52,31 @@ export async function POST(request: Request) {
   }
 
   const arrayBuffer = await file.arrayBuffer();
-  const bytes = Buffer.from(arrayBuffer);
+  // Every still photo is stored as WebP, at most 2000px: small to load, sharp on any phone.
+  // (The phone usually did this already; this catches the ones that couldn't.) GIFs stay as sent.
+  let bytes: Buffer = Buffer.from(arrayBuffer);
+  let type = file.type;
+  let fileName = file.name;
+  if (type !== "image/gif") {
+    try {
+      const webp = await sharp(bytes)
+        .rotate()
+        .resize({ width: 2000, height: 2000, fit: "inside", withoutEnlargement: true })
+        .webp({ quality: 80 })
+        .toBuffer();
+      if (webp.length < bytes.length || type !== "image/webp") {
+        bytes = webp;
+        type = "image/webp";
+        fileName = fileName.replace(/\.[^.]+$/, "") + ".webp";
+      }
+    } catch {
+      return NextResponse.json({ error: "That file doesn't look like a photo. Pick a JPG, PNG or WebP image." }, { status: 400 });
+    }
+  }
 
   if (isGoogleDriveConfigured()) {
-    const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-    const uploaded = await uploadMediaToDrive(bytes, file.type, safeName);
+    const safeName = `${Date.now()}-${fileName.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+    const uploaded = await uploadMediaToDrive(bytes, type, safeName);
     if (uploaded) {
       return NextResponse.json({
         ok: true,
@@ -77,7 +98,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const dataUrl = `data:${file.type};base64,${bytes.toString("base64")}`;
+  const dataUrl = `data:${type};base64,${bytes.toString("base64")}`;
   return NextResponse.json({
     ok: true,
     storage: "inline-prototype",

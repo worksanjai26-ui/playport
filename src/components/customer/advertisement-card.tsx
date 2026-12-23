@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowUpRight, Bookmark, Heart, Megaphone, Share } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { FeedItem } from "@/types";
+import { feedHref, feedLabel } from "@/lib/feed-link";
 
 interface AdvertisementCardProps {
   item: FeedItem;
@@ -27,7 +28,7 @@ export function AdvertisementCard({
   const displayLikes = item.likes_count + (liked && !item.liked_by_me ? 1 : !liked && item.liked_by_me ? -1 : 0);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-[#09090B] text-white shadow-sm transition-all duration-300 hover:border-brand/70">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#09090B] text-white shadow-sm transition-all duration-300 hover:border-brand/70">
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-900">
         <Image
           src={item.image_url}
@@ -95,9 +96,9 @@ export function AdvertisementCard({
             </button>
           </div>
 
-          <Link href={item.cta_href}>
+          <Link href={feedHref(item)}>
             <Button variant="accent" size="sm" className="text-xs font-bold whitespace-nowrap">
-              {item.cta_label}
+              {feedLabel(item)}
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Button>
           </Link>

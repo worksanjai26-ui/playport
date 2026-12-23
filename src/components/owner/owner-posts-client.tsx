@@ -5,7 +5,6 @@ import { useState } from "react";
 import Image from "next/image";
 import { Heart, MapPin } from "lucide-react";
 import { CreatePost } from "@/components/customer/create-post";
-import { Badge } from "@/components/ui/badge";
 import type { CommunityPost, VenueSummary } from "@/types";
 
 interface OwnerPostsClientProps {
@@ -61,9 +60,9 @@ export function OwnerPostsClient({
                       {post.location_name ? ` • ${post.location_name}` : ""}
                     </p>
                   </div>
-                  <Badge variant="default" className="shrink-0 text-[10px]">
+                  <span className="keep-light-palette shrink-0 rounded-full bg-black px-2.5 py-1 text-[10px] font-semibold text-white">
                     {post.sport_category}
-                  </Badge>
+                  </span>
                 </div>
 
                 {post.media_type === "IMAGE" && post.media_url && (

@@ -27,6 +27,7 @@ import {
   type WalletSummary,
 } from "@/lib/wallet";
 import { REFERRAL, referralCode } from "@/lib/referral";
+import { ShareSheet, type ShareItem } from "@/components/customer/share-sheet";
 
 const FILTERS = [
   { key: "all", label: "All" },
@@ -223,23 +224,20 @@ function ReferFriend({ username }: { username: string }) {
   const [copied, setCopied] = useState(false);
   const message = `Join me on PlayPort and get ${formatINR(REFERRAL.friendGets)} off your first booking. Use my code ${code}.`;
 
-  async function share() {
-    const url = `${window.location.origin}/register?ref=${encodeURIComponent(code)}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "PlayPort", text: message, url });
-        return;
-      } catch {
-        // Share sheet closed: copy instead.
-      }
-    }
-    await navigator.clipboard?.writeText(`${message} ${url}`).catch(() => {});
+  // Invite through PlayPort's sheet: send to people you follow first, other apps below.
+  const [shareItem, setShareItem] = useState<ShareItem | null>(null);
+  function share() {
+    setShareItem({ title: "Invite a friend", text: message, path: `/register?ref=${encodeURIComponent(code)}`, message });
+  }
+  function noteShared(text: string) {
+    if (!/copied/i.test(text)) return;
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
   }
 
   return (
     <section aria-labelledby="refer-heading" className="mt-6 rounded-2xl border border-brand/30 bg-brand-tint p-4">
+      <ShareSheet item={shareItem} onClose={() => setShareItem(null)} onNote={noteShared} />
       <div className="flex items-center gap-2">
         <Gift className="h-5 w-5 text-brand" />
         <h2 id="refer-heading" className="text-base font-bold text-black">Refer a friend</h2>

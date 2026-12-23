@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Heart } from "lucide-react";
+import { Bookmark } from "lucide-react";
 import { toggleSavedVenue, useSavedVenueIds } from "@/lib/saved-venues";
 
 /**
- * Wishlist heart for an arena. Sits on photos (overlay) or in page headers (plain).
- * Adding it pops the heart with a small burst; removing it just empties the heart.
+ * Save an arena (a bookmark). Sits on photos (overlay) or in page headers (plain).
+ * Saving squashes and pops the bookmark with a small burst; removing just empties it.
+ * Liking an arena is the heart on its own page (LikeVenueButton).
  */
 export function SaveVenueButton({
   venueId,
@@ -34,7 +35,7 @@ export function SaveVenueButton({
         toggleSavedVenue(venueId);
       }}
       aria-pressed={saved}
-      aria-label={saved ? `Remove ${venueName} from your wishlist` : `Add ${venueName} to your wishlist`}
+      aria-label={saved ? `Remove ${venueName} from saved` : `Save ${venueName}`}
       className={`tactile relative flex items-center justify-center rounded-full cursor-pointer ${
         variant === "overlay"
           ? "h-9 w-9 bg-white/90 text-black backdrop-blur-sm hover:bg-white"
@@ -42,7 +43,7 @@ export function SaveVenueButton({
       } ${className}`}
     >
       {saved && pops > 0 && <span key={`b${pops}`} aria-hidden="true" className="heart-burst" />}
-      <Heart
+      <Bookmark
         key={`h${pops}`}
         className={`h-4.5 w-4.5 ${saved ? "fill-brand text-brand" : ""} ${saved && pops > 0 ? "animate-heart-pop" : ""}`}
       />

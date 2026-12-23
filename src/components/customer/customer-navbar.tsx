@@ -25,6 +25,7 @@ import { MOBILE_NAV_TABS } from "@/components/customer/main-bottom-navigation";
 import { Button } from "@/components/ui/button";
 import { ThemeSwitchRow } from "@/components/ui/theme-toggle";
 import { CHENNAI_LOCALITIES, DISTANCE_OPTIONS_KM } from "@/lib/location/chennai";
+import { CountBadge } from "@/components/ui/count-badge";
 
 interface CustomerNavbarProps {
   userEmail?: string | null;
@@ -173,10 +174,12 @@ export function CustomerNavbar({
                   }`}
                 >
                   {tab.label}
-                  {tab.key === "messages" && unreadMessagesCount > 0 && (
-                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white tabular-nums">
-                      {unreadMessagesCount}
-                    </span>
+                  {tab.key === "messages" && (
+                    <CountBadge
+                      count={unreadMessagesCount}
+                      max={99}
+                      className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white tabular-nums"
+                    />
                   )}
                 </Link>
               );

@@ -299,7 +299,7 @@ export function ChatConversation({
           aria-label="Send message"
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white disabled:opacity-40 hover:bg-brand-hover cursor-pointer transition-colors"
         >
-          <Send className="h-4 w-4" />
+          <Send className="optical-send h-4 w-4" />
         </button>
       </form>
       )}

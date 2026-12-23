@@ -43,9 +43,9 @@ export function CreatePost({
   useHideBottomNav(open);
   // Every moment has a photo.
   const mediaType = "IMAGE" as const;
-  const [mediaUrl, setMediaUrl] = useState("/images/athletes/turf-night.jpg");
+  const [mediaUrl, setMediaUrl] = useState("");
   const [caption, setCaption] = useState("");
-  const [hashtagsRaw, setHashtagsRaw] = useState("PlayPort, ChennaiSports");
+  const [hashtagsRaw, setHashtagsRaw] = useState("");
   const [sportCategory, setSportCategory] = useState("Football");
   const [selectedVenueId, setSelectedVenueId] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -91,6 +91,10 @@ export function CreatePost({
   async function handlePublish(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!mediaUrl) {
+      setError("Add a photo first: upload one from your phone or pick an arena photo.");
+      return;
+    }
     const hashtags = hashtagsRaw
       .split(/[\s,]+/)
       .map((t) => t.replace(/^#/, "").trim())
@@ -185,8 +189,10 @@ export function CreatePost({
       )}
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center p-0 sm:p-4">
-          <div className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-white p-5 sm:p-6 text-black shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div className="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center p-0 sm:p-4">
+          <div className="sheet-panel relative w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-white text-black shadow-2xl">
+          {/* The form scrolls inside the sheet, so the sheet itself never scrolls. */}
+          <div className="max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-3xl p-5 sm:rounded-3xl sm:p-6">
             <div className="flex items-center justify-between border-b border-black/10 pb-3.5">
               <h2 className="text-lg font-bold tracking-tight text-black">
                 New moment
@@ -338,6 +344,7 @@ export function CreatePost({
                 {uploadingMedia ? (uploadProgress?.stage === "sending" ? `Uploading photo ${uploadProgress.percent}%` : "Saving photo…") : submitting ? "Sharing moment…" : "Share moment"}
               </Button>
             </form>
+          </div>
           </div>
         </div>
       )}

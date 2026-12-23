@@ -9,6 +9,7 @@ import {
   MessageCircle,
   User,
 } from "lucide-react";
+import { CountBadge } from "@/components/ui/count-badge";
 
 export interface BottomNavItem {
   key: string;
@@ -77,17 +78,28 @@ export function MainBottomNavigation({
   const pathname = usePathname();
   // Full-screen pages with their own back button.
   if (pathname === "/settings") return null;
+  const activeIndex = MOBILE_NAV_TABS.findIndex((item) => isTabActive(pathname, item));
 
   return (
     <nav
       aria-label="Primary Mobile Navigation"
-      className="bottom-nav fixed inset-x-0 bottom-0 z-50 border-t border-black/10 bg-white/95 backdrop-blur-md shadow-[0_-8px_24px_-12px_rgba(9,9,11,0.14)] pb-safe lg:hidden"
+      className="bottom-nav fixed inset-x-0 bottom-0 z-50 border-t border-black/10 bg-white/95 backdrop-blur-md shadow-[0_-1px_1px_rgba(9,9,11,0.04),0_-4px_8px_-4px_rgba(9,9,11,0.06),0_-12px_28px_-12px_rgba(9,9,11,0.12)] pb-safe lg:hidden"
     >
-      <div className="mx-auto grid h-16 sm:h-[68px] max-w-xl grid-cols-5 items-stretch px-2 sm:px-4">
+      <div className="relative mx-auto grid h-16 sm:h-[68px] max-w-xl grid-cols-5 items-stretch px-2 sm:px-4">
+        {/* One orange marker that slides to whichever tab is selected. */}
+        <span aria-hidden="true" className="pointer-events-none absolute inset-x-2 top-0 sm:inset-x-4">
+          <span
+            className={`flex w-1/5 justify-center transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.3,1.3,0.5,1)] motion-reduce:transition-none ${
+              activeIndex < 0 ? "opacity-0" : "opacity-100"
+            }`}
+            style={{ translate: `${Math.max(activeIndex, 0) * 100}% 0` }}
+          >
+            <span className="h-[3px] w-8 rounded-b-full bg-brand" />
+          </span>
+        </span>
         {MOBILE_NAV_TABS.map((item) => {
           const Icon = item.icon;
           const active = isTabActive(pathname, item);
-          const showBadge = item.key === "messages" && unreadMessagesCount > 0;
 
           return (
             <Link
@@ -104,18 +116,10 @@ export function MainBottomNavigation({
               }}
               className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold tracking-wide transition-colors active:scale-95 ${
                 active
-                  ? "text-black"
+                  ? "text-brand"
                   : "text-black/55"
               }`}
             >
-              {/* Top active indicator hairline */}
-              <span
-                aria-hidden="true"
-                className={`absolute top-0 h-[3px] w-7 rounded-b-full transition-opacity duration-200 ${
-                  active ? "bg-brand opacity-100" : "opacity-0"
-                }`}
-              />
-
               <span className="relative flex items-center justify-center">
                 <Icon
                   className={`h-5 w-5 transition-transform duration-200 ${
@@ -123,10 +127,11 @@ export function MainBottomNavigation({
                   }`}
                   strokeWidth={active ? 2.25 : 1.75}
                 />
-                {showBadge && (
-                  <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[9px] font-extrabold text-white ring-2 ring-white tabular-nums">
-                    {unreadMessagesCount > 9 ? "9+" : unreadMessagesCount}
-                  </span>
+                {item.key === "messages" && (
+                  <CountBadge
+                    count={unreadMessagesCount}
+                    className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[9px] font-extrabold text-white ring-2 ring-white tabular-nums"
+                  />
                 )}
               </span>
 

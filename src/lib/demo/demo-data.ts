@@ -59,7 +59,7 @@ function booking(
     status,
     total_amount: amount,
     venue_id: venue.id,
-    venues: { name: venue.name, locality: venue.locality },
+    venues: { name: venue.name, slug: venue.slug, locality: venue.locality },
     booking_items: [
       {
         start_at: startAt.toISOString(),

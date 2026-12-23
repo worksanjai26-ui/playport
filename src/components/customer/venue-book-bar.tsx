@@ -66,10 +66,10 @@ export function VenueBookBar({
               .getElementById("book")
               ?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
-          className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover transition-colors"
+          className="group inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover transition-colors"
         >
           Book slot
-          <ArrowRight className="h-4 w-4" strokeWidth={2} />
+          <ArrowRight className="arrow-go h-4 w-4" strokeWidth={2} />
         </a>
       </div>
     </div>

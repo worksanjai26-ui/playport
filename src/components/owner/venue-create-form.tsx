@@ -6,6 +6,9 @@ import { AlertCircle } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FormField, fieldA11y } from "@/components/ui/form-field";
+import { StreetField } from "@/components/owner/street-field";
+import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 import { createVenueSchema } from "@/lib/validations";
 import { AreaPicker, type PickedArea } from "@/components/owner/area-picker";
 import { ApprovalSteps } from "@/components/owner/approval-steps";
@@ -13,6 +16,18 @@ import { resendVenue } from "@/app/owner/actions";
 import type { OwnerVenue } from "@/services/owner.service";
 
 const label = "mb-1.5 block text-sm font-semibold text-black";
+
+type Field = "name" | "addressLine" | "postalCode" | "contactPhone" | "contactEmail" | "description";
+
+/** Format hints, shown under each box before anything is typed. */
+const HINTS: Record<Field, string> = {
+  name: "The name players will see, like Skyline Turf Arena.",
+  addressLine: "Door number and street. Pick the street from the list as you type.",
+  postalCode: "6 digits, like 600042.",
+  contactPhone: "10-digit mobile number, no +91. Players call this to ask about slots.",
+  contactEmail: "Where we send booking and approval updates.",
+  description: "At least 20 letters: court size, lights, parking, changing rooms.",
+};
 
 /** The saved area of a venue being fixed, so the picker starts filled in. */
 function areaOf(v: OwnerVenue): PickedArea {
@@ -33,6 +48,34 @@ export function VenueCreateForm({ onDone, editing }: { onDone?: () => void; edit
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentName, setSentName] = useState<string | null>(null);
+  const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
+  const [submitted, setSubmitted] = useState(false);
+  // A focused task: the tab bar steps aside so the send button can stay at the bottom.
+  useHideBottomNav(!sentName);
+
+  const draft = {
+    name,
+    categorySlug,
+    addressLine,
+    city: area?.city ?? "",
+    locality: area?.name ?? "",
+    postalCode: pin,
+    latitude: area?.lat ?? 0,
+    longitude: area?.lng ?? 0,
+    contactPhone,
+    contactEmail,
+    description,
+    bookingMode: "INSTANT" as const,
+  };
+  // Checked on every keystroke, shown once a field has been left (or after pressing send).
+  const parsed = createVenueSchema.safeParse(draft);
+  const allErrors: Partial<Record<string, string>> = parsed.success
+    ? {}
+    : Object.fromEntries(Object.entries(parsed.error.flatten().fieldErrors).map(([k, v]) => [k, v?.[0]]));
+  const errorFor = (f: Field) => (touched[f] || submitted ? allErrors[f] : undefined);
+  const isValid = (f: Field) => Boolean(touched[f] && !allErrors[f] && String(draft[f]).trim());
+  const touch = (f: Field) => () => setTouched((t) => ({ ...t, [f]: true }));
+  const areaError = submitted && !area ? "Pick your venue's area from the list." : undefined;
 
   function chooseArea(next: PickedArea | null) {
     setArea(next);
@@ -42,27 +85,13 @@ export function VenueCreateForm({ onDone, editing }: { onDone?: () => void; edit
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!area) {
-      setError("Pick your venue's area from the list.");
-      return;
-    }
-
-    const parsed = createVenueSchema.safeParse({
-      name,
-      categorySlug,
-      addressLine,
-      city: area.city,
-      locality: area.name,
-      postalCode: pin,
-      latitude: area.lat,
-      longitude: area.lng,
-      contactPhone,
-      contactEmail,
-      description,
-      bookingMode: "INSTANT",
-    });
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Fill in every field.");
+    setSubmitted(true);
+    if (!area || !parsed.success) {
+      // Jump to the first thing that needs fixing, in on-screen order.
+      const order: (Field | "area")[] = ["name", "area", "postalCode", "addressLine", "contactPhone", "contactEmail", "description"];
+      const bad = order.find((f) => (f === "area" ? !area : allErrors[f]));
+      const target = bad === "area" ? document.querySelector<HTMLElement>("[aria-label='Area or PIN code']") : bad ? document.getElementById(`vc-${bad}`) : null;
+      target?.focus();
       return;
     }
 
@@ -116,10 +145,15 @@ export function VenueCreateForm({ onDone, editing }: { onDone?: () => void; edit
 
   return (
     <form onSubmit={handleSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-      <div>
-        <label htmlFor="vc-name" className={label}>Venue name</label>
-        <Input id="vc-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Skyline Turf Arena" className="h-12 text-base" />
-      </div>
+      <FormField id="vc-name" label="Venue name" hint={HINTS.name} error={errorFor("name")} valid={isValid("name")}>
+        <Input
+          {...fieldA11y("vc-name", HINTS.name, errorFor("name"))}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={touch("name")}
+          placeholder="e.g. Skyline Turf Arena"
+        />
+      </FormField>
       <div>
         <p id="vc-category" className={label}>Sport</p>
         <Select
@@ -141,46 +175,87 @@ export function VenueCreateForm({ onDone, editing }: { onDone?: () => void; edit
 
       <div className="sm:col-span-2">
         <p className={label}>Area</p>
-        <AreaPicker value={area} onChange={chooseArea} invalid={Boolean(error && !area)} />
+        <AreaPicker value={area} onChange={chooseArea} invalid={Boolean(areaError)} />
+        {areaError ? (
+          <p role="alert" className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-red-700">
+            <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" />
+            {areaError}
+          </p>
+        ) : (
+          !area && <p className="mt-1.5 text-xs text-zinc-600">Type the area or its PIN code, then pick it from the list.</p>
+        )}
         {area && !area.pin && (
           <div className="mt-3">
-            <label htmlFor="vc-pin" className={label}>PIN code</label>
-            <Input
-              id="vc-pin"
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              inputMode="numeric"
-              autoComplete="postal-code"
-              placeholder="600042"
-              className="h-12 text-base"
-            />
+            <FormField id="vc-postalCode" label="PIN code" hint={HINTS.postalCode} error={errorFor("postalCode")} valid={isValid("postalCode")}>
+              <Input
+                {...fieldA11y("vc-postalCode", HINTS.postalCode, errorFor("postalCode"))}
+                value={pin}
+                onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                onBlur={touch("postalCode")}
+                inputMode="numeric"
+                autoComplete="postal-code"
+                placeholder="600042"
+              />
+            </FormField>
           </div>
         )}
       </div>
       <div className="sm:col-span-2">
-        <label htmlFor="vc-address" className={label}>Door number and street</label>
-        <Input id="vc-address" value={addressLine} onChange={(e) => setAddressLine(e.target.value)} placeholder="e.g. 12, 100 Feet Road, near the bus stop" autoComplete="address-line1" className="h-12 text-base" />
+        <FormField id="vc-addressLine" label="Door number and street" hint={HINTS.addressLine} error={errorFor("addressLine")} valid={isValid("addressLine")}>
+          <StreetField
+            id="vc-addressLine"
+            value={addressLine}
+            onChange={setAddressLine}
+            onBlur={touch("addressLine")}
+            near={area ? { lat: area.lat, lng: area.lng, name: area.name } : null}
+            describedBy={fieldA11y("vc-addressLine", HINTS.addressLine, errorFor("addressLine"))["aria-describedby"]}
+            invalid={Boolean(errorFor("addressLine"))}
+          />
+        </FormField>
       </div>
 
-      <div>
-        <label htmlFor="vc-phone" className={label}>Phone</label>
-        <Input id="vc-phone" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="9840111223" className="h-12 text-base" />
-      </div>
-      <div>
-        <label htmlFor="vc-email" className={label}>Email</label>
-        <Input id="vc-email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} type="email" autoComplete="email" placeholder="you@yourvenue.in" className="h-12 text-base" />
-      </div>
-      <div className="sm:col-span-2">
-        <label htmlFor="vc-about" className={label}>About your venue</label>
-        <textarea
-          id="vc-about"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          rows={3}
-          className="w-full rounded-xl border border-black/10 p-3 text-base focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
-          placeholder="Court size, lights, parking, changing rooms…"
+      <FormField id="vc-contactPhone" label="Phone" hint={HINTS.contactPhone} error={errorFor("contactPhone")} valid={isValid("contactPhone")}>
+        <Input
+          {...fieldA11y("vc-contactPhone", HINTS.contactPhone, errorFor("contactPhone"))}
+          value={contactPhone}
+          onChange={(e) => setContactPhone(e.target.value.replace(/[^\d+\s]/g, "").slice(0, 14))}
+          onBlur={touch("contactPhone")}
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="98401 11223"
         />
-        <p className="mt-1 text-xs text-zinc-500">At least 20 letters.</p>
+      </FormField>
+      <FormField id="vc-contactEmail" label="Email" hint={HINTS.contactEmail} error={errorFor("contactEmail")} valid={isValid("contactEmail")}>
+        <Input
+          {...fieldA11y("vc-contactEmail", HINTS.contactEmail, errorFor("contactEmail"))}
+          value={contactEmail}
+          onChange={(e) => setContactEmail(e.target.value)}
+          onBlur={touch("contactEmail")}
+          type="email"
+          inputMode="email"
+          autoCapitalize="none"
+          autoComplete="email"
+          placeholder="you@yourvenue.in"
+        />
+      </FormField>
+      <div className="sm:col-span-2">
+        <FormField
+          id="vc-description"
+          label="About your venue"
+          hint={HINTS.description}
+          error={errorFor("description")}
+          aside={<span className={`text-xs tabular-nums ${description.trim().length >= 20 ? "text-emerald-700" : "text-zinc-500"}`}>{description.trim().length}/20</span>}
+        >
+          <textarea
+            {...fieldA11y("vc-description", HINTS.description, errorFor("description"))}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            onBlur={touch("description")}
+            rows={3}
+            className="w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-black focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 aria-invalid:border-red-600"
+            placeholder="7-a-side turf, floodlights, parking for 20 cars…"
+          />
+        </FormField>
       </div>
 
       {error && (
@@ -190,7 +265,8 @@ export function VenueCreateForm({ onDone, editing }: { onDone?: () => void; edit
         </div>
       )}
 
-      <div className="sm:col-span-2">
+      {/* The main button stays in one place: stuck to the bottom of the screen while you fill the form. */}
+      <div className="sticky bottom-0 z-20 -mx-4 border-t border-black/10 bg-white/95 px-4 pt-3 backdrop-blur-md sm:col-span-2 sm:-mx-5 sm:px-5" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
         <Button type="submit" variant="accent" loading={submitting} className="h-12 w-full text-base">
           {submitting ? "Sending…" : editing ? "Send again for approval" : "Send for approval"}
         </Button>

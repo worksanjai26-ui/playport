@@ -18,6 +18,8 @@ import type { WalletSummary } from "@/lib/wallet";
 import { useGeolocation } from "@/hooks/use-geolocation";
 import { haversineDistanceKm } from "@/lib/location/chennai";
 import type { Category, FeedItem, VenueSummary } from "@/types";
+import { ShareSheet, type ShareItem } from "@/components/customer/share-sheet";
+import { feedHref } from "@/lib/feed-link";
 
 const CHENNAI_CENTRE = { lat: 13.0827, lng: 80.2707 };
 
@@ -54,6 +56,7 @@ export function HomeScreen({
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
   const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<string | null>(null);
+  const [shareItem, setShareItem] = useState<ShareItem | null>(null);
   const { coords, label: locationLabel, error: locationError, loading: locating, requestLocation } =
     useGeolocation();
 
@@ -90,22 +93,13 @@ export function HomeScreen({
     window.setTimeout(() => setToast(null), 3000);
   }
 
-  async function handleShare(item: FeedItem) {
-    const shareUrl = `${window.location.origin}${item.cta_href}`;
-    if ("share" in navigator) {
-      try {
-        await navigator.share({ title: item.title, text: item.description, url: shareUrl });
-        return;
-      } catch {
-        // Fall back to copying the link
-      }
-    }
-    navigator.clipboard?.writeText(shareUrl).catch(() => {});
-    showToast("Link copied");
+  function handleShare(item: FeedItem) {
+    setShareItem({ title: "Share", text: item.title, path: feedHref(item) });
   }
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8 px-4 pt-6 pb-10 sm:space-y-10 sm:px-6 lg:px-8">
+      <ShareSheet item={shareItem} onClose={() => setShareItem(null)} onNote={showToast} />
       {/* Ads first, then pick a sport, then deals and offers. */}
       <AdCarousel ads={ads} />
 
@@ -264,7 +258,9 @@ function VenueRail({ venues }: { venues: VenueSummary[] }) {
               label={venue.category_name}
               className="absolute top-2 left-2"
             />
-            <SaveVenueButton venueId={venue.id} venueName={venue.name} className="absolute top-2 right-2" />
+            <div className="absolute top-2 right-2 z-[2]">
+              <SaveVenueButton venueId={venue.id} venueName={venue.name} />
+            </div>
           </div>
           <div className="flex flex-1 flex-col p-3">
             {/* Full name (wraps, never cut off) with the area right under it; price sits at the bottom so cards line up. */}

@@ -109,6 +109,10 @@ export default function RegisterPage() {
     if (f === "username" && nameCheck.state === "taken") return nameCheck.msg;
     return touched[f] || submitted ? allErrors[f] : undefined;
   };
+  // Green tick once a field you've left passes every check.
+  const isValid = (f: Field) =>
+    Boolean(touched[f] && (values as Record<string, string>)[f] && !allErrors[f]) &&
+    (f !== "username" || nameCheck.state === "free");
   const sportsError = submitted ? (allErrors as Record<string, string | undefined>).favoriteSports : undefined;
 
   async function handleSubmit(e: React.FormEvent) {
@@ -183,7 +187,7 @@ export default function RegisterPage() {
   const passwordError = errorFor("password");
 
   return (
-    <div className="w-full max-w-lg rounded-3xl border border-zinc-800 bg-white p-7 text-black shadow-2xl">
+    <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-white p-7 text-black shadow-2xl">
       <h1 className="text-2xl font-bold text-black">Join PlayPort</h1>
       <p className="mt-1 text-sm text-zinc-600">
         Book sports and entertainment arenas, or list your facility.
@@ -205,7 +209,7 @@ export default function RegisterPage() {
       />
 
       <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
-        <FormField id="fullName" label="Full name" hint={HINTS.fullName} error={errorFor("fullName")}>
+        <FormField id="fullName" label="Full name" hint={HINTS.fullName} error={errorFor("fullName")} valid={isValid("fullName")}>
           <Input
             {...fieldA11y("fullName", HINTS.fullName, errorFor("fullName"))}
             autoComplete="name"
@@ -223,6 +227,7 @@ export default function RegisterPage() {
               label="Username"
               hint={HINTS.username}
               error={errorFor("username")}
+              valid={isValid("username")}
               aside={
                 nameCheck.state === "checking" ? (
                   <span className="text-xs text-zinc-600">Checking…</span>
@@ -234,7 +239,7 @@ export default function RegisterPage() {
               }
             >
               <div className="relative">
-                <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm font-semibold text-zinc-500" aria-hidden>
+                <span className="float-reveal pointer-events-none absolute left-3.5 top-[1.4rem] text-base leading-6 font-semibold text-zinc-500" aria-hidden>
                   @
                 </span>
                 <Input
@@ -287,7 +292,7 @@ export default function RegisterPage() {
         )}
 
         {accountType === "OWNER" && (
-          <FormField id="businessName" label="Business or facility name" hint={HINTS.businessName} error={errorFor("businessName")}>
+          <FormField id="businessName" label="Business or facility name" hint={HINTS.businessName} error={errorFor("businessName")} valid={isValid("businessName")}>
             <Input
               {...fieldA11y("businessName", HINTS.businessName, errorFor("businessName"))}
               autoComplete="organization"
@@ -300,7 +305,7 @@ export default function RegisterPage() {
         )}
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField id="email" label="Email" hint={HINTS.email} error={errorFor("email")}>
+          <FormField id="email" label="Email" hint={HINTS.email} error={errorFor("email")} valid={isValid("email")}>
             <Input
               {...fieldA11y("email", HINTS.email, errorFor("email"))}
               type="email"
@@ -313,7 +318,7 @@ export default function RegisterPage() {
               placeholder="name@gmail.com"
             />
           </FormField>
-          <FormField id="phone" label="Mobile number" hint={HINTS.phone} error={errorFor("phone")}>
+          <FormField id="phone" label="Mobile number" hint={HINTS.phone} error={errorFor("phone")} valid={isValid("phone")}>
             <Input
               {...fieldA11y("phone", HINTS.phone, errorFor("phone"))}
               type="tel"
@@ -328,8 +333,7 @@ export default function RegisterPage() {
         </div>
 
         {/* Password rules are shown before typing and tick off live */}
-        <FormField id="password" label="Password" error={passwordError}>
-          <PasswordRules password={values.password} />
+        <FormField id="password" label="Password" error={passwordError} above={<PasswordRules password={values.password} />}>
           <div className="relative">
             <Input
               id="password"
@@ -337,6 +341,7 @@ export default function RegisterPage() {
               aria-describedby={`password-hint${passwordError ? " password-error" : ""}`}
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
+              placeholder="e.g. Turf2026"
               value={values.password}
               onChange={set("password")}
               onBlur={touch("password")}
@@ -353,11 +358,12 @@ export default function RegisterPage() {
           </div>
         </FormField>
 
-        <FormField id="confirmPassword" label="Confirm password" hint={HINTS.confirmPassword} error={errorFor("confirmPassword")}>
+        <FormField id="confirmPassword" label="Confirm password" hint={HINTS.confirmPassword} error={errorFor("confirmPassword")} valid={isValid("confirmPassword")}>
           <Input
             {...fieldA11y("confirmPassword", HINTS.confirmPassword, errorFor("confirmPassword"))}
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
+            placeholder="Same as above"
             value={values.confirmPassword}
             onChange={set("confirmPassword")}
             onBlur={touch("confirmPassword")}

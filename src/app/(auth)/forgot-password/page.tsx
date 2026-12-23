@@ -119,7 +119,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-white p-6 text-black shadow-2xl sm:p-7">
+    <div className="w-full max-w-md rounded-3xl border border-white/10 bg-white p-6 text-black shadow-2xl sm:p-7">
       <h1 className="text-2xl font-bold text-black">Reset password</h1>
 
       {step === "email" && (

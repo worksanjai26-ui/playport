@@ -120,7 +120,7 @@ export function HeroRealAthleteStage({ children }: { children: React.ReactNode }
     <section
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="relative min-h-[86vh] overflow-hidden bg-[#09090B] text-white border-b border-zinc-800 flex flex-col justify-center"
+      className="relative min-h-[86vh] overflow-hidden bg-[#09090B] text-white border-b border-white/10 flex flex-col justify-center"
     >
       {/* Full-Viewport Moving Real Human Athlete Background with Scroll Parallax */}
       <div

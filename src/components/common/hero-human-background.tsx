@@ -680,7 +680,7 @@ export function HeroHumanBackground({
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
       <div ref={containerRef} className="h-full w-full" />
       {!isLoaded && (
-        <div className="absolute bottom-6 right-6 rounded-full border border-zinc-800 bg-black/85 px-3.5 py-1.5 font-mono-tech text-[11px] font-bold text-zinc-200 backdrop-blur-md">
+        <div className="absolute bottom-6 right-6 rounded-full border border-white/10 bg-black/85 px-3.5 py-1.5 font-mono-tech text-[11px] font-bold text-zinc-200 backdrop-blur-md">
           Loading Human Athlete &amp; Mocap Clips... {loadProgress}%
         </div>
       )}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-const LEAVE_MS = 200;
+const LEAVE_MS = 150;
 
 /**
  * Back from a search screen with the opening animation played in reverse:

@@ -29,6 +29,7 @@ import type {
   ExtendedProfileSettings,
   VenueSummary,
 } from "@/types";
+import { ShareSheet, type ShareItem } from "@/components/customer/share-sheet";
 
 interface ProfileScreenProps {
   authenticated: boolean;
@@ -134,7 +135,7 @@ export function ProfileScreen({
   async function uploadCropped(blob: Blob) {
     setPhotoBusy(true);
     try {
-      const up = await uploadWithProgress(new File([blob], "avatar.jpg", { type: "image/jpeg" }), setUploadProgress);
+      const up = await uploadWithProgress(new File([blob], blob.type === "image/webp" ? "avatar.webp" : "avatar.jpg", { type: blob.type || "image/jpeg" }), setUploadProgress);
       const upData = up.data;
       if (!up.ok || !upData.url) {
         setStatusMsg(upData.error ?? "Couldn't upload that photo. Try another.");
@@ -160,19 +161,15 @@ export function ProfileScreen({
     }
   }
 
-  async function shareProfile() {
-    // Share the public page others can open, not your private /profile.
-    const url = `${window.location.origin}/community/users/${encodeURIComponent(settings.username)}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: `${fullName} on PlayPort`, url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        setStatusMsg("Profile link copied.");
-      }
-    } catch {
-      // Share sheet dismissed
-    }
+  // Share the public page others can open, not your private /profile:
+  // to people on PlayPort first, other apps below.
+  const [shareItem, setShareItem] = useState<ShareItem | null>(null);
+  function shareProfile() {
+    setShareItem({
+      title: "Share profile",
+      text: `${fullName} on PlayPort`,
+      path: `/community/users/${encodeURIComponent(settings.username)}`,
+    });
   }
 
   async function saveSettings(next: ExtendedProfileSettings, updatedName?: string): Promise<boolean> {
@@ -224,6 +221,7 @@ export function ProfileScreen({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 sm:py-8 space-y-4">
+      <ShareSheet item={shareItem} onClose={() => setShareItem(null)} onNote={setStatusMsg} />
       {/* Profile header (centred): photo on top, then name, @username, location,
           bio, sports and counts. Edit / photo / share live in the ••• menu. */}
       <section className="relative rounded-2xl border border-black/10 bg-white px-4 pt-4 pb-4 text-center shadow-2xs sm:px-8">
@@ -399,8 +397,8 @@ export function ProfileScreen({
 
       {/* Edit Profile Modal */}
       {editOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center p-0 sm:p-4">
-          <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white p-6 text-black shadow-2xl">
+        <div className="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center p-0 sm:p-4">
+          <div className="sheet-panel relative w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white p-6 text-black shadow-2xl">
             <div className="flex items-center justify-between border-b border-black/10 pb-3">
               <h2 className="font-display text-2xl font-extrabold uppercase">
                 Edit Profile

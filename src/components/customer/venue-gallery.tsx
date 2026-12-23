@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Images, Share, X } from "lucide-react";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
+import { ShareSheet, type ShareItem } from "@/components/customer/share-sheet";
 
 /** How many small photos fit in the left column before the rest fold into a "+N" tile. */
 const SHOWN_THUMBS = 3;
@@ -36,22 +37,19 @@ export function VenueGallery({
     setIndex((i) => (i + dir + photos.length) % photos.length);
   }
 
-  async function share() {
-    const url = window.location.href;
-    try {
-      if (navigator.share) await navigator.share({ title: venueName, url });
-      else await navigator.clipboard.writeText(url);
-    } catch {
-      // Closing the share sheet is not an error.
-    }
+  // Share opens PlayPort's own sheet: send it to people first, other apps below.
+  const [shareItem, setShareItem] = useState<ShareItem | null>(null);
+  function share() {
+    setShareItem({ title: "Share arena", text: venueName, path: window.location.pathname });
   }
 
   return (
     <>
+      <ShareSheet item={shareItem} onClose={() => setShareItem(null)} />
       <div
         role="region"
         aria-label={`${venueName} photos`}
-        className="relative h-72 overflow-hidden rounded-3xl bg-zinc-200 sm:h-[26rem]"
+        className="mask-reveal relative h-72 overflow-hidden rounded-3xl bg-zinc-200 [--mask-r:24px] sm:h-[26rem]"
         onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
         onTouchEnd={(e) => {
           if (touchX.current === null || !many) return;

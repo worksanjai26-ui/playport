@@ -38,7 +38,7 @@ export function OfferStamp({
       role="img"
       aria-label={`${top} ${value} ${bottom}`}
       style={{ width: size, height: size }}
-      className={`pointer-events-none flex shrink-0 items-center justify-center rounded-full bg-brand p-[3px] text-white shadow-[0_4px_14px_rgba(0,0,0,0.25)] ring-2 ring-white ${className}`}
+      className={`pointer-events-none flex shrink-0 items-center justify-center rounded-full bg-brand p-[3px] text-white shadow-[0_1px_2px_rgba(0,0,0,0.18),0_4px_14px_rgba(0,0,0,0.22)] ring-2 ring-white ${className}`}
     >
       <span className="flex h-full w-full flex-col items-center justify-center rounded-full border-[1.5px] border-dashed border-white/80 text-center uppercase leading-none">
         <span style={{ fontSize: small(top) }} className="max-w-[64%] whitespace-nowrap font-bold">

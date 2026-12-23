@@ -92,7 +92,7 @@ export default async function CustomerBookingsPage({
             booking_reference: string;
             status: string;
             total_amount: number;
-            venues?: { name?: string; locality?: string };
+            venues?: { name?: string; slug?: string; locality?: string };
             booking_items?: Array<{
               start_at: string;
               end_at: string;
@@ -103,7 +103,7 @@ export default async function CustomerBookingsPage({
             return (
               <div
                 key={b.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-black/10 bg-white p-5"
+                className="relative flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-black/10 bg-white p-5 transition-colors has-[a:hover]:border-brand/60"
               >
                 <div>
                   <div className="flex items-center gap-2">
@@ -113,7 +113,14 @@ export default async function CustomerBookingsPage({
                     <Badge>{formatStatus(b.status)}</Badge>
                   </div>
                   <h3 className="mt-1 font-display text-xl font-bold uppercase text-black">
-                    {b.venues?.name ?? "Venue"}
+                    {b.venues?.slug ? (
+                      // The whole card opens the arena, to see it or book again.
+                      <Link href={`/venues/${b.venues.slug}`} className="after:absolute after:inset-0 after:rounded-2xl after:content-['']">
+                        {b.venues?.name ?? "Venue"}
+                      </Link>
+                    ) : (
+                      (b.venues?.name ?? "Venue")
+                    )}
                   </h3>
                   <p className="text-xs text-zinc-500">
                     {firstItem?.venue_resources?.name ?? "Resource"} •{" "}

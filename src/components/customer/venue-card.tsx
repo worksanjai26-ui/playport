@@ -11,8 +11,8 @@ import type { VenueSummary } from "@/types";
 export function VenueCard({ venue }: { venue: VenueSummary }) {
   return (
     <TiltCard className="h-full">
-      <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-black/10 bg-white has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-black shadow-[0_4px_18px_-6px_rgba(9,9,11,0.08)] transition-all duration-300 hover:border-brand/60 hover:shadow-[0_18px_38px_-14px_rgba(255,85,0,0.18)]">
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
+      <div className="group relative flex h-full flex-col overflow-clip rounded-2xl border border-black/10 bg-white has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-black shadow-md transition-all duration-300 hover:border-brand/60 hover:shadow-[0_1px_2px_rgba(255,85,0,0.08),0_6px_12px_-6px_rgba(255,85,0,0.12),0_18px_38px_-14px_rgba(255,85,0,0.18)]">
+        <div className="mask-reveal-scroll relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
           <Image
             src={venue.primary_image_url}
             alt={venue.name}
@@ -50,7 +50,7 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
               </>
             ) : (
               <>
-                <Clock className="h-3.5 w-3.5 text-zinc-500 shrink-0" strokeWidth={1.75} />
+                <Clock className="h-3.5 w-3.5 text-brand shrink-0" strokeWidth={1.75} />
                 Venue confirmation
               </>
             )}
@@ -106,7 +106,7 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
                   className="w-full text-xs font-bold"
                 >
                   Book Now
-                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
+                  <ArrowUpRight className="arrow-go h-3.5 w-3.5" strokeWidth={2} />
                 </Button>
               </Link>
             </div>

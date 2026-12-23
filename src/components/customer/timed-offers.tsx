@@ -95,9 +95,9 @@ export function TimedOffers({ venues }: { venues: VenueSummary[] }) {
           />
           <Link
             href={`/venues/${deal.venue.slug}`}
-            className="flex h-full items-stretch gap-3 overflow-hidden rounded-2xl border border-black/10 bg-white p-3 transition-colors hover:border-brand/60"
+            className="flex h-full items-stretch gap-3 overflow-hidden rounded-2xl border border-black/10 bg-white p-2 transition-colors hover:border-brand/60"
           >
-            <div className="relative w-24 shrink-0 overflow-hidden rounded-xl bg-zinc-100">
+            <div className="relative w-24 shrink-0 overflow-hidden rounded-lg bg-zinc-100">
               <Image src={deal.venue.primary_image_url} alt={deal.venue.name} fill sizes="96px" className="object-cover" />
             </div>
             <div className="flex min-w-0 flex-1 flex-col py-0.5">

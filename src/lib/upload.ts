@@ -1,3 +1,5 @@
+import { compressImage, renameFor } from "@/lib/compress-image";
+
 /**
  * Uploads a file to /api/storage/upload and reports real progress: how many
  * bytes have gone up, then a short "finishing" step while the server saves it.
@@ -8,6 +10,16 @@ export function uploadWithProgress(
   file: File | Blob,
   onProgress: (p: UploadProgress) => void,
   name = "file"
+): Promise<{ ok: boolean; status: number; data: { url?: string; error?: string; storage?: string } }> {
+  // Photos are shrunk and turned into WebP on the phone first, so less goes over the network.
+  return compressImage(file).then((small) => send(small, file, onProgress, name));
+}
+
+function send(
+  file: Blob,
+  original: File | Blob,
+  onProgress: (p: UploadProgress) => void,
+  name: string
 ): Promise<{ ok: boolean; status: number; data: { url?: string; error?: string; storage?: string } }> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -27,7 +39,8 @@ export function uploadWithProgress(
     };
     xhr.onerror = () => reject(new TypeError("Network error"));
     const form = new FormData();
-    form.append(name, file instanceof File ? file : new File([file], "photo.jpg", { type: file.type || "image/jpeg" }));
+    const baseName = original instanceof File ? original.name : "photo.jpg";
+    form.append(name, file instanceof File ? file : new File([file], renameFor(baseName, file), { type: file.type || "image/jpeg" }));
     onProgress({ stage: "sending", percent: 0, sent: 0, total: file.size });
     xhr.send(form);
   });

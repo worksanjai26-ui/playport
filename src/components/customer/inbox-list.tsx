@@ -149,7 +149,7 @@ function InboxRow({
         </span>
 
         {unread && (
-          <span className="mr-1 h-2.5 w-2.5 shrink-0 rounded-full bg-brand" aria-label={`${conv.unread_count} unread`} />
+          <span className="animate-badge-pop mr-1 h-2.5 w-2.5 shrink-0 rounded-full bg-brand" aria-label={`${conv.unread_count} unread`} />
         )}
       </button>
 

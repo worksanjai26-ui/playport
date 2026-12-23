@@ -15,6 +15,7 @@ import { TrackRecentlyViewed } from "@/components/customer/recently-viewed";
 import { VenueBookBar } from "@/components/customer/venue-book-bar";
 import { VenueGallery } from "@/components/customer/venue-gallery";
 import { SaveVenueButton } from "@/components/customer/save-venue-button";
+import { LikeVenueButton } from "@/components/customer/like-venue-button";
 import { MapView } from "@/components/common/map-view";
 import { getVenueByIdOrSlug } from "@/services/venue.service";
 import { getCustomerBookings } from "@/services/booking.service";
@@ -121,7 +122,7 @@ export default async function VenueDetailsPage({
           </span>
         ) : (
           <span className="inline-flex items-center gap-1">
-            <Clock className="h-3.5 w-3.5" /> Confirmed by the venue
+            <Clock className="h-3.5 w-3.5 text-brand" /> Confirmed by the venue
           </span>
         )}
       </p>
@@ -130,7 +131,7 @@ export default async function VenueDetailsPage({
         <div className="min-w-0">
           <h1
             title={venue.name}
-            className="line-clamp-2 font-display text-[26px] leading-[1.1] font-extrabold uppercase tracking-tight text-black sm:text-4xl"
+            className="mask-reveal-text line-clamp-2 font-display text-[26px] leading-[1.1] font-extrabold uppercase tracking-tight text-black sm:text-4xl"
           >
             {venue.name}
           </h1>
@@ -155,7 +156,10 @@ export default async function VenueDetailsPage({
             )}
           </a>
         </div>
-        <SaveVenueButton venueId={venue.id} venueName={venue.name} variant="plain" className="shrink-0" />
+        <div className="flex shrink-0 items-center gap-2">
+          <LikeVenueButton venueId={venue.id} venueName={venue.name} />
+          <SaveVenueButton venueId={venue.id} venueName={venue.name} variant="plain" />
+        </div>
       </div>
       <p className="mt-1.5 flex items-start gap-1.5 text-sm text-zinc-600">
         <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
@@ -180,7 +184,7 @@ export default async function VenueDetailsPage({
                       key={a}
                       className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800"
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-black" />
                       {a}
                     </li>
                   ))}

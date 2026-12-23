@@ -73,9 +73,9 @@ export function Sport3DStage() {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <div className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-[#111115] via-[#09090B] to-[#1A120D] p-4 sm:p-5 shadow-[0_32px_90px_-20px_rgba(0,0,0,0.9)]">
+      <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#111115] via-[#09090B] to-[#1A120D] p-4 sm:p-5 shadow-[0_32px_90px_-20px_rgba(0,0,0,0.9)]">
         {/* Top Scene Switcher */}
-        <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 pb-3.5">
+        <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {SCENES.map((scene) => {
               const isSelected = scene.id === active;
@@ -86,7 +86,7 @@ export function Sport3DStage() {
                   onClick={() => setActive(scene.id)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-bold tracking-wide transition-all cursor-pointer ${
                     isSelected
-                      ? "bg-brand text-white shadow-[0_6px_18px_-4px_rgba(255,85,0,0.75)]"
+                      ? "bg-brand text-white shadow-[0_1px_2px_rgba(255,85,0,0.35),0_4px_8px_-2px_rgba(255,85,0,0.35),0_10px_22px_-6px_rgba(255,85,0,0.5)]"
                       : "bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-white"
                   }`}
                 >
@@ -96,18 +96,18 @@ export function Sport3DStage() {
               );
             })}
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-1 font-mono-tech text-[10px] font-bold uppercase tracking-wider text-zinc-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-zinc-900 px-2.5 py-1 font-mono-tech text-[10px] font-bold uppercase tracking-wider text-zinc-300">
             <Box className="h-3 w-3 text-brand" />
             WEBGL 3D
           </span>
         </div>
 
         {/* Real-Time Three.js 3D Viewport */}
-        <div className="relative my-3.5 h-72 sm:h-80 w-full overflow-hidden rounded-2xl border border-zinc-800 bg-[#070709]">
+        <div className="relative my-3.5 h-72 sm:h-80 w-full overflow-hidden rounded-2xl border border-white/10 bg-[#070709]">
           <ThreeSportCanvas sceneType={active} />
 
           {/* Floating Telemetry Overlay */}
-          <div className="pointer-events-none absolute left-3.5 top-3.5 rounded-xl border border-zinc-700/80 bg-black/75 px-3 py-2 backdrop-blur-md">
+          <div className="pointer-events-none absolute left-3.5 top-3.5 rounded-xl border border-white/15 bg-black/75 px-3 py-2 backdrop-blur-md">
             <p className="font-mono-tech text-[10px] font-bold tracking-wider text-zinc-400">
               {current.statLabel}
             </p>
@@ -122,7 +122,7 @@ export function Sport3DStage() {
         </div>
 
         {/* Bottom Venue Action Strip */}
-        <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/90 px-4 py-3">
+        <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-zinc-900/90 px-4 py-3">
           <div>
             <div className="flex items-center gap-2">
               <Activity className="h-3.5 w-3.5 text-brand" />

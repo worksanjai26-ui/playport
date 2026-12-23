@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowRight, Bookmark, Clock, Heart, Share } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { FeedItem } from "@/types";
+import { feedHref, feedLabel } from "@/lib/feed-link";
 
 interface LatestUpdatesFeedProps {
   updates: FeedItem[];
@@ -109,10 +110,10 @@ export function LatestUpdatesFeed({
                 </div>
 
                 <Link
-                  href={update.cta_href}
+                  href={feedHref(update)}
                   className="inline-flex items-center gap-1 text-xs font-bold text-black hover:underline"
                 >
-                  {update.cta_label}
+                  {feedLabel(update)}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>

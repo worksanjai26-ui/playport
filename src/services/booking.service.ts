@@ -56,7 +56,7 @@ export async function getCustomerBookings(customerId: string) {
     .select(
       `
       *,
-      venues(name, locality, city),
+      venues(name, slug, locality, city),
       booking_items(*, venue_resources(name)),
       reviews(id),
       payments(status, is_test_transaction, provider)

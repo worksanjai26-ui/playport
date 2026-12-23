@@ -14,7 +14,7 @@ export interface RawProfileBooking {
   booking_reference: string;
   status: string;
   total_amount: number;
-  venues?: { name?: string; locality?: string } | null;
+  venues?: { name?: string; slug?: string; locality?: string } | null;
   booking_items?: Array<{
     start_at: string;
     end_at: string;
@@ -44,7 +44,7 @@ export function BookingHistory({
 
   if (!authenticated) {
     return (
-      <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center">
+      <div className="rounded-2xl border border-dashed border-black/15 bg-white p-8 text-center">
         <CalendarCheck className="mx-auto h-9 w-9 text-brand" />
         <h3 className="mt-3 font-display text-xl font-extrabold uppercase text-black">
           Sign in to sync your live bookings
@@ -110,7 +110,7 @@ export function BookingHistory({
             return (
               <div
                 key={b.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/10 bg-white p-4"
+                className="relative flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/10 bg-white p-4 transition-colors has-[a:hover]:border-brand/60"
               >
                 <div>
                   <div className="flex items-center gap-2">
@@ -122,7 +122,14 @@ export function BookingHistory({
                     </Badge>
                   </div>
                   <p className="mt-1 text-sm font-bold text-black">
-                    {b.venues?.name ?? "PlayPort Venue"}
+                    {b.venues?.slug ? (
+                      // The whole card opens the arena, to see it or book again.
+                      <Link href={`/venues/${b.venues.slug}`} className="after:absolute after:inset-0 after:rounded-2xl after:content-['']">
+                        {b.venues?.name ?? "PlayPort Venue"}
+                      </Link>
+                    ) : (
+                      (b.venues?.name ?? "PlayPort Venue")
+                    )}
                   </p>
                   <p className="text-xs text-zinc-500">
                     {first?.venue_resources?.name ?? "Primary Slot"}

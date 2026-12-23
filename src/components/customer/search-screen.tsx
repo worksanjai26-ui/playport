@@ -3,8 +3,11 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLeaveSearch } from "@/hooks/use-leave-search";
-import { ArrowLeft, ArrowUpRight, Clock, MapPin, Search, TrendingUp, Trophy, X } from "lucide-react";
-import { forgivingScore } from "@/lib/search/forgiving";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowLeft, ArrowUpRight, Clock, MapPin, Search, Star, TrendingUp, Trophy, X } from "lucide-react";
+import { forgivingScore, suggestCorrection } from "@/lib/search/forgiving";
+import { formatINR } from "@/lib/utils";
 import { CHENNAI_LOCALITIES } from "@/lib/location/chennai";
 import {
   addRecentSearch,
@@ -54,6 +57,30 @@ export function SearchScreen({
       .slice(0, 8)
       .map((r) => r.s);
   }, [q, categories, venues]);
+
+  // Live preview: the arenas this search would show, updating with each letter.
+  const previews = useMemo(() => {
+    if (q.length < 2) return [];
+    return venues
+      .map((v) => ({ v, score: forgivingScore(q, v.name, v.locality, v.category_name) }))
+      .filter((r) => r.score > 0)
+      .sort((a, b) => b.score - a.score || b.v.average_rating - a.v.average_rating)
+      .slice(0, 3)
+      .map((r) => r.v);
+  }, [q, venues]);
+
+  // "turff velacheri" → "Showing matches for turf velachery".
+  const corrected = useMemo(
+    () =>
+      q.length < 3
+        ? null
+        : suggestCorrection(q, [
+            ...categories.map((c) => c.name),
+            ...CHENNAI_LOCALITIES.map((l) => l.name.split(",")[0]),
+            ...venues.map((v) => v.name),
+          ]),
+    [q, categories, venues]
+  );
 
   function searchFor(term: string) {
     const t = term.trim();
@@ -116,8 +143,49 @@ export function SearchScreen({
 
       {q ? (
         <section aria-label="Suggestions" className="mt-4">
+          {corrected && (
+            <p className="mb-2 px-2 text-sm text-zinc-600">
+              Showing matches for{" "}
+              <button type="button" onClick={() => setQuery(corrected)} className="font-semibold text-brand underline-offset-2 hover:underline cursor-pointer">
+                {corrected}
+              </button>
+            </p>
+          )}
+          {previews.length > 0 && (
+            <ul aria-label="Arenas that match" className="mb-3 grid gap-2">
+              {previews.map((v) => (
+                <li key={v.id} className="animate-fade-up">
+                  <Link
+                    href={`/venues/${v.slug}`}
+                    onClick={() => addRecentSearch(v.name)}
+                    className="flex min-h-[72px] items-center gap-3 rounded-2xl border border-black/10 bg-white p-2 hover:bg-zinc-50 active:scale-[0.99] transition-transform"
+                  >
+                    <span className="relative h-14 w-16 shrink-0 overflow-hidden rounded-lg bg-zinc-100">
+                      {v.primary_image_url && <Image src={v.primary_image_url} alt="" fill sizes="64px" className="object-cover" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold text-black">{v.name}</span>
+                      <span className="block truncate text-xs text-zinc-600">
+                        {v.category_name} · {v.locality}
+                      </span>
+                      <span className="mt-0.5 flex items-center gap-2 text-xs tabular-nums">
+                        <span className="font-bold text-black">{formatINR(v.starting_price)}<span className="font-normal text-zinc-600">/hr</span></span>
+                        {v.review_count > 0 && (
+                          <span className="inline-flex items-center gap-0.5 text-zinc-700">
+                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                            {v.average_rating.toFixed(1)}
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
           <ul>
-            {suggestions.map((s) => (
+            {suggestions.filter((s) => s.kind !== "venue" || !previews.some((v) => v.name === s.label)).map((s) => (
               <li key={`${s.kind}-${s.label}`}>
                 <button type="button" onClick={() => openSuggestion(s)} className={rowClass}>
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand">

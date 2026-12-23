@@ -140,7 +140,11 @@ export function PhotoCropper({
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, OUT, OUT);
     ctx.drawImage(image, sx, sy, size, size, 0, 0, OUT, OUT);
-    c.toBlob((b) => b && onDone(b), "image/jpeg", 0.88);
+    // WebP is about a third smaller than JPEG; browsers that can't make it hand back PNG, so use JPEG there.
+    c.toBlob((b) => {
+      if (b && b.type === "image/webp") onDone(b);
+      else c.toBlob((j) => j && onDone(j), "image/jpeg", 0.86);
+    }, "image/webp", 0.86);
   }
 
   return (

@@ -361,7 +361,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
   const savedNow = fullPrice && breakdown ? Math.max(0, fullPrice.total_amount - payable) : 0;
 
   return (
-    <div className="sticky top-24 rounded-3xl border border-black/10 bg-white p-6 shadow-[0_20px_50px_-20px_rgba(9,9,11,0.18)]">
+    <div className="sticky top-24 rounded-3xl border border-black/10 bg-white p-6 shadow-xl">
       <div className="flex items-center justify-between border-b border-black/5 pb-4">
         <div>
           <span className="text-xs font-medium text-zinc-600">Starts at</span>
@@ -501,7 +501,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
                       ? "border-black/10 bg-zinc-100 text-zinc-600 cursor-not-allowed line-through"
                       : selectedSlotIdx === idx
                       ? "border-brand bg-brand text-white shadow-xs cursor-pointer"
-                      : "border-black/10 bg-white text-zinc-700 hover:border-zinc-400 cursor-pointer"
+                      : "border-black/10 bg-white text-zinc-700 hover:border-black/30 cursor-pointer"
                   }`}
                 >
                   {s.label}
@@ -611,20 +611,33 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
           />
         )}
 
+        {/* The main button keeps its place; anything that went wrong shows just below it. */}
+        {!problem && (
+          <Button
+            type="button"
+            variant="accent"
+            size="lg"
+            className="group w-full text-base font-bold"
+            onClick={heldWithoutOffer ? payWithoutOffer : handleConfirmBooking}
+          >
+            {heldWithoutOffer
+              ? `Pay ${formatINR(heldWithoutOffer.total)} without the offer`
+              : breakdown
+                ? `Pay ${formatINR(payable)} and book`
+                : "Book slot"}
+            <ArrowRight className="arrow-go h-4 w-4" strokeWidth={2} />
+          </Button>
+        )}
+
         {heldWithoutOffer && (
           <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4" role="alert">
             <p className="text-sm font-bold text-black">Your offer couldn&apos;t be added</p>
             <p className="mt-1 text-sm text-zinc-800">
               {heldWithoutOffer.reason} Your slot is held for 10 minutes. Nothing has been charged yet.
             </p>
-            <div className="mt-3 grid gap-2">
-              <Button type="button" variant="accent" onClick={payWithoutOffer}>
-                Pay {formatINR(heldWithoutOffer.total)} without the offer
-              </Button>
-              <Button type="button" variant="outline" onClick={() => setHeldWithoutOffer(null)}>
-                Keep the offer and try later
-              </Button>
-            </div>
+            <Button type="button" variant="outline" className="mt-3 w-full" onClick={() => setHeldWithoutOffer(null)}>
+              Keep the offer and try later
+            </Button>
           </div>
         )}
 
@@ -657,18 +670,6 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
           </div>
         )}
 
-        {!problem && !heldWithoutOffer && (
-          <Button
-            type="button"
-            variant="accent"
-            size="lg"
-            className="w-full text-base font-bold"
-            onClick={handleConfirmBooking}
-          >
-            {breakdown ? `Pay ${formatINR(payable)} and book` : "Book slot"}
-            <ArrowRight className="h-4 w-4" strokeWidth={2} />
-          </Button>
-        )}
       </div>
       )}
     </div>

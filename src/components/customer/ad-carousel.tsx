@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { FeedItem } from "@/types";
+import { feedHref } from "@/lib/feed-link";
 
 const SLIDE_MS = 5000;
 
@@ -73,7 +74,7 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
         {ads.map((ad, i) => (
           <Link
             key={ad.id}
-            href={ad.cta_href}
+            href={feedHref(ad)}
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${ads.length}: ${ad.title}`}
             className="relative aspect-[16/9] w-[88%] shrink-0 snap-center overflow-hidden rounded-2xl bg-zinc-100 md:aspect-[5/2] lg:w-[92%]"

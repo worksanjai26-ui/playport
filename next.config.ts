@@ -12,7 +12,16 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      // Fonts never change under the same name: phones keep them for a year.
+      { source: "/fonts/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      // Photos and logos: a week, then a quick check for a newer copy.
+      {
+        source: "/images/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+      },
+    ];
   },
   experimental: {
     // Keep recently visited pages in the client cache so going back and
@@ -20,6 +29,10 @@ const nextConfig: NextConfig = {
     staleTimes: { dynamic: 30, static: 300 },
   },
   images: {
+    // Serve AVIF where the phone supports it (about half the size of JPEG), else WebP.
+    formats: ["image/avif", "image/webp"],
+    // Optimised images are cached for a month, so repeat visits don't re-encode them.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
     remotePatterns: [
       {
         protocol: "https",

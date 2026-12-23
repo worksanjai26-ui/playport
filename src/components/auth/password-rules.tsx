@@ -17,7 +17,7 @@ export function PasswordRules({ password, id = "password-hint" }: { password: st
           <span
             aria-hidden
             className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-colors duration-200 ${
-              r.ok ? "bg-emerald-600 text-white" : "border-[1.5px] border-zinc-400 bg-white"
+              r.ok ? "bg-emerald-600 text-white" : "border-[1.5px] border-black/30 bg-white"
             }`}
           >
             {r.ok && <Check className="animate-chip-in h-3 w-3" strokeWidth={3.5} />}

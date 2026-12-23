@@ -98,7 +98,7 @@ export default function LoginPage() {
   const hints = { email: undefined, password: undefined };
 
   return (
-    <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-white p-5 sm:p-7 text-black shadow-2xl">
+    <div className="w-full max-w-md rounded-3xl border border-white/10 bg-white p-5 sm:p-7 text-black shadow-2xl">
       <h1 className="text-2xl font-bold text-black">Sign in</h1>
       <p className="mt-1 text-sm text-zinc-600">
         Choose your account portal to continue.
@@ -121,7 +121,7 @@ export default function LoginPage() {
       />
 
       <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-3.5">
-        <FormField id="email" label="Email" hint={hints.email} error={errorFor("email")}>
+        <FormField id="email" label="Email" hint={hints.email} error={errorFor("email")} valid={Boolean(touched.email && email && !errorFor("email"))}>
           <Input
             {...fieldA11y("email", hints.email, errorFor("email"))}
             type="email"
@@ -143,7 +143,7 @@ export default function LoginPage() {
           aside={
             <Link
               href="/forgot-password"
-              className="text-xs font-semibold text-black underline-offset-2 hover:underline"
+              className="-my-3 inline-flex min-h-11 items-center text-xs font-semibold text-black underline-offset-2 hover:underline"
             >
               Forgot password?
             </Link>
@@ -154,6 +154,7 @@ export default function LoginPage() {
               {...fieldA11y("password", hints.password, errorFor("password"))}
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
+              placeholder="Your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onBlur={() => setTouched((t) => ({ ...t, password: true }))}

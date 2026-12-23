@@ -21,7 +21,7 @@ export function TinyHint({ icon: Icon, children }: { icon: typeof Bookmark; chil
 
 /**
  * Empty saved arenas: a tiny hint, then arenas this person opened lately with
- * a heart on each, so one tap fills the list.
+ * a Save button on each, so one tap fills the list.
  */
 export function SavedArenasEmpty() {
   const saved = useSavedVenueIds();
@@ -31,7 +31,7 @@ export function SavedArenasEmpty() {
 
   return (
     <div className="rounded-2xl border border-dashed border-black/15 bg-white p-4 sm:col-span-2">
-      <TinyHint icon={Heart}>Tap the heart on any arena to add it to your wishlist.</TinyHint>
+      <TinyHint icon={Bookmark}>Tap Save (the bookmark) on any arena to keep it here.</TinyHint>
       {ideas.length > 0 ? (
         <>
           <p className="mt-3 flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-zinc-500">

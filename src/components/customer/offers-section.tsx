@@ -10,6 +10,7 @@ import { OfferStamp, splitDiscount } from "@/components/ui/offer-stamp";
 import { Button } from "@/components/ui/button";
 import type { FeedItem } from "@/types";
 import { endsLabel } from "@/lib/coupons";
+import { feedHref, feedLabel } from "@/lib/feed-link";
 
 interface OffersSectionProps {
   offers: FeedItem[];
@@ -74,7 +75,7 @@ export function OffersSection({
 
             <div className="flex flex-1 flex-col p-4">
               <h3 className="text-base font-bold leading-snug text-black group-hover:underline">
-                <Link href={offer.cta_href} className={`after:absolute after:inset-0 after:z-[1] after:content-[""] focus-visible:outline-none`}>
+                <Link href={feedHref(offer)} className={`after:absolute after:inset-0 after:z-[1] after:content-[""] focus-visible:outline-none`}>
                   {offer.title}
                 </Link>
               </h3>
@@ -122,14 +123,14 @@ export function OffersSection({
                   {offer.valid_until ? endsLabel(new Date(offer.valid_until)) : "Limited time"}
                 </span>
                 <Link
-                  href={offer.cta_href}
+                  href={feedHref(offer)}
                   className="relative z-[2]"
                   // The code goes with them, so checkout fills it in.
                   onClick={() => offer.promo_code && saveClaimedCode(offer.promo_code)}
                 >
-                  <Button variant="accent" size="sm" className="text-xs font-bold">
-                    {offer.cta_label}
-                    <ArrowRight className="h-3.5 w-3.5" />
+                  <Button variant="accent" size="sm" className="group text-xs font-bold">
+                    {feedLabel(offer)}
+                    <ArrowRight className="arrow-go h-3.5 w-3.5" />
                   </Button>
                 </Link>
               </div>

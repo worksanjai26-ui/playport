@@ -12,7 +12,6 @@ import {
   Share,
   Send,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import type { CommunityPost as CommunityPostType } from "@/types";
 
 interface CommunityPostProps {
@@ -74,7 +73,7 @@ export function CommunityPost({
   }
 
   return (
-    <article className="overflow-hidden rounded-3xl border border-black/10 bg-white shadow-2xs">
+    <article className="overflow-clip rounded-3xl border border-black/10 bg-white shadow-2xs">
       {/* Header */}
       <div className="flex items-center justify-between gap-3 px-4 py-3.5">
         <div className="flex min-w-0 items-center gap-3">
@@ -102,14 +101,14 @@ export function CommunityPost({
           </div>
         </div>
 
-        <Badge variant="default" className="shrink-0 text-[10px]">
+        <span className="keep-light-palette shrink-0 rounded-full bg-black px-2.5 py-1 text-[10px] font-semibold text-white">
           {post.sport_category}
-        </Badge>
+        </span>
       </div>
 
       {/* Photo (optional — text-only posts skip the image frame) */}
       {post.media_type === "IMAGE" && post.media_url && (
-        <div data-post-photo className="relative aspect-[16/10] w-full select-none bg-zinc-100" onClick={onPhotoTap}>
+        <div data-post-photo className="mask-reveal-scroll relative aspect-[16/10] w-full select-none bg-zinc-100" onClick={onPhotoTap}>
           <Image
             src={post.media_url}
             alt={post.caption}
@@ -276,7 +275,7 @@ export function CommunityPost({
                 aria-label="Send comment"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white disabled:opacity-40 cursor-pointer"
               >
-                <Send className="h-4 w-4" />
+                <Send className="optical-send h-4 w-4" />
               </button>
             </form>
           </div>

@@ -5,7 +5,7 @@ export const metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-6 text-center">
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-6 pb-[12vh] text-center">
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-white">
         <Compass className="h-7 w-7" />
       </span>

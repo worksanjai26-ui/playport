@@ -27,6 +27,7 @@ import {
 } from "@/lib/explore-filters";
 import { MapView } from "@/components/common/map-view";
 import { BottomSheet, Chip } from "@/components/ui/bottom-sheet";
+import { useReflow } from "@/hooks/use-reflow";
 import { Button } from "@/components/ui/button";
 import { CHENNAI_LOCALITIES, DISTANCE_OPTIONS_KM, haversineDistanceKm } from "@/lib/location/chennai";
 import type { Category, VenueSummary } from "@/types";
@@ -207,6 +208,8 @@ export function ExploreClient({
     () => sortVenues(applyFilters(initialVenues, filters, query), sort),
     [initialVenues, filters, query, sort],
   );
+  // Cards glide to their new spots when filters, search or sort change.
+  const reflowRef = useReflow<HTMLDivElement>(filteredVenues.map((v) => v.id).join(","));
   const draftCount = useMemo(() => applyFilters(initialVenues, draft, query).length, [initialVenues, draft, query]);
   /** How many venues the draft would show with one field changed. */
   const countIf = (patch: Partial<Filters>) => applyFilters(initialVenues, { ...draft, ...patch }, query).length;
@@ -280,7 +283,7 @@ export function ExploreClient({
   );
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 pt-3 pb-8 sm:px-6">
+    <div className="mx-auto max-w-7xl space-y-4 px-4 pt-3 pb-8 sm:px-6">
       <h1 className="sr-only">Explore</h1>
 
       {/* Search opens its own screen with recent and popular searches. */}
@@ -325,7 +328,7 @@ export function ExploreClient({
             <ChevronDown className="h-4 w-4" />
           </Chip>
           <Chip selected={activeCount > 0} onClick={openFilters}>
-            <SlidersHorizontal className="h-4 w-4" /> Filters
+            <SlidersHorizontal className="lift-go h-4 w-4" /> Filters
             {activeCount > 0 && (
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold text-brand">
                 {activeCount}
@@ -356,7 +359,7 @@ export function ExploreClient({
 
       {/* Every filter in use, each with its own × (Clear all removes them together). */}
       {activeChips.length > 0 && (
-        <ul aria-label="Filters in use" className="flex flex-wrap gap-2">
+        <ul aria-label="Filters in use" className="flex flex-wrap items-center gap-2">
           {activeChips.map((chip) => (
             <li
               key={chip.key}
@@ -373,11 +376,19 @@ export function ExploreClient({
               </button>
             </li>
           ))}
+          {/* Clear all sits at the end of the chips, so it doesn't add a row of its own. */}
+          {!query.trim() && (
+            <li className="ml-auto">
+              <button type="button" onClick={clearAll} className="h-9 px-1 text-sm font-semibold text-brand cursor-pointer">
+                Clear all
+              </button>
+            </li>
+          )}
         </ul>
       )}
 
       {/* What the list shows, said plainly (no count, just what you searched). */}
-      {(activeCount > 0 || query.trim()) && (
+      {query.trim() && (
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1" aria-live="polite">
           <p className="min-w-0 text-sm text-black">
             {query.trim() && (
@@ -417,7 +428,7 @@ export function ExploreClient({
       <div className="lg:grid lg:grid-cols-12 lg:gap-6">
         <div className={`lg:col-span-7 ${view === "map" ? "hidden lg:block" : ""}`}>
           {filteredVenues.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-6 text-center sm:p-8">
+            <div className="rounded-2xl border border-dashed border-black/15 bg-white p-6 text-center sm:p-8">
               <Search className="mx-auto h-8 w-8 text-brand" />
               <h2 className="mt-3 text-lg font-bold text-black">
                 {query.trim() ? `No arenas for “${query.trim()}” yet` : "No arenas match all these filters"}
@@ -447,9 +458,9 @@ export function ExploreClient({
               </Button>
             </div>
           ) : (
-            <div className="space-y-6">
+            <div ref={reflowRef} className="space-y-6">
               {groups.map((group) => (
-                <section key={group.slug} className="space-y-3">
+                <section key={group.slug} data-reflow={`group-${group.slug}`} className="space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <h2 className="text-lg font-bold text-black">
                       {group.name}
@@ -468,7 +479,7 @@ export function ExploreClient({
                   </div>
                   <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
                     {group.venues.map((venue) => (
-                      <div key={venue.id} className="w-[82%] max-w-[320px] shrink-0 snap-start sm:w-[46%] lg:w-[300px]">
+                      <div key={venue.id} data-reflow={venue.id} className="w-[82%] max-w-[320px] shrink-0 snap-start sm:w-[46%] lg:w-[300px]">
                         <VenueCard venue={venue} />
                       </div>
                     ))}
@@ -508,7 +519,7 @@ export function ExploreClient({
               >
                 <span
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${
-                    on ? "border-brand" : "border-zinc-300"
+                    on ? "border-brand" : "border-black/20"
                   }`}
                 >
                   {on && <span className="h-3 w-3 rounded-full bg-brand" />}

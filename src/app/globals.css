@@ -14,6 +14,30 @@
   --brand-tint: #fff1ea;
 }
 
+/* =========================================================
+   POPPINS, self-hosted. Latin (about 8 KB a weight) loads for every page; accented letters
+   load only when a page has them; the ₹ sign comes from a 1 KB file of its own instead of
+   the 40 KB Devanagari file it lives in. "Poppins Fallback" is Arial sized to match, so text
+   doesn't jump when Poppins arrives.
+   ========================================================= */
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/poppins-latin-400.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/poppins-latin-ext-400.woff2) format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/poppins-rupee-400.woff) format("woff"); unicode-range: U+20B9; }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/poppins-latin-500.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/poppins-latin-ext-500.woff2) format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/poppins-rupee-500.woff) format("woff"); unicode-range: U+20B9; }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/poppins-latin-600.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/poppins-latin-ext-600.woff2) format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/poppins-rupee-600.woff) format("woff"); unicode-range: U+20B9; }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 700; font-display: swap; src: url(/fonts/poppins-latin-700.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 700; font-display: swap; src: url(/fonts/poppins-latin-ext-700.woff2) format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 700; font-display: swap; src: url(/fonts/poppins-rupee-700.woff) format("woff"); unicode-range: U+20B9; }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 800; font-display: swap; src: url(/fonts/poppins-latin-800.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 800; font-display: swap; src: url(/fonts/poppins-latin-ext-800.woff2) format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 800; font-display: swap; src: url(/fonts/poppins-rupee-800.woff) format("woff"); unicode-range: U+20B9; }
+@font-face { font-family: "Poppins Fallback"; src: local("Arial"); size-adjust: 112.5%; ascent-override: 93.3%; descent-override: 31.1%; line-gap-override: 8.9%; }
+
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -25,11 +49,20 @@
   --ease-out-strong: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   /* Layered shadows: several soft layers read as real depth, one hard layer reads as a sticker. */
+  /* Layered shadows: a hairline contact shadow, a short soft one and a wide faint one,
+     like real light. Every shadow-* class uses these. */
+  --shadow-2xs: 0 1px 1px rgb(9 9 11 / 0.04);
+  --shadow-xs: 0 1px 1px rgb(9 9 11 / 0.04), 0 1px 3px -1px rgb(9 9 11 / 0.06);
+  --shadow-sm: 0 1px 1px rgb(9 9 11 / 0.04), 0 2px 4px -2px rgb(9 9 11 / 0.06), 0 6px 12px -6px rgb(9 9 11 / 0.06);
+  --shadow-md: 0 1px 1px rgb(9 9 11 / 0.04), 0 3px 6px -2px rgb(9 9 11 / 0.06), 0 10px 20px -8px rgb(9 9 11 / 0.08);
+  --shadow-lg: 0 1px 2px rgb(9 9 11 / 0.04), 0 4px 8px -2px rgb(9 9 11 / 0.06), 0 16px 32px -10px rgb(9 9 11 / 0.12);
+  --shadow-xl: 0 1px 2px rgb(9 9 11 / 0.04), 0 6px 12px -4px rgb(9 9 11 / 0.07), 0 24px 48px -12px rgb(9 9 11 / 0.16);
+  --shadow-2xl: 0 2px 4px rgb(9 9 11 / 0.05), 0 12px 24px -8px rgb(9 9 11 / 0.1), 0 36px 72px -18px rgb(9 9 11 / 0.24);
   --shadow-layered: 0 0 0 1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 6px 6px -3px rgb(0 0 0 / 0.04), 0 12px 12px -6px rgb(0 0 0 / 0.04);
   --shadow-layered-lg: 0 0 0 1px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.05), 0 6px 6px -3px rgb(0 0 0 / 0.05), 0 12px 12px -6px rgb(0 0 0 / 0.05), 0 24px 24px -12px rgb(0 0 0 / 0.06), 0 48px 48px -24px rgb(0 0 0 / 0.06);
-  --font-sans: "Poppins", system-ui, Arial, sans-serif;
-  --font-display: "Poppins", system-ui, Arial, sans-serif;
-  --font-mono: "Poppins", system-ui, Arial, sans-serif;
+  --font-sans: "Poppins", "Poppins Fallback", system-ui, Arial, sans-serif;
+  --font-display: "Poppins", "Poppins Fallback", system-ui, Arial, sans-serif;
+  --font-mono: "Poppins", "Poppins Fallback", system-ui, Arial, sans-serif;
 }
 
 /* App-style press feedback (UI/UX doc 5.1/7.1: press = scale 0.95, ~100 ms).
@@ -302,6 +335,43 @@ body {
   .animate-sheet-up { animation: none; }
 }
 
+/* Bottom sheet: springs up with a small overshoot and settles; slides down when it closes.
+   The white strip under the sheet covers the gap while it overshoots. */
+:root {
+  --spring-sheet: linear(0, 0.03, 0.106, 0.21, 0.325, 0.443, 0.556, 0.658, 0.748, 0.824, 0.886, 0.935, 0.972, 0.999, 1.018, 1.03, 1.036, 1.038, 1.038, 1.035, 1.031, 1.027, 1.022, 1.018, 1.014, 1.01, 1.007, 1.005, 1.003, 1.001, 1, 0.999, 1);
+}
+@keyframes sheetSpringIn { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes sheetSlideOut { from { transform: translateY(var(--sheet-drag, 0px)); } to { transform: translateY(100%); } }
+@keyframes sheetPopIn { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes sheetPopOut { from { transform: scale(1); opacity: 1; } to { transform: scale(0.96); opacity: 0; } }
+@keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes backdropOut { from { opacity: 1; } to { opacity: 0; } }
+.sheet-panel { animation: sheetSpringIn 560ms var(--spring-sheet) backwards; }
+/* A strip under the sheet, so its bounce never shows a gap at the bottom. A sheet that
+   scrolls itself can't have one (it would sit inside the scrolling content), so such
+   sheets scroll an inner box instead. */
+.sheet-panel:not(.overflow-y-auto)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - 1px);
+  height: 64px;
+  background: inherit;
+}
+.sheet-panel[data-closing] { animation: sheetSlideOut 170ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+.sheet-backdrop { animation: backdropIn 240ms ease-out backwards; }
+.sheet-backdrop[data-closing] { animation: backdropOut 170ms ease-in forwards; }
+@media (min-width: 640px) {
+  .sheet-panel { animation: sheetPopIn 380ms var(--spring-sheet) backwards; }
+  .sheet-panel::after { display: none; }
+  .sheet-panel[data-closing] { animation: sheetPopOut 120ms ease-in forwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-panel, .sheet-backdrop { animation-duration: 1ms !important; }
+  .sheet-panel[data-closing], .sheet-backdrop[data-closing] { animation-duration: 1ms !important; }
+}
+
 /* Bottom nav hide/show (UI/UX doc 5.2), toggled by useHideBottomNav */
 .bottom-nav {
   transition: transform 200ms ease-out;
@@ -421,7 +491,7 @@ html[data-bottom-nav="hidden"] .bottom-nav {
   to { opacity: 0; transform: rotate(135deg) scale(0.6); }
 }
 .animate-morph-in { animation: morphIn 320ms var(--ease-out-strong) backwards; }
-.animate-morph-out { animation: morphOut 320ms var(--ease-out-strong) forwards; }
+.animate-morph-out { animation: morphOut 200ms var(--ease-out-strong) forwards; }
 /* Opening a search screen: the bar starts where it sat on the page and slides right,
    while the back button slides in from the left edge into the space it leaves. */
 @keyframes searchShift {
@@ -442,10 +512,10 @@ html[data-bottom-nav="hidden"] .bottom-nav {
 @keyframes searchUnshift {
   to { transform: translateX(-3.5rem); }
 }
-.animate-back-out { animation: backOut 220ms cubic-bezier(0.4, 0, 1, 1) forwards; }
-.animate-search-unshift { animation: searchUnshift 220ms cubic-bezier(0.4, 0, 1, 1) forwards; }
-.animate-morph-back-in { animation: morphIn 220ms var(--ease-out-strong) both; }
-.animate-morph-back-out { animation: morphOut 220ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+.animate-back-out { animation: backOut 150ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+.animate-search-unshift { animation: searchUnshift 150ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+.animate-morph-back-in { animation: morphIn 150ms var(--ease-out-strong) both; }
+.animate-morph-back-out { animation: morphOut 150ms cubic-bezier(0.4, 0, 1, 1) forwards; }
 /* Search field grows in from the button's side. */
 @keyframes searchGrow {
   from { opacity: 0.4; transform: scaleX(0.92); }
@@ -609,20 +679,24 @@ html.dark img { opacity: 0.94; }
   transition-duration: 90ms;
 }
 
-/* Crisp subtle confirmation pulse (no cartoonish squash-stretch wobble) */
+/* Squash and stretch: it squashes flat as it's hit, stretches tall on the rebound, then settles.
+   Small amounts, so it reads as springy rather than cartoonish. */
 @keyframes squashStretch {
-  0% { transform: scale(1); }
-  45% { transform: scale(1.1); }
-  100% { transform: scale(1); }
+  0% { transform: scale(1, 1); }
+  22% { transform: scale(1.18, 0.82); }
+  48% { transform: scale(0.9, 1.14); }
+  72% { transform: scale(1.04, 0.97); }
+  100% { transform: scale(1, 1); }
 }
-.animate-squash { animation: squashStretch 240ms var(--ease-out-strong); }
+.animate-squash { animation: squashStretch 420ms var(--ease-out-strong); }
 
 /* Wishlist heart: a quick overshoot pop, with a ring and sparks bursting out behind it. */
 @keyframes heartPop {
-  0% { transform: scale(1); }
-  25% { transform: scale(0.7); }
-  60% { transform: scale(1.35); }
-  100% { transform: scale(1); }
+  0% { transform: scale(1, 1); }
+  20% { transform: scale(0.82, 0.7); }   /* anticipation: crouches down first */
+  50% { transform: scale(1.22, 1.38); }  /* stretches as it springs up */
+  72% { transform: scale(1.12, 0.96); }  /* squashes as it lands */
+  100% { transform: scale(1, 1); }
 }
 .animate-heart-pop { animation: heartPop 450ms var(--ease-out-strong); }
 .heart-burst {
@@ -785,3 +859,211 @@ html[data-header="hidden"] { --header-offset: 0px; }
 .playport-map-card strong { font-size: 13px; color: #09090b; }
 .playport-map-card span { font-size: 12px; color: #52525b; }
 .playport-map-card a { margin-top: 4px; font-size: 12px; font-weight: 700; color: #ff5500; }
+
+/* =========================================================
+   FLOATING LABELS (FormField)
+   The label sits inside the box and moves up when the field has focus or a value.
+   The placeholder shows the expected format, only once the field has focus.
+   ========================================================= */
+.float-field > input,
+.float-field > div > input,
+.float-field > textarea {
+  height: 3.5rem;
+  padding-top: 1.4rem;
+  padding-bottom: 0.4rem;
+  font-size: 1rem;
+}
+.float-field > textarea { height: auto; min-height: 7rem; padding-top: 1.6rem; }
+.float-field input::placeholder,
+.float-field textarea::placeholder { color: transparent; transition: color 150ms; }
+.float-field input:focus::placeholder,
+.float-field textarea:focus::placeholder { color: #a1a1aa; }
+.float-label {
+  position: absolute;
+  left: 0.875rem;
+  top: 1.75rem;
+  translate: 0 -50%;
+  max-width: calc(100% - 3.5rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  color: #71717a;
+  pointer-events: none;
+  transition: top 160ms var(--ease-out-strong), translate 160ms var(--ease-out-strong), font-size 160ms var(--ease-out-strong), color 160ms;
+}
+.float-field:has(:is(input, textarea):focus, :is(input, textarea):not(:placeholder-shown)) .float-label {
+  top: 0.45rem;
+  translate: 0 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #52525b;
+}
+.float-field:has(:is(input, textarea):focus) .float-label { color: var(--color-brand); }
+.float-field:has([aria-invalid="true"]) .float-label { color: #b91c1c; }
+/* Things shown only once the label has moved up, like the @ before a username. */
+.float-field .float-reveal { opacity: 0; transition: opacity 150ms; }
+.float-field:has(input:focus, input:not(:placeholder-shown)) .float-reveal { opacity: 1; }
+.float-valid {
+  position: absolute;
+  right: 0.875rem;
+  top: 1.75rem;
+  translate: 0 -50%;
+  display: flex;
+  height: 1.375rem;
+  width: 1.375rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #059669;
+  color: white;
+  pointer-events: none;
+}
+
+/* =========================================================
+   BADGE POP: a count or tick that appears or goes up pops once.
+   ========================================================= */
+@keyframes badgePop {
+  0% { transform: scale(0.4); }
+  55% { transform: scale(1.25); }
+  80% { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+.animate-badge-pop { animation: badgePop 420ms var(--ease-out-strong) backwards; }
+
+/* =========================================================
+   VISIBLE KEYBOARD FOCUS: a clear orange ring on whatever the keyboard is on.
+   Mouse and touch taps don't show it (that's :focus-visible).
+   ========================================================= */
+:where(a, button, [role="button"], [role="tab"], [role="option"], [role="switch"], summary, input[type="checkbox"], input[type="radio"], [tabindex]):focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+/* Text boxes already show focus with an orange border and glow (see Input), so they get no ring. */
+/* On orange buttons an orange ring would vanish, so it gets a dark ring with a white gap. */
+:where(.bg-brand):focus-visible {
+  outline-color: #18181b;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-badge-pop { animation: none; }
+  .float-label, .float-field .float-reveal { transition: none; }
+}
+
+/* =========================================================
+   PRESS: squash and stretch on orange buttons. Pressing squashes the button a little;
+   letting go springs it back past round (a small stretch) before it settles.
+   ========================================================= */
+:is(button, a).bg-brand:not(:disabled),
+.squishy:not(:disabled) {
+  transition: transform 460ms cubic-bezier(0.3, 1.8, 0.45, 1), background-color 150ms, box-shadow 180ms;
+}
+:is(button, a).bg-brand:not(:disabled):active,
+.squishy:not(:disabled):active {
+  transform: scale(1.025, 0.93);
+  transition: transform 90ms ease-out, background-color 150ms;
+}
+
+/* =========================================================
+   ANTICIPATION: a small wind-up in the opposite direction before the move,
+   so the eye knows where it's about to go.
+   ========================================================= */
+/* Arrows in "Book" and "See all" buttons: pull back, then push forward. */
+@keyframes arrowAnticipate {
+  0% { transform: translateX(0); }
+  35% { transform: translateX(-3px); }
+  100% { transform: translateX(4px); }
+}
+.group:hover .arrow-go,
+.group:focus-visible .arrow-go { animation: arrowAnticipate 380ms var(--ease-out-strong) forwards; }
+@media (hover: none) {
+  .group:active .arrow-go { animation: arrowAnticipate 380ms var(--ease-out-strong) forwards; }
+}
+/* Send: the paper plane dips back, then takes off. */
+@keyframes planeLaunch {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  30% { transform: translate(-3px, 3px) rotate(-10deg); opacity: 1; }
+  70% { transform: translate(14px, -14px) rotate(0); opacity: 0; }
+  71% { transform: translate(-10px, 10px); opacity: 0; }
+  100% { transform: translate(0, 0); opacity: 1; }
+}
+.animate-plane-launch { animation: planeLaunch 700ms var(--ease-out-strong); }
+/* While a send is still going, the plane keeps taking off. */
+.animate-plane-loop { animation: planeLaunch 800ms var(--ease-out-strong) infinite; }
+/* Filters and other sheets' openers: the icon pulls down a touch before the sheet comes up. */
+@keyframes liftAnticipate {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(2px); }
+  100% { transform: translateY(-1px); }
+}
+.group:active .lift-go { animation: liftAnticipate 260ms var(--ease-out-strong) forwards; }
+
+/* =========================================================
+   MASK REVEALS: photos are uncovered by a mask sliding off them, with a slight
+   zoom settling at the same time, instead of just fading in.
+   ========================================================= */
+/* --mask-r keeps rounded corners rounded while the mask moves. */
+@keyframes maskReveal {
+  from { clip-path: inset(0 0 100% 0 round var(--mask-r, 0px)); }
+  to { clip-path: inset(0 0 0 0 round var(--mask-r, 0px)); }
+}
+@keyframes maskZoom {
+  from { transform: scale(1.12); }
+  to { transform: scale(1); }
+}
+/* On load: the photo that greets you (an arena's main photo). */
+.mask-reveal { animation: maskReveal 700ms cubic-bezier(0.65, 0, 0.35, 1) backwards; }
+.mask-reveal > img { animation: maskZoom 1100ms var(--ease-out-strong) backwards; }
+/* While scrolling: each photo reveals as it comes up the screen. Browsers that can't tie
+   motion to scrolling just show the photo. The card around it must use overflow: clip,
+   not hidden: "hidden" makes the card its own scroll box, and the reveal would never move. */
+@supports (animation-timeline: view()) {
+  .mask-reveal-scroll {
+    animation: maskReveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+}
+/* Headings: the words are wiped in left to right through a soft-edged mask. */
+@keyframes textMask {
+  from { mask-position: 100% 0; }
+  to { mask-position: 0 0; }
+}
+.mask-reveal-text {
+  mask-image: linear-gradient(90deg, #000 40%, transparent 60%);
+  mask-size: 260% 100%;
+  mask-position: 0 0;
+  animation: textMask 650ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, a).bg-brand:not(:disabled):active, .squishy:not(:disabled):active { transform: none; }
+  .group .arrow-go, .group .lift-go, .animate-plane-launch, .animate-plane-loop,
+  .mask-reveal, .mask-reveal > img, .mask-reveal-scroll, .mask-reveal-scroll > img, .mask-reveal-text { animation: none !important; }
+}
+
+/* =========================================================
+   OPTICAL CENTRE: some shapes look off-centre when centred by their box.
+   The paper plane's mass sits up and to the right (its centroid is about 1/24 off),
+   and a heart is top-heavy, so each is moved the small amount the eye expects.
+   `translate` is used so it adds to any transform an animation sets.
+   ========================================================= */
+.optical-send { translate: -0.06em 0.06em; }
+.optical-heart { translate: 0 0.04em; }
+
+/* =========================================================
+   FILLED ICONS, everywhere: badge-style icons (shield, check circle, clock, verified,
+   offer) are drawn solid in their colour with the mark inside cut out in white,
+   so they read as badges, not outlines. On an orange or black surface the inner mark
+   takes that surface's colour instead, so it never disappears.
+   ========================================================= */
+:is(.lucide-shield-check, .lucide-circle-check, .lucide-clock, .lucide-badge-check, .lucide-badge-percent) > :first-child {
+  fill: currentColor;
+}
+:is(.lucide-shield-check, .lucide-circle-check, .lucide-clock, .lucide-badge-check, .lucide-badge-percent) > :not(:first-child) {
+  stroke: var(--icon-cut, #fff);
+}
+:is(.bg-brand, .bg-brand-hover) { --icon-cut: var(--color-brand); }
+:is(.bg-black, .bg-zinc-900, .bg-zinc-950, .bg-obsidian, .bg-carbon) { --icon-cut: #09090b; }

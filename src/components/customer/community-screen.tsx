@@ -12,6 +12,7 @@ import { CommunityPost as CommunityPostCard } from "@/components/customer/commun
 import { forgivingFilter, suggestCorrection } from "@/lib/search/forgiving";
 import { CreatePost } from "@/components/customer/create-post";
 import type { CommunityPost, SocialUserProfile, VenueSummary } from "@/types";
+import { ShareSheet, type ShareItem } from "@/components/customer/share-sheet";
 
 interface CommunityScreenProps {
   initialPosts: CommunityPost[];
@@ -34,6 +35,7 @@ export function CommunityScreen({
   const router = useRouter();
   const [posts, setPosts] = useState<CommunityPost[]>(initialPosts);
   const [shareNote, setShareNote] = useState<string | null>(null);
+  const [shareItem, setShareItem] = useState<ShareItem | null>(null);
   // One search for both athletes and moments; empty shows the whole feed.
   const [query, setQueryState] = useState(initialQuery);
   // Clearing the search also clears ?q= from the address.
@@ -172,32 +174,18 @@ export function CommunityScreen({
     );
   }
 
-  async function handleShare(post: CommunityPost) {
-    const url =
-      typeof window !== "undefined"
-        ? `${window.location.origin}/community?post=${post.id}`
-        : "/community";
-    if (typeof navigator !== "undefined" && "share" in navigator) {
-      try {
-        await navigator.share({
-          title: `${post.author_name} on PlayPort`,
-          text: post.caption,
-          url,
-        });
-        return;
-      } catch {
-        // Fallback below
-      }
-    }
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(url).catch(() => {});
-    }
-    setShareNote(`Copied link to @${post.author_username}'s post`);
+  function handleShare(post: CommunityPost) {
+    setShareItem({ title: "Share post", text: `${post.author_name} on PlayPort`, path: `/community?post=${post.id}` });
+  }
+
+  function showShareNote(text: string) {
+    setShareNote(text);
     setTimeout(() => setShareNote(null), 2200);
   }
 
   return (
     <div className="mx-auto max-w-5xl px-4 pt-3 pb-6 sm:px-6 sm:pt-5 sm:pb-8 space-y-5">
+      <ShareSheet item={shareItem} onClose={() => setShareItem(null)} onNote={showShareNote} />
       <h1 className="sr-only">Community</h1>
       {/* Search (athletes and moments) with the round + New moment button beside it */}
       <div className="flex items-center gap-3">

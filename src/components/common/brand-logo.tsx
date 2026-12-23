@@ -18,8 +18,8 @@ export function BrandLogo({
       <span
         className={`relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#0A0A0D] transition-transform duration-300 group-hover:scale-105 ${
           dark
-            ? "ring-1 ring-white/15 shadow-[0_8px_20px_-6px_rgba(255,85,0,0.45)]"
-            : "ring-1 ring-zinc-900/12 shadow-[0_8px_20px_-6px_rgba(9,9,11,0.32)]"
+            ? "ring-1 ring-white/15 shadow-[0_1px_2px_rgba(255,85,0,0.25),0_4px_8px_-2px_rgba(255,85,0,0.25),0_12px_24px_-8px_rgba(255,85,0,0.35)]"
+            : "ring-1 ring-zinc-900/12 shadow-[0_1px_2px_rgba(9,9,11,0.12),0_4px_8px_-2px_rgba(9,9,11,0.14),0_12px_24px_-8px_rgba(9,9,11,0.24)]"
         }`}
       >
         <Image

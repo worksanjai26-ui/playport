@@ -7,6 +7,7 @@ import { ArrowLeft, Heart } from "lucide-react";
 import { CommunityPost } from "@/components/customer/community-post";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 import type { CommunityPost as Post } from "@/types";
+import { ShareSheet, type ShareItem } from "@/components/customer/share-sheet";
 
 function send(body: Record<string, unknown>) {
   return fetch("/api/community", {
@@ -86,6 +87,7 @@ function PostFeedViewer({
   useHideBottomNav(true);
   const [posts, setPosts] = useState(initialPosts);
   const [note, setNote] = useState<string | null>(null);
+  const [shareItem, setShareItem] = useState<ShareItem | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closing = useRef(false);
@@ -238,24 +240,19 @@ function PostFeedViewer({
     );
   }
 
-  async function share(post: Post) {
-    const url = `${window.location.origin}/community?post=${post.id}`;
-    if ("share" in navigator) {
-      try {
-        await navigator.share({ title: `${post.author_name} on PlayPort`, text: post.caption, url });
-        return;
-      } catch {
-        // Fall back to copying the link
-      }
-    }
-    navigator.clipboard?.writeText(url).catch(() => {});
-    setNote("Link copied");
+  function share(post: Post) {
+    setShareItem({ title: "Share post", text: `${post.author_name} on PlayPort`, path: `/community?post=${post.id}` });
+  }
+
+  function showNote(text: string) {
+    setNote(text);
     window.setTimeout(() => setNote(null), 2000);
   }
 
   // Rendered on <body> so no parent on the page can hide it under the top bar.
   return createPortal(
     <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[60] flex flex-col bg-[#FAFAFA]">
+      <ShareSheet item={shareItem} onClose={() => setShareItem(null)} onNote={showNote} />
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-black/5 bg-white px-2">
         <button
           type="button"
@@ -311,7 +308,7 @@ export function PostGrid({
 
   if (posts.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center text-sm text-zinc-500">
+      <div className="rounded-2xl border border-dashed border-black/15 bg-white p-8 text-center text-sm text-zinc-500">
         {emptyText}
       </div>
     );
@@ -399,7 +396,7 @@ export function PostRows({
                 }}
                 className="flex w-full min-w-0 items-center gap-3 rounded-2xl border border-black/10 bg-white p-2.5 text-left transition-colors hover:border-black/25 cursor-pointer"
               >
-                <span data-thumb className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-zinc-100">
+                <span data-thumb className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md bg-zinc-100">
                   {src && (
                     <Image src={src} alt="" fill sizes="44px" unoptimized={/^(blob:|data:|\/api\/)/.test(src)} className="object-cover" />
                   )}

@@ -6,6 +6,7 @@ import { BackButton } from "@/components/common/back-button";
 import { Badge } from "@/components/ui/badge";
 import { getHomeFeedItems } from "@/services/social.service";
 import { getViewer } from "@/services/viewer.service";
+import { feedHref, feedLabel } from "@/lib/feed-link";
 
 /** One Latest update (or ad / offer) on its own page, with the full story and its action. */
 export default async function UpdatePage({ params }: { params: Promise<{ id: string }> }) {
@@ -64,10 +65,10 @@ export default async function UpdatePage({ params }: { params: Promise<{ id: str
       )}
 
       <Link
-        href={item.cta_href}
+        href={feedHref(item)}
         className="tactile mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-bold text-white"
       >
-        {item.cta_label} <ArrowRight className="h-4 w-4" />
+        {feedLabel(item)} <ArrowRight className="h-4 w-4" />
       </Link>
 
       {more.length > 0 && (

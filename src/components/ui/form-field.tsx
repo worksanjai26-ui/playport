@@ -1,8 +1,12 @@
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Check } from "lucide-react";
 
 /**
- * Label + upfront format hint + error that explains the fix.
- * The hint is always visible before typing; the error replaces nothing, it adds below.
+ * A field with a floating label: the label sits inside the box and moves up when you
+ * focus or type. The format hint shows under the box before you type, an error that
+ * explains the fix replaces nothing and adds below, and a green tick shows once it's right.
+ *
+ * `children` is the input (or a wrapper holding it); put anything that sits above the box,
+ * like password rules, in `above`.
  */
 export function FormField({
   id,
@@ -10,29 +14,47 @@ export function FormField({
   hint,
   error,
   aside,
+  above,
+  valid,
   children,
 }: {
   id: string;
   label: string;
   hint?: string;
   error?: string;
+  /** Small extra on the hint line, e.g. "Forgot password?" or "Available". */
   aside?: React.ReactNode;
+  above?: React.ReactNode;
+  /** Show the green tick: the value passes every check. */
+  valid?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-sm font-semibold text-black">
+      {above}
+      <div className="float-field relative">
+        {children}
+        <label htmlFor={id} className="float-label">
           {label}
         </label>
-        {aside}
+        {valid && !error && (
+          <span className="float-valid animate-badge-pop" aria-hidden>
+            <Check className="h-3.5 w-3.5" strokeWidth={3} />
+          </span>
+        )}
       </div>
-      {hint && (
-        <p id={`${id}-hint`} className="mb-1.5 text-xs text-zinc-600">
-          {hint}
-        </p>
+      {(hint || aside) && (
+        <div className="mt-1.5 flex items-start justify-between gap-3">
+          {hint ? (
+            <p id={`${id}-hint`} className="text-xs text-zinc-600">
+              {hint}
+            </p>
+          ) : (
+            <span />
+          )}
+          {aside && <div className="shrink-0">{aside}</div>}
+        </div>
       )}
-      {children}
       {error && (
         <p id={`${id}-error`} role="alert" className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-red-700">
           <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" />
