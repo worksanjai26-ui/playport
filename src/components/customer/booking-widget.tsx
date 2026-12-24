@@ -361,7 +361,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
   const savedNow = fullPrice && breakdown ? Math.max(0, fullPrice.total_amount - payable) : 0;
 
   return (
-    <div className="sticky top-24 rounded-3xl border border-black/10 bg-white p-6 shadow-xl">
+    <div className="sticky top-24 rounded-3xl border border-black/10 bg-white p-4 shadow-xl min-[360px]:p-5 sm:p-6">
       <div className="flex items-center justify-between border-b border-black/5 pb-4">
         <div>
           <span className="text-xs font-medium text-zinc-600">Starts at</span>
@@ -445,8 +445,8 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
+        <div className="grid grid-cols-[3fr_2fr] gap-3">
+          <div className="min-w-0">
             <label className="mb-1.5 flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-zinc-600">
               <Calendar className="h-3.5 w-3.5 text-brand" /> Date
             </label>
@@ -484,7 +484,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
           <label className="mb-1.5 flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-zinc-600">
             <Clock className="h-3.5 w-3.5 text-brand" /> Time Slots
           </label>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
             {TIME_SLOTS.map((s, idx) => {
               const isPastSlot =
                 selectedDate === defaultDate && s.startHour <= currentHourIST;

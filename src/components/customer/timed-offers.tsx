@@ -104,7 +104,7 @@ export function TimedOffers({ venues }: { venues: VenueSummary[] }) {
               <p className="flex items-center gap-1 text-[11px] font-semibold text-zinc-500">
                 <Clock className="h-3 w-3 text-brand" strokeWidth={2} /> {deal.label}
               </p>
-              <p className="mt-0.5 truncate text-sm font-bold text-black">{deal.venue.name}</p>
+              <p className="mt-0.5 line-clamp-2 text-sm leading-snug font-bold text-black">{deal.venue.name}</p>
               <PriceTag price={deal.price} original={deal.original} unit="hr" size="sm" className="mt-1" />
               <p
                 className={`mt-auto inline-flex items-center gap-1 pt-1.5 text-xs font-semibold tabular-nums ${

@@ -3,6 +3,8 @@ import { Check } from "lucide-react";
 /** Shows where the user is in a multi-step flow: done steps get a tick, the current one is highlighted. */
 export function StepProgress({ steps, current }: { steps: string[]; current: number }) {
   return (
+    // Sized by the box it sits in, not the screen: a narrow card on a wide screen still fits.
+    <div className="@container">
     <ol className="flex min-w-0 items-center gap-1.5" aria-label={`Step ${Math.min(current + 1, steps.length)} of ${steps.length}`}>
       {steps.map((label, i) => {
         const done = i < current;
@@ -10,7 +12,7 @@ export function StepProgress({ steps, current }: { steps: string[]; current: num
         return (
           <li
             key={label}
-            className={`flex items-center gap-1.5 ${active ? "min-w-0 flex-[2_1_auto]" : "flex-1 sm:min-w-0"}`}
+            className={`flex items-center gap-1.5 ${active ? "min-w-0 flex-[2_1_auto]" : "flex-1 @md:min-w-0"}`}
             aria-current={active ? "step" : undefined}
           >
             <span
@@ -20,15 +22,15 @@ export function StepProgress({ steps, current }: { steps: string[]; current: num
             >
               {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
             </span>
-            {/* Phones: only the current step has room for its name; others show the number. */}
+            {/* Narrow boxes: only the current step has room for its name; others show the number. */}
             <span
-              className={`whitespace-nowrap text-xs font-semibold ${active ? "text-black" : "hidden sm:inline"} ${
+              className={`whitespace-nowrap text-xs font-semibold ${active ? "text-black" : "hidden @md:inline"} ${
                 done ? "text-black" : active ? "" : "text-zinc-600"
               }`}
             >
               {label}
             </span>
-            {!active && <span className="sr-only sm:hidden">{label}</span>}
+            {!active && <span className="sr-only @md:hidden">{label}</span>}
             {i < steps.length - 1 && (
               <span className="h-0.5 min-w-3 flex-1 overflow-hidden rounded-full bg-zinc-200">
                 <span
@@ -40,5 +42,6 @@ export function StepProgress({ steps, current }: { steps: string[]; current: num
         );
       })}
     </ol>
+    </div>
   );
 }

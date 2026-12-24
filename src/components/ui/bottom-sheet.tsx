@@ -95,7 +95,7 @@ export function BottomSheet({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4"
+      className="m-0! fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4"
     >
       <button
         type="button"
@@ -113,7 +113,7 @@ export function BottomSheet({
           setShown(false);
           setClosing(false);
         }}
-        className="sheet-panel relative flex max-h-[85dvh] w-full max-w-lg flex-col rounded-t-[20px] bg-white pb-safe shadow-2xl sm:rounded-[20px]"
+        className="sheet-panel relative flex max-h-[85dvh] short:max-h-[94dvh] w-full max-w-lg flex-col rounded-t-[20px] bg-white pb-safe shadow-2xl sm:rounded-[20px]"
       >
         <div
           onPointerDown={onPointerDown}

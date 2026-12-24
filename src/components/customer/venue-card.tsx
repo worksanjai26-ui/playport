@@ -106,7 +106,7 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
                   className="w-full text-xs font-bold"
                 >
                   Book Now
-                  <ArrowUpRight className="arrow-go h-3.5 w-3.5" strokeWidth={2} />
+                  <ArrowUpRight className="arrow-go hidden h-3.5 w-3.5 shrink-0 min-[360px]:block" strokeWidth={2} />
                 </Button>
               </Link>
             </div>

@@ -189,7 +189,7 @@ export function CreatePost({
       )}
 
       {open && (
-        <div className="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center p-0 sm:p-4">
+        <div className="sheet-backdrop m-0! fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center p-0 sm:p-4">
           <div className="sheet-panel relative w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-white text-black shadow-2xl">
           {/* The form scrolls inside the sheet, so the sheet itself never scrolls. */}
           <div className="max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-3xl p-5 sm:rounded-3xl sm:p-6">

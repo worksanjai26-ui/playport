@@ -36,7 +36,7 @@ export function WalletCard({ wallet }: { wallet: WalletSummary }) {
           <span className="block text-lg font-bold leading-tight">
             {formatINR(balance)} <span className="text-sm font-semibold">in coins</span>
           </span>
-          <span className={`block truncate text-xs font-medium ${nextExpiry && nextExpiry.daysLeft <= 30 ? "font-bold text-white" : "text-white/90"}`}>
+          <span className={`block text-xs font-medium ${nextExpiry && nextExpiry.daysLeft <= 30 ? "font-bold text-white" : "text-white/90"}`}>
             {nudge}
           </span>
         </span>

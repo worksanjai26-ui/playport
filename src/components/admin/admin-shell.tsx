@@ -54,7 +54,7 @@ export function AdminShell({
         <header className="border-b border-black/10 bg-white">
           <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-display text-lg font-extrabold uppercase tracking-tight text-black sm:text-xl">
+              <span className="font-display text-base font-extrabold uppercase tracking-tight text-black sm:text-xl">
                 Platform Admin Console
               </span>
               <Badge
@@ -65,10 +65,10 @@ export function AdminShell({
                 {isAdmin ? "Admin" : "Admin role needed"}
               </Badge>
             </div>
-            <form action="/api/auth/logout" method="post" className="lg:hidden">
+            <form action="/api/auth/logout" method="post" className="shrink-0 lg:hidden">
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3 py-1.5 text-xs font-bold text-black hover:bg-zinc-100 cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border border-black/15 px-3 py-1.5 text-xs font-bold text-black hover:bg-zinc-100 cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5 text-brand" /> Sign out
               </button>

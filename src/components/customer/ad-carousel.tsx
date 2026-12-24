@@ -98,7 +98,7 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
                   {ad.sponsor_name}
                 </p>
               )}
-              <p className="mt-0.5 text-lg font-bold leading-snug text-white line-clamp-2">
+              <p className="mt-0.5 text-base font-bold leading-snug text-white line-clamp-2 min-[400px]:text-lg">
                 {ad.title}
               </p>
             </div>

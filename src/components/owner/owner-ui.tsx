@@ -24,7 +24,7 @@ export function VenueChips({
           role="tab"
           aria-selected={v.id === value}
           onClick={() => onChange(v.id)}
-          className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap cursor-pointer ${
+          className={`h-11 max-w-[80vw] shrink-0 truncate rounded-full px-4 text-sm font-semibold cursor-pointer ${
             v.id === value ? "bg-brand text-white" : "border border-black/10 bg-white text-black"
           }`}
         >

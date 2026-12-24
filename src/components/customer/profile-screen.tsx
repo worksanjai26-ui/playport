@@ -397,7 +397,7 @@ export function ProfileScreen({
 
       {/* Edit Profile Modal */}
       {editOpen && (
-        <div className="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center p-0 sm:p-4">
+        <div className="sheet-backdrop m-0! fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center p-0 sm:p-4">
           <div className="sheet-panel relative w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white p-6 text-black shadow-2xl">
             <div className="flex items-center justify-between border-b border-black/10 pb-3">
               <h2 className="font-display text-2xl font-extrabold uppercase">

@@ -196,7 +196,7 @@ export function SettingsScreen({ settings, fullName }: { settings: ExtendedProfi
         </SettingsGroup>
 
         {/* Save sits at the bottom of the screen on phones, in thumb reach. */}
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/10 bg-white/95 px-4 pt-3 backdrop-blur-md sm:static sm:border-0 sm:bg-transparent sm:p-0" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+        <div className="m-0! fixed inset-x-0 bottom-0 z-30 border-t border-black/10 bg-white/95 px-4 pt-3 backdrop-blur-md sm:static sm:mt-6! sm:border-0 sm:bg-transparent sm:p-0" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
           <Button type="button" variant="accent" size="lg" className="mx-auto w-full max-w-2xl sm:w-auto" onClick={savePreferences} loading={saving}>
             {savedNotice ? (
               <>

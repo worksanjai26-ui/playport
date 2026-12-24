@@ -99,7 +99,7 @@ export function ShellMobileNav({ items }: { items: ShellNavItem[] }) {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-xs font-semibold transition-colors ${
               active
                 ? "border-brand bg-brand text-white"
                 : "border-black/10 text-black hover:bg-zinc-100"

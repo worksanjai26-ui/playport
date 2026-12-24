@@ -1,9 +1,13 @@
 @import "tailwindcss";
 
+/* Short screens, such as a phone held sideways. */
+@custom-variant short (@media (max-height: 480px));
+
 :root {
   --ease-out-strong: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --header-offset: var(--header-h, 64px);
+  --bottom-nav-h: 64px;
   --background: #fafafa;
   --foreground: #09090b;
   --obsidian: #09090b;
@@ -13,6 +17,8 @@
   --brand-hover: #e04800;
   --brand-tint: #fff1ea;
 }
+@media (min-width: 640px) { :root { --bottom-nav-h: 68px; } }
+@media (max-height: 480px) { :root { --bottom-nav-h: 52px; } }
 
 /* =========================================================
    POPPINS, self-hosted. Latin (about 8 KB a weight) loads for every page; accented letters

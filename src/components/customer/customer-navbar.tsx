@@ -153,9 +153,9 @@ export function CustomerNavbar({
     <header ref={headerRef} className="site-header sticky top-0 z-40 border-b border-black/10 bg-white/95 backdrop-blur-md">
       {/* Row 1: Primary Brand, Desktop 5-Section Navigation & Portals */}
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-7">
+        <div className="flex min-w-0 items-center gap-5 xl:gap-7">
           <BrandLogo href="/" subtitle="Sports & Arenas" />
-          <nav className="hidden items-center gap-5 text-sm font-semibold text-zinc-700 lg:flex">
+          <nav className="hidden shrink-0 items-center gap-4 xl:gap-5 text-sm font-semibold text-zinc-700 lg:flex">
             {MOBILE_NAV_TABS.filter((tab) => tab.key !== "profile").map((tab) => {
               const active =
                 tab.href === "/"
@@ -219,10 +219,17 @@ export function CustomerNavbar({
           {userEmail ? (
             <div className="flex items-center gap-2">
               <Link href="/profile">
-                <Button variant="outline" size="sm" className="whitespace-nowrap px-3.5">
+                {/* Small laptops show just the icon, so the menu never runs into the logo. */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="whitespace-nowrap px-3 xl:px-3.5"
+                  aria-label={`Your profile: ${userName ?? userEmail.split("@")[0]}`}
+                  title={userName ?? userEmail}
+                >
                   <User className="h-4 w-4" strokeWidth={1.75} />
-                  <span>{userName ?? userEmail.split("@")[0]}</span>
-                  {roles.includes("ADMIN") ? " (Admin)" : ""}
+                  <span className="hidden max-w-40 truncate xl:inline">{userName ?? userEmail.split("@")[0]}</span>
+                  {roles.includes("ADMIN") && <span className="hidden xl:inline"> (Admin)</span>}
                 </Button>
               </Link>
               <form action="/api/auth/logout" method="post">
@@ -355,7 +362,7 @@ export function CustomerNavbar({
       {mobileOpen && (
         <nav
           aria-label="More"
-          className="animate-menu-pop origin-top-right absolute right-3 top-[calc(100%+6px)] w-64 rounded-2xl border border-black/10 bg-white p-1.5 shadow-layered-lg lg:hidden"
+          className="animate-menu-pop origin-top-right absolute right-3 top-[calc(100%+6px)] max-h-[calc(100dvh-var(--header-offset)-var(--bottom-nav-h)-12px)] w-64 max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-2xl border border-black/10 bg-white p-1.5 shadow-layered-lg lg:hidden"
           onClick={(e) => {
             if ((e.target as HTMLElement).closest("a")) setMobileOpen(false);
           }}

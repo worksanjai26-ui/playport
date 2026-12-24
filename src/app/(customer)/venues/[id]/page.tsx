@@ -13,6 +13,7 @@ import {
 import { BookingWidget } from "@/components/customer/booking-widget";
 import { TrackRecentlyViewed } from "@/components/customer/recently-viewed";
 import { VenueBookBar } from "@/components/customer/venue-book-bar";
+import { ExpandableText } from "@/components/ui/expandable-text";
 import { VenueGallery } from "@/components/customer/venue-gallery";
 import { SaveVenueButton } from "@/components/customer/save-venue-button";
 import { LikeVenueButton } from "@/components/customer/like-venue-button";
@@ -112,7 +113,7 @@ export default async function VenueDetailsPage({
         <ArrowLeft className="h-4 w-4" /> Back to Explore
       </Link>
 
-      {/* Header: sport and booking type, the arena's name (two lines at most), then where it is. */}
+      {/* Header: sport and booking type, the arena's full name, then where it is. */}
       <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium text-zinc-600">
         <span className="font-semibold text-brand">{venue.category_name}</span>
         <span aria-hidden>·</span>
@@ -131,7 +132,7 @@ export default async function VenueDetailsPage({
         <div className="min-w-0">
           <h1
             title={venue.name}
-            className="mask-reveal-text line-clamp-2 font-display text-[26px] leading-[1.1] font-extrabold uppercase tracking-tight text-black sm:text-4xl"
+            className="mask-reveal-text font-display text-[clamp(20px,6.6vw,26px)] [overflow-wrap:anywhere] leading-[1.1] font-extrabold uppercase tracking-tight text-black sm:text-4xl"
           >
             {venue.name}
           </h1>
@@ -170,10 +171,10 @@ export default async function VenueDetailsPage({
         <VenueGallery images={gallery} venueName={venue.name} />
       </div>
 
-      <div className="mt-6 grid gap-6 md:grid-cols-12 md:gap-8">
-        <div className="min-w-0 space-y-6 md:col-span-7 lg:col-span-8">
+      <div className="mt-6 grid gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="min-w-0 space-y-6 lg:col-span-8">
           <section aria-label="About this arena">
-            <p className="line-clamp-2 text-[15px] leading-relaxed text-zinc-700">{venue.description}</p>
+            <ExpandableText text={venue.description} className="text-[15px] leading-relaxed text-zinc-700" />
 
             {venue.amenities.length > 0 && (
               <div className="mt-4">
@@ -201,15 +202,15 @@ export default async function VenueDetailsPage({
               {tiles.map((t, n) => (
                 <li
                   key={t.key}
-                  className={`relative flex min-h-36 w-[44%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl p-3.5 sm:w-[30%] lg:w-auto ${TILE_STYLES[n % 3]}`}
+                  className={`relative flex min-h-36 w-[62%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl p-3.5 sm:w-[38%] lg:w-auto ${TILE_STYLES[n % 3]}`}
                 >
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute -top-2 -right-1 font-display text-6xl leading-none font-extrabold text-[var(--num)] tabular-nums"
+                    className="pointer-events-none absolute top-3 right-3 font-display text-3xl leading-none font-extrabold text-[var(--num)] tabular-nums"
                   >
                     {String(n + 1).padStart(2, "0")}
                   </span>
-                  <p className="relative text-base leading-tight font-bold tabular-nums">{t.title}</p>
+                  <p className="relative pr-11 text-base leading-tight font-bold tabular-nums">{t.title}</p>
                   <p className="relative mt-auto pt-3 text-xs font-semibold">{t.lead}</p>
                   <p className="relative mt-0.5 line-clamp-2 text-xs text-[var(--sub)] tabular-nums">{t.body}</p>
                 </li>
@@ -218,7 +219,7 @@ export default async function VenueDetailsPage({
           </section>
         </div>
 
-        <div id="book" className="min-w-0 scroll-mt-20 md:col-span-5 lg:col-span-4">
+        <div id="book" className="min-w-0 scroll-mt-20 lg:col-span-4">
           <BookingWidget venue={venue} coinBalance={coinBalance} />
         </div>
       </div>

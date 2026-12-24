@@ -102,7 +102,7 @@ export function MapView({
     >
       <div ref={containerRef} className="h-full w-full" aria-label="Map of arena locations" role="region" />
       {failed && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-6 text-center">
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-zinc-100 p-6 text-center">
           <p className="text-sm font-semibold text-black">The map didn&apos;t load</p>
           <p className="text-xs text-zinc-600">Check your connection. The list still shows every arena.</p>
         </div>

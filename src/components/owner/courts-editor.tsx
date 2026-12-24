@@ -125,7 +125,7 @@ function CourtCard({ venueId, court, onEdit }: { venueId: string; court: OwnerCo
     <li className="rounded-2xl border border-black/10 bg-white p-4">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-bold text-black">{court.name}</p>
+          <p className="break-words text-base font-bold text-black">{court.name}</p>
           {r ? (
             <p className="text-sm text-zinc-700">
               <span className="font-bold text-black">{formatINR(r.base_price)}</span> {unitOf(r.pricing_model)}

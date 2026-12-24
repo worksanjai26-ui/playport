@@ -28,7 +28,7 @@ export function VenueBookBar({
   const [isPhone, setIsPhone] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
+    const mq = window.matchMedia("(max-width: 1023px)");
     const sync = () => setIsPhone(mq.matches);
     sync();
     mq.addEventListener("change", sync);
@@ -38,7 +38,7 @@ export function VenueBookBar({
   useHideBottomNav(isPhone);
 
   return (
-    <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white/95 backdrop-blur-md md:hidden">
+    <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white/95 backdrop-blur-md lg:hidden">
       <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs text-zinc-600 tabular-nums">

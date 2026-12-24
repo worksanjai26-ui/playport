@@ -53,7 +53,7 @@ export function BookingRow({ booking: b }: { booking: OwnerBooking }) {
     <li className="px-4 py-3">
       <div className="flex items-center gap-3">
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-black">{b.venue_name}</span>
+        <span className="block break-words text-sm font-semibold text-black">{b.venue_name}</span>
         <span className="block text-xs text-zinc-700">{whenLabel(b.start_at)}</span>
         <span className="block truncate text-[11px] text-zinc-500">{b.booking_reference}</span>
       </span>

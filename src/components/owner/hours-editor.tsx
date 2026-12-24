@@ -30,7 +30,7 @@ function toDays(hours: DayHours[]): Day[] {
   });
 }
 
-const timeInput = `${fieldInput} h-11 px-2 text-sm`;
+const timeInput = `${fieldInput} h-11! px-2!`;
 
 function WeekEditor({ details }: { details: OwnerVenueDetails }) {
   const [days, setDays] = useState(() => toDays(details.hours));

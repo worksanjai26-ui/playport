@@ -114,7 +114,7 @@ export function OwnerTabBar({ name, email }: { name: string; email: string | nul
         aria-label="Owner sections"
         className="bottom-nav fixed inset-x-0 bottom-0 z-50 border-t border-black/10 bg-white/95 pb-safe shadow-[0_-1px_1px_rgba(9,9,11,0.04),0_-4px_8px_-4px_rgba(9,9,11,0.06),0_-12px_28px_-12px_rgba(9,9,11,0.12)] backdrop-blur-md lg:hidden"
       >
-        <div className="mx-auto grid h-16 max-w-xl grid-cols-5 items-stretch px-2 sm:h-[68px] sm:px-4">
+        <div className="mx-auto grid h-[var(--bottom-nav-h)] max-w-xl grid-cols-5 items-stretch px-2 sm:px-4">
           {TABS.map((item) => {
             const Icon = item.icon;
             const active = isOn(pathname, item.href);

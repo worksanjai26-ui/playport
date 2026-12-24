@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
-type Placement = { vertical: "down" | "up"; horizontal: "end" | "start" };
+type Placement = { vertical: "down" | "up"; horizontal: "end" | "start"; maxHeight?: number };
 
 /**
  * Small anchored menu (three-dots style).
@@ -41,10 +41,16 @@ export function MenuPopover({
   useLayoutEffect(() => {
     if (!open || !anchorRef.current) return;
     const rect = anchorRef.current.getBoundingClientRect();
-    const menuHeight = menuRef.current?.offsetHeight ?? 220;
-    const spaceBelow = window.innerHeight - rect.bottom;
+    const menuHeight = menuRef.current?.scrollHeight ?? 220;
+    // The bottom tab bar covers part of the screen, so it doesn't count as free space.
+    const nav = document.querySelector(".bottom-nav")?.getBoundingClientRect();
+    const floor = nav && nav.height > 0 ? Math.min(nav.top, window.innerHeight) : window.innerHeight;
+    const spaceBelow = floor - rect.bottom;
+    const up = spaceBelow < menuHeight + 16 && rect.top > spaceBelow;
     setPlacement({
-      vertical: spaceBelow < menuHeight + 16 && rect.top > spaceBelow ? "up" : "down",
+      vertical: up ? "up" : "down",
+      // Short screens (a phone on its side): the menu scrolls instead of running off.
+      maxHeight: Math.max(120, (up ? rect.top : spaceBelow) - 16),
       horizontal: rect.left + rect.width / 2 > window.innerWidth / 2 ? "end" : "start",
     });
   }, [open, anchorRef]);
@@ -85,8 +91,8 @@ export function MenuPopover({
       ref={menuRef}
       role="menu"
       aria-label={label}
-      style={{ transformOrigin: origin }}
-      className={`animate-menu-pop absolute z-40 ${vertical} ${horizontal} w-56 overflow-hidden rounded-2xl border border-black/10 bg-white p-1.5 text-left shadow-layered-lg`}
+      style={{ transformOrigin: origin, maxHeight: placement.maxHeight }}
+      className={`animate-menu-pop absolute z-40 ${vertical} ${horizontal} w-56 overflow-y-auto overscroll-contain rounded-2xl border border-black/10 bg-white p-1.5 text-left shadow-layered-lg`}
       onClick={(e) => {
         // Any item click closes the menu straight away, before the next page loads.
         if ((e.target as HTMLElement).closest("a,button")) onClose();
