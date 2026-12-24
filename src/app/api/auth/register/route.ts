@@ -9,6 +9,7 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { customerRegisterSchema, ownerRegisterSchema } from "@/lib/validations";
+import { requireOtp } from "@/lib/otp";
 import { checkUsername } from "@/services/username.service";
 
 export async function POST(request: Request) {
@@ -56,6 +57,10 @@ export async function POST(request: Request) {
     accountType === "OWNER" && typeof body.businessName === "string"
       ? body.businessName.trim()
       : undefined;
+
+  // Prove the email is theirs before any account exists for it.
+  const challenge = await requireOtp(normalizedEmail, body.otp);
+  if (challenge) return challenge;
 
   if (isSupabaseConfigured()) {
     const supabase = await createServerSupabaseClient();
