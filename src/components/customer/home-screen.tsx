@@ -1,12 +1,12 @@
 "use client";
 
-import { Reveal } from "@/components/ui/reveal";
+import { SectionHeader } from "@/components/ui/section-header";
 import { PriceTag } from "@/components/ui/price-tag";
 import { SaveVenueButton } from "@/components/customer/save-venue-button";
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight, LocateFixed, MapPin, Star } from "lucide-react";
+import { LocateFixed, MapPin, Search, Star } from "lucide-react";
 import { AdCarousel } from "@/components/customer/ad-carousel";
 import { OffersSection } from "@/components/customer/offers-section";
 import { TimedOffers } from "@/components/customer/timed-offers";
@@ -100,36 +100,50 @@ export function HomeScreen({
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8 px-4 pt-6 pb-10 sm:space-y-10 sm:px-6 lg:px-8">
       <ShareSheet item={shareItem} onClose={() => setShareItem(null)} onNote={showToast} />
-      {/* Ads first, then pick a sport, then deals and offers. */}
-      <AdCarousel ads={ads} />
-
-      <section className="space-y-3" aria-labelledby="home-heading">
-        <h1 id="home-heading" className="text-lg font-bold leading-tight text-black sm:text-xl">
-          What are you playing today?
-        </h1>
-        {/* Sport category chips */}
+      {/* Greeting and search first, then a photo tile for each sport. */}
+      <section className="space-y-4" aria-labelledby="home-heading">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#ff6a1a] via-brand to-[#d63f00] px-5 py-6 text-white shadow-[0_18px_40px_-16px_rgba(255,85,0,0.65)] sm:px-8 sm:py-9">
+          <span aria-hidden className="absolute -right-10 -top-16 h-52 w-52 rounded-full border-[28px] border-white/10" />
+          <span aria-hidden className="absolute -bottom-20 right-24 h-40 w-40 rounded-full bg-white/10" />
+          <div className="relative">
+            {playerName && <p className="text-sm font-semibold">Hi {playerName.split(" ")[0]},</p>}
+            <h1 id="home-heading" className="mt-1 max-w-md text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">
+              What are you playing today?
+            </h1>
+            <p className="mt-2 text-sm font-medium">
+              Turfs, courts, pools and more in Chennai.
+            </p>
+            <Link
+              href="/search"
+              className="keep-light-palette mt-4 flex h-12 max-w-md items-center gap-2.5 rounded-2xl bg-white px-4 text-sm font-semibold text-zinc-600 shadow-lg active:scale-[0.98] transition-transform"
+            >
+              <Search className="h-5 w-5 shrink-0 text-brand" /> <span className="truncate">Search arenas or sports</span>
+            </Link>
+          </div>
+        </div>
         {categories.length > 0 && (
           <nav
             aria-label="Sports"
-            className="-mx-4 flex gap-2 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:px-6"
+            className="-mx-4 flex gap-3 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-8 lg:px-0"
           >
             {categories.map((cat) => (
               <Link
                 key={cat.slug}
                 href={`/explore?category=${cat.slug}`}
-                className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-black/10 bg-white pl-1 pr-3.5 text-[13px] font-semibold text-black active:scale-95 transition-transform"
+                className="group relative h-28 w-24 shrink-0 overflow-hidden rounded-2xl bg-brand shadow-md active:scale-95 transition-transform lg:h-32 lg:w-auto"
               >
-                <span className="relative h-7 w-7 overflow-hidden rounded-full bg-zinc-100">
-                  {cat.image_url && (
-                    <Image src={cat.image_url} alt="" fill sizes="28px" className="object-cover" />
-                  )}
-                </span>
-                {cat.name}
+                {cat.image_url && (
+                  <Image src={cat.image_url} alt="" fill sizes="150px" className="object-cover transition-transform duration-500 group-hover:scale-110" />
+                )}
+                <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#7a2400]/90 via-[#7a2400]/25 to-transparent" />
+                <span className="absolute inset-x-2 bottom-2 text-xs font-bold leading-tight text-[#fff]">{cat.name}</span>
               </Link>
             ))}
           </nav>
         )}
       </section>
+
+      <AdCarousel ads={ads} />
 
       {rateBooking && <RateLastGame booking={rateBooking} authorName={playerName} />}
 
@@ -178,7 +192,7 @@ export function HomeScreen({
               type="button"
               onClick={requestLocation}
               disabled={locating}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border-[1.5px] border-black bg-white px-3.5 text-xs font-bold text-black disabled:opacity-50 cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border-[1.5px] border-brand bg-white px-3.5 text-xs font-bold text-brand disabled:opacity-50 cursor-pointer"
             >
               <LocateFixed className="h-4 w-4" />
               {locating ? "Finding you…" : "Use my location"}
@@ -222,20 +236,6 @@ export function HomeScreen({
   );
 }
 
-function SectionHeader({ title, href }: { title: string; href: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <Reveal as="h2" className="text-xl font-bold text-black">{title}</Reveal>
-      <Link
-        href={href}
-        className="inline-flex items-center gap-0.5 text-sm font-bold text-black hover:underline"
-      >
-        See all <ChevronRight className="h-4 w-4" />
-      </Link>
-    </div>
-  );
-}
-
 function VenueRail({ venues }: { venues: VenueSummary[] }) {
   return (
     <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-8 lg:scroll-px-8 lg:px-8">
@@ -243,7 +243,7 @@ function VenueRail({ venues }: { venues: VenueSummary[] }) {
         <Link
           key={venue.id}
           href={`/venues/${venue.slug}`}
-          className="flex w-[76%] max-w-[290px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-black/10 bg-white transition-colors hover:border-brand/60 sm:w-[46%] md:w-[36%] lg:w-[270px]"
+          className="flex w-[76%] max-w-[290px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-black/5 bg-white shadow-lg transition-colors hover:border-brand/60 sm:w-[46%] md:w-[36%] lg:w-[270px]"
         >
           <div className="relative aspect-[16/10] bg-zinc-100">
             <Image

@@ -8,7 +8,8 @@
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --header-offset: var(--header-h, 64px);
   --bottom-nav-h: 64px;
-  --background: #fafafa;
+  /* A warm grey, so white cards stand out from the page. */
+  --background: #f4f1ef;
   --foreground: #09090b;
   --obsidian: #09090b;
   --carbon: #141418;

@@ -11,7 +11,7 @@ import type { VenueSummary } from "@/types";
 export function VenueCard({ venue }: { venue: VenueSummary }) {
   return (
     <TiltCard className="h-full">
-      <div className="group relative flex h-full flex-col overflow-clip rounded-2xl border border-black/10 bg-white has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-black shadow-md transition-all duration-300 hover:border-brand/60 hover:shadow-[0_1px_2px_rgba(255,85,0,0.08),0_6px_12px_-6px_rgba(255,85,0,0.12),0_18px_38px_-14px_rgba(255,85,0,0.18)]">
+      <div className="group relative flex h-full flex-col overflow-clip rounded-2xl border border-black/5 bg-white has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-black shadow-xl transition-all duration-300 hover:border-brand/60 hover:shadow-[0_1px_2px_rgba(255,85,0,0.08),0_6px_12px_-6px_rgba(255,85,0,0.12),0_18px_38px_-14px_rgba(255,85,0,0.18)]">
         <div className="mask-reveal-scroll relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
           <Image
             src={venue.primary_image_url}

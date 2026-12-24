@@ -1,12 +1,13 @@
 "use client";
 
+import { SectionHeader } from "@/components/ui/section-header";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { saveLocation } from "@/lib/location/saved";
 import {
   ArrowDownUp,
   ChevronDown,
-  ChevronRight,
+ 
   LayoutList,
   LocateFixed,
   Map as MapIcon,
@@ -461,22 +462,14 @@ export function ExploreClient({
             <div ref={reflowRef} className="space-y-6">
               {groups.map((group) => (
                 <section key={group.slug} data-reflow={`group-${group.slug}`} className="space-y-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <h2 className="text-lg font-bold text-black">
-                      {group.name}
-                    </h2>
-                    {filters.sport === "all" && group.venues.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          set({ sport: EXPLORE_SPORTS_TILES.find((t) => t.categorySlug === group.slug && !t.searchHint)?.id ?? "all" })
-                        }
-                        className="inline-flex items-center gap-0.5 text-sm font-bold text-black hover:underline cursor-pointer"
-                      >
-                        See all <ChevronRight className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
+                  <SectionHeader
+                    title={group.name}
+                    onSeeAll={
+                      filters.sport === "all" && group.venues.length > 1
+                        ? () => set({ sport: EXPLORE_SPORTS_TILES.find((t) => t.categorySlug === group.slug && !t.searchHint)?.id ?? "all" })
+                        : undefined
+                    }
+                  />
                   <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
                     {group.venues.map((venue) => (
                       <div key={venue.id} data-reflow={venue.id} className="w-[82%] max-w-[320px] shrink-0 snap-start sm:w-[46%] lg:w-[300px]">

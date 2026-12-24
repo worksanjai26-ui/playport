@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SectionHeader } from "@/components/ui/section-header";
 import { ChevronRight, Coins } from "lucide-react";
 import { formatDateIST, formatINR } from "@/lib/utils";
 import type { WalletSummary } from "@/lib/wallet";
@@ -16,12 +17,7 @@ export function WalletCard({ wallet }: { wallet: WalletSummary }) {
 
   return (
     <section aria-labelledby="wallet-heading" className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 id="wallet-heading" className="text-xl font-bold text-black">Wallet</h2>
-        <Link href="/wallet" className="inline-flex items-center gap-0.5 text-sm font-bold text-black hover:underline">
-          See all <ChevronRight className="h-4 w-4" />
-        </Link>
-      </div>
+      <SectionHeader title="Wallet" id="wallet-heading" href="/wallet" />
 
       {/* Compact: one row with the balance, a short line, and the next step. */}
       <Link
