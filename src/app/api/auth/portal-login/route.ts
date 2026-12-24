@@ -15,28 +15,11 @@ import {
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { otpEnabled, requireOtp } from "@/lib/otp";
 import { loginSchema } from "@/lib/validations";
-import { createClient } from "@supabase/supabase-js";
-import { getSupabasePublicConfig } from "@/lib/supabase/config";
 
 const portalLoginSchema = loginSchema.extend({
   portal: z.enum(["USER", "OWNER"]).default("USER"),
 });
-
-/** Checks the password without signing anyone in, so the code is only sent to someone who knows it. */
-async function passwordIsRight(email: string, password: string, portal: "USER" | "OWNER") {
-  if (portal === "OWNER" && (await isAllowlistedAdminEmail(email)) && verifyLocalAdminPassword(password)) {
-    return true;
-  }
-  if (!isSupabaseConfigured()) {
-    return (await authenticateLocalPortalAccountAsync(email, password, portal === "OWNER" ? "OWNER" : "USER")).ok;
-  }
-  const { url, anonKey } = getSupabasePublicConfig();
-  const probe = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { error } = await probe.auth.signInWithPassword({ email, password });
-  return !error;
-}
 
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
@@ -56,12 +39,6 @@ export async function POST(request: Request) {
 
   const { email, password, portal } = parsed.data;
   const normalizedEmail = email.trim().toLowerCase();
-
-  // A wrong password skips this and gets the usual error below.
-  if (otpEnabled() && (await passwordIsRight(normalizedEmail, password, portal))) {
-    const challenge = await requireOtp(normalizedEmail, body.otp);
-    if (challenge) return challenge;
-  }
 
   // STRICT RULE: Admin access is ONLY evaluated when signing in via the Arena Owner portal.
   // Signing in via the User portal stays strictly a customer login.

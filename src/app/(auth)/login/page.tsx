@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { GlideTabs } from "@/components/ui/glide-tabs";
 import { FormField, fieldA11y } from "@/components/ui/form-field";
 import { ProgressButton, type ProgressState } from "@/components/ui/progress-button";
-import { OtpField } from "@/components/auth/otp-field";
 import { loginSchema } from "@/lib/validations";
 
 type Field = "email" | "password";
@@ -37,10 +36,6 @@ export default function LoginPage() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Set once a code has been emailed.
-  const [otpSent, setOtpSent] = useState(false);
-  const [otp, setOtp] = useState("");
-
   const parsed = loginSchema.safeParse({ email, password });
   const allErrors = parsed.success
     ? {}
@@ -52,14 +47,6 @@ export default function LoginPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (otpSent && otp.length !== 6) {
-      setError("Enter the 6-digit code from the email.");
-      return;
-    }
-    await signIn(otpSent ? otp : undefined);
-  }
-
-  async function signIn(code?: string) {
     setSubmitted(true);
     setError(null);
     if (!parsed.success) return;
@@ -73,18 +60,9 @@ export default function LoginPage() {
           email: parsed.data.email,
           password: parsed.data.password,
           portal,
-          otp: code,
         }),
       });
       const data = await res.json();
-
-      if (data.otpRequired) {
-        setState("idle");
-        setOtpSent(true);
-        if (!res.ok) setError(data.error);
-        else setOtp("");
-        return;
-      }
 
       if (!res.ok) {
         setState("idle");
@@ -134,7 +112,6 @@ export default function LoginPage() {
         value={portal}
         onChange={(v) => {
           setPortal(v);
-          setOtpSent(false);
           setError(null);
         }}
         items={[
@@ -144,23 +121,6 @@ export default function LoginPage() {
       />
 
       <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-3.5">
-        {otpSent && (
-          <OtpField
-            email={email}
-            value={otp}
-            onChange={setOtp}
-            onResend={() => {
-              setError(null);
-              void signIn();
-            }}
-            onBack={() => {
-              setOtpSent(false);
-              setError(null);
-            }}
-          />
-        )}
-
-        <div hidden={otpSent} className="space-y-3.5">
         <FormField id="email" label="Email" hint={hints.email} error={errorFor("email")} valid={Boolean(touched.email && email && !errorFor("email"))}>
           <Input
             {...fieldA11y("email", hints.email, errorFor("email"))}
@@ -211,8 +171,6 @@ export default function LoginPage() {
           </div>
         </FormField>
 
-        </div>
-
         {error && (
           <div
             role="alert"
@@ -221,18 +179,16 @@ export default function LoginPage() {
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
               {error}{" "}
-              {!otpSent && (
-                <Link href="/forgot-password" className="font-bold underline underline-offset-2">
-                  Reset your password
-                </Link>
-              )}
+              <Link href="/forgot-password" className="font-bold underline underline-offset-2">
+                Reset your password
+              </Link>
             </span>
           </div>
         )}
 
         <ProgressButton
           state={state}
-          idleLabel={otpSent ? "Verify and sign in" : portal === "OWNER" ? "Sign in as Arena Owner" : "Sign in"}
+          idleLabel={portal === "OWNER" ? "Sign in as Arena Owner" : "Sign in"}
           loadingLabel="Signing you in…"
           successLabel="Signed in"
         />

@@ -6,7 +6,6 @@ import { clearOfflinePages } from "@/lib/outbox";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Building2, Check, CheckCircle2, Eye, EyeOff, User } from "lucide-react";
-import { OtpField } from "@/components/auth/otp-field";
 import { PasswordRules } from "@/components/auth/password-rules";
 import { Input } from "@/components/ui/input";
 import { FormField, fieldA11y } from "@/components/ui/form-field";
@@ -59,10 +58,6 @@ export default function RegisterPage() {
   const [state, setState] = useState<ProgressState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-
-  // Set once a code has been emailed.
-  const [otpSent, setOtpSent] = useState(false);
-  const [otp, setOtp] = useState("");
 
   const [sports, setSports] = useState<string[]>([]);
   // Live "is this username free?" check, a moment after typing stops.
@@ -122,14 +117,6 @@ export default function RegisterPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (otpSent && otp.length !== 6) {
-      setError("Enter the 6-digit code from the email.");
-      return;
-    }
-    await createAccount(otpSent ? otp : undefined);
-  }
-
-  async function createAccount(code?: string) {
     setSubmitted(true);
     setError(null);
     setSuccessMsg(null);
@@ -155,18 +142,9 @@ export default function RegisterPage() {
         body: JSON.stringify({
           ...parsed.data,
           accountType,
-          otp: code,
         }),
       });
       const data = await res.json();
-
-      if (data.otpRequired) {
-        setState("idle");
-        setOtpSent(true);
-        if (!res.ok) setError(data.error);
-        else setOtp("");
-        return;
-      }
 
       if (!res.ok) {
         setState("idle");
@@ -221,7 +199,6 @@ export default function RegisterPage() {
         className="mt-5"
         value={accountType}
         onChange={(v) => {
-          setOtpSent(false);
           setAccountType(v);
           setError(null);
         }}
@@ -232,23 +209,6 @@ export default function RegisterPage() {
       />
 
       <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
-        {otpSent && (
-          <OtpField
-            email={values.email}
-            value={otp}
-            onChange={setOtp}
-            onResend={() => {
-              setError(null);
-              void createAccount();
-            }}
-            onBack={() => {
-              setOtpSent(false);
-              setError(null);
-            }}
-          />
-        )}
-
-        <div hidden={otpSent} className="space-y-4">
         <FormField id="fullName" label="Full name" hint={HINTS.fullName} error={errorFor("fullName")} valid={isValid("fullName")}>
           <Input
             {...fieldA11y("fullName", HINTS.fullName, errorFor("fullName"))}
@@ -425,8 +385,6 @@ export default function RegisterPage() {
           </span>
         </label>
 
-        </div>
-
         {error && (
           <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -455,7 +413,7 @@ export default function RegisterPage() {
           <ProgressButton
             state={state}
             disabled={!agreed}
-            idleLabel={otpSent ? "Verify and create account" : accountType === "OWNER" ? "Create owner account" : "Create account"}
+            idleLabel={accountType === "OWNER" ? "Create owner account" : "Create account"}
             loadingLabel="Creating your account…"
             successLabel="Account created"
           />
