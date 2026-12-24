@@ -1075,18 +1075,17 @@ html[data-header="hidden"] { --header-offset: 0px; }
 :is(.bg-brand, .bg-brand-hover) { --icon-cut: var(--color-brand); }
 :is(.bg-black, .bg-zinc-900, .bg-zinc-950, .bg-obsidian, .bg-carbon) { --icon-cut: #09090b; }
 
-/* Sport-colour sprinkles behind arenas: soft washes plus scattered dots. Set --sport on the element.
-   Plain background images, so nothing is layered over or under the page's sheets and bars. */
+/* Sport-colour sprinkles behind arenas: soft washes plus randomly scattered confetti.
+   sportSprinkle() in src/lib/sport-colour.ts sets the variables. Plain background images,
+   so nothing is layered over or under the page's sheets and bars. */
 .sport-sprinkle {
-  --dot: color-mix(in srgb, var(--sport) 42%, transparent);
-  --wash: color-mix(in srgb, var(--sport) 16%, transparent);
+  --wash: color-mix(in srgb, var(--sport) 11%, transparent);
   background-image:
-    radial-gradient(circle, var(--dot) 0 3px, transparent 3.5px),
-    radial-gradient(circle, var(--dot) 0 2px, transparent 2.5px),
-    radial-gradient(circle, var(--dot) 0 5px, transparent 5.5px),
+    var(--sprinkle-a),
+    var(--sprinkle-b),
     radial-gradient(ellipse 60% 45% at 0% 0%, var(--wash), transparent 70%),
     radial-gradient(ellipse 55% 40% at 100% 35%, var(--wash), transparent 70%),
     radial-gradient(ellipse 70% 40% at 10% 100%, var(--wash), transparent 70%);
-  background-size: 97px 113px, 67px 79px, 211px 173px, 100% 100%, 100% 100%, 100% 100%;
-  background-position: 12px 20px, 41px 53px, 90px 71px, 0 0, 0 0, 0 0;
+  background-size: 431px 431px, 587px 587px, 100% 100%, 100% 100%, 100% 100%;
+  background-position: 0 0, 173px 211px, 0 0, 0 0, 0 0;
 }
