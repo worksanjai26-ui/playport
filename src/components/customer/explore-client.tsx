@@ -1,5 +1,6 @@
 "use client";
 
+import { sportColour } from "@/lib/sport-colour";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -461,7 +462,12 @@ export function ExploreClient({
           ) : (
             <div ref={reflowRef} className="space-y-6">
               {groups.map((group) => (
-                <section key={group.slug} data-reflow={`group-${group.slug}`} className="space-y-3">
+                <section
+                  key={group.slug}
+                  data-reflow={`group-${group.slug}`}
+                  className="sport-sprinkle -mx-4 space-y-3 px-4 py-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:rounded-3xl lg:px-3"
+                  style={{ "--sport": sportColour(group.slug) } as React.CSSProperties}
+                >
                   <SectionHeader
                     title={group.name}
                     onSeeAll={

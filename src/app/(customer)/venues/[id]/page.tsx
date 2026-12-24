@@ -14,6 +14,7 @@ import { BookingWidget } from "@/components/customer/booking-widget";
 import { TrackRecentlyViewed } from "@/components/customer/recently-viewed";
 import { VenueBookBar } from "@/components/customer/venue-book-bar";
 import { ExpandableText } from "@/components/ui/expandable-text";
+import { sportColour } from "@/lib/sport-colour";
 import { VenueGallery } from "@/components/customer/venue-gallery";
 import { SaveVenueButton } from "@/components/customer/save-venue-button";
 import { LikeVenueButton } from "@/components/customer/like-venue-button";
@@ -95,6 +96,7 @@ export default async function VenueDetailsPage({
   ];
 
   return (
+    <div className="sport-sprinkle" style={{ "--sport": sportColour(venue.category_slug) } as React.CSSProperties}>
     <div className="mx-auto max-w-7xl px-4 pt-2 pb-28 sm:px-6 sm:pt-4 lg:pb-8">
       <VenueBookBar venueId={venue.id} startingPrice={venue.starting_price} originalPrice={venue.original_price} />
       <TrackRecentlyViewed
@@ -311,6 +313,7 @@ export default async function VenueDetailsPage({
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 }
