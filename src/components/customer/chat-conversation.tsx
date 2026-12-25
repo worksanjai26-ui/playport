@@ -161,7 +161,7 @@ export function ChatConversation({
               key={prompt}
               type="button"
               onClick={() => setText(prompt)}
-              className="whitespace-nowrap rounded-full border border-black/10 bg-white px-3 py-1 text-[11px] font-semibold text-zinc-700 hover:border-brand hover:text-black hover:underline cursor-pointer"
+              className="whitespace-nowrap rounded-md border border-black/10 bg-white px-3 py-1 text-[11px] font-semibold text-zinc-700 hover:border-brand hover:text-black hover:underline cursor-pointer"
             >
               {prompt}
             </button>
@@ -208,7 +208,7 @@ export function ChatConversation({
                 {msg.body && <p className="leading-relaxed">{msg.body}</p>}
               </div>
 
-              <div className="mt-1 flex items-center gap-1 text-[10px] text-zinc-600">
+              <div className="mt-1 flex items-center gap-1 text-[11px] text-zinc-600">
                 <span>
                   {new Intl.DateTimeFormat("en-IN", {
                     hour: "2-digit",
@@ -290,7 +290,7 @@ export function ChatConversation({
               ? "Message the arena…"
               : "Message…"
           }
-          className="h-11 min-w-0 flex-1 rounded-full bg-zinc-100 px-4 text-base focus:outline-none focus:ring-2 focus:ring-black"
+          className="h-11 min-w-0 flex-1 rounded-xl bg-zinc-100 px-4 text-base focus:outline-none focus:ring-2 focus:ring-black"
         />
 
         <button

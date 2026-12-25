@@ -149,13 +149,16 @@ export function CustomerNavbar({
   // Full-screen pages with their own back button.
   if (pathname === "/settings") return null;
 
+  // Explore, Community and Messages have their own search, so the header's would be a second one.
+  const showSearchRow = pathname === "/" || pathname === "/categories" || pathname.startsWith("/venues/");
+
   return (
-    <header ref={headerRef} className="site-header sticky top-0 z-40 border-b border-black/10 bg-white/95 backdrop-blur-md">
+    <header ref={headerRef} className="site-header sticky top-0 z-40 border-b border-black/10 bg-white">
       {/* Row 1: Primary Brand, Desktop 5-Section Navigation & Portals */}
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-5 xl:gap-7">
-          <BrandLogo href="/" subtitle="Sports & Arenas" />
-          <nav className="hidden shrink-0 items-center gap-4 xl:gap-5 text-sm font-semibold text-zinc-700 lg:flex">
+          <BrandLogo href="/" />
+          <nav className="hidden shrink-0 items-center gap-5 text-sm font-semibold lg:flex xl:gap-6">
             {MOBILE_NAV_TABS.filter((tab) => tab.key !== "profile").map((tab) => {
               const active =
                 tab.href === "/"
@@ -167,10 +170,10 @@ export function CustomerNavbar({
                 <Link
                   key={tab.key}
                   href={tab.href}
-                  className={`relative inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                  className={`relative inline-flex h-16 items-center gap-1.5 whitespace-nowrap border-b-2 pt-0.5 transition-colors ${
                     active
-                      ? "text-black"
-                      : "text-zinc-700 hover:text-black"
+                      ? "border-brand text-black"
+                      : "border-transparent text-zinc-600 hover:text-black"
                   }`}
                 >
                   {tab.label}
@@ -186,17 +189,17 @@ export function CustomerNavbar({
             })}
             <Link
               href="/bookings"
-              className={`whitespace-nowrap transition-colors ${
+              className={`inline-flex h-16 items-center whitespace-nowrap border-b-2 pt-0.5 transition-colors ${
                 pathname.startsWith("/bookings")
-                  ? "text-black"
-                  : "text-zinc-700 hover:text-black"
+                  ? "border-brand text-black"
+                  : "border-transparent text-zinc-600 hover:text-black"
               }`}
             >
-              My Bookings
+              My bookings
             </Link>
             <Link
               href="/about"
-              className={`whitespace-nowrap transition-colors ${pathname === "/about" ? "text-black" : "text-zinc-700 hover:text-black"}`}
+              className={`inline-flex h-16 items-center whitespace-nowrap border-b-2 pt-0.5 transition-colors ${pathname === "/about" ? "border-brand text-black" : "border-transparent text-zinc-600 hover:text-black"}`}
             >
               About
             </Link>
@@ -292,11 +295,11 @@ export function CustomerNavbar({
       </div>
 
       {/* Row 2: Dedicated Discovery & Location Search Bar (Desktop/Tablet) */}
-      <div className="hidden border-t border-black/5 bg-zinc-50/85 py-2.5 md:block">
+      {showSearchRow && <div className="hidden border-t border-black/10 py-3 md:block">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <form
             onSubmit={handleSearch}
-            className="mx-auto flex max-w-4xl items-center gap-2 rounded-2xl border border-black/10 bg-white p-1.5 shadow-2xs focus-within:border-brand"
+            className="flex items-center gap-2 rounded-2xl border border-black/15 bg-white p-1.5 focus-within:border-brand"
           >
             <div className="flex items-center border-r border-black/10 pl-1.5 pr-2 shrink-0">
               <Select
@@ -332,14 +335,14 @@ export function CustomerNavbar({
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold text-black hover:bg-brand-tint transition-colors cursor-pointer shrink-0"
             >
               <Navigation className="h-3.5 w-3.5" strokeWidth={1.75} />
-              Near Me
+              Near me
             </button>
 
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search"
+              placeholder="Arena, sport or area"
               aria-label="Search arenas, sports or city"
               className="min-w-0 flex-1 bg-transparent px-2 text-sm text-black placeholder:text-zinc-400 focus:outline-none"
             />
@@ -350,7 +353,7 @@ export function CustomerNavbar({
             </Button>
           </form>
         </div>
-      </div>
+      </div>}
 
       {gpsStatus && (
         <div className="bg-brand-tint px-4 py-1.5 text-center text-xs font-medium text-black">
@@ -370,27 +373,27 @@ export function CustomerNavbar({
           <ul className="stagger-rows">
             <li>
               <Link href="/bookings" className={drawerItem}>
-                <CalendarCheck className="h-5 w-5 text-brand" strokeWidth={1.75} /> My bookings
+                <CalendarCheck className="h-5 w-5 text-zinc-500" strokeWidth={1.75} /> My bookings
               </Link>
             </li>
             <li>
               <Link href="/profile#saved" className={drawerItem} onClick={pokeHash}>
-                <Bookmark className="h-5 w-5 text-brand" strokeWidth={1.75} /> Saved
+                <Bookmark className="h-5 w-5 text-zinc-500" strokeWidth={1.75} /> Saved
               </Link>
             </li>
             <li>
               <Link href="/#offers" className={drawerItem}>
-                <TicketPercent className="h-5 w-5 text-brand" strokeWidth={1.75} /> Offers
+                <TicketPercent className="h-5 w-5 text-zinc-500" strokeWidth={1.75} /> Offers
               </Link>
             </li>
             <li>
               <Link href="/settings" className={drawerItem}>
-                <Settings className="h-5 w-5 text-brand" strokeWidth={1.75} /> Settings
+                <Settings className="h-5 w-5 text-zinc-500" strokeWidth={1.75} /> Settings
               </Link>
             </li>
             <li>
               <Link href="/about" className={drawerItem}>
-                <Info className="h-5 w-5 text-brand" strokeWidth={1.75} /> About us
+                <Info className="h-5 w-5 text-zinc-500" strokeWidth={1.75} /> About us
               </Link>
             </li>
             <li>
@@ -406,7 +409,7 @@ export function CustomerNavbar({
                 </form>
               ) : (
                 <Link href="/login" className={drawerItem}>
-                  <LogIn className="h-5 w-5 text-brand" strokeWidth={1.75} /> Log in or sign up
+                  <LogIn className="h-5 w-5 text-zinc-500" strokeWidth={1.75} /> Log in or sign up
                 </Link>
               )}
             </li>

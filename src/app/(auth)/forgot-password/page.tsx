@@ -119,7 +119,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="w-full max-w-md rounded-3xl border border-white/10 bg-white p-6 text-black shadow-2xl sm:p-7">
+    <div className="w-full max-w-md text-black">
       <h1 className="text-2xl font-bold text-black">Reset password</h1>
 
       {step === "email" && (
@@ -154,7 +154,7 @@ export default function ForgotPasswordPage() {
           ) : (
             <>
               <p className="flex items-start gap-2 rounded-xl bg-brand-tint px-3 py-2.5 text-sm text-black">
-                <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
                 <span>
                   Code sent to <strong className="break-all">{email}</strong>. Your phone may offer to fill it in.
                 </span>

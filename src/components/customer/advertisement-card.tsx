@@ -40,12 +40,12 @@ export function AdvertisementCard({
         <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-black/35 to-transparent" />
 
         <div className="absolute top-3 left-3 flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+          <span className="inline-flex items-center gap-1 rounded-md bg-brand px-2.5 py-0.5 text-[11px] font-bold text-white">
             <Megaphone className="h-3 w-3" />
             Sponsored
           </span>
           {item.sport_tag && (
-            <span className="rounded-full border border-white/15 bg-black/70 px-2.5 py-0.5 text-[10px] font-semibold text-zinc-200 backdrop-blur-xs">
+            <span className="rounded-md border border-white/15 bg-black/70 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-200 backdrop-blur-xs">
               {item.sport_tag}
             </span>
           )}
@@ -53,10 +53,10 @@ export function AdvertisementCard({
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        <p className="text-[11px] font-semibold text-zinc-400">
           {item.sponsor_name ?? item.venue_name ?? "PlayPort Partner"}
         </p>
-        <h3 className="mt-1 font-display text-xl font-extrabold uppercase leading-tight tracking-wide text-white">
+        <h3 className="mt-1 font-display text-xl font-extrabold leading-tight text-white">
           {item.title}
         </h3>
         <p className="mt-1.5 text-xs leading-relaxed text-zinc-300">

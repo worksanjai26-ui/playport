@@ -15,10 +15,10 @@ export default async function OwnerEarningsPage() {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl bg-brand p-5 text-white">
-        <p className="text-sm font-semibold text-white/90">You&apos;ve earned</p>
-        <p className="mt-1 text-3xl font-extrabold tabular-nums">{formatINR(net)}</p>
-        <p className="mt-1 text-sm text-white/90">{formatINR(monthEarnings)} this month</p>
+      <section className="rounded-2xl border border-black/10 bg-white p-5">
+        <p className="text-sm text-zinc-600">You&apos;ve earned</p>
+        <p className="mt-1 text-3xl font-bold tracking-tight text-black tabular-nums">{formatINR(net)}</p>
+        <p className="mt-1 text-sm text-zinc-600">{formatINR(monthEarnings)} this month</p>
       </section>
 
       <section className="rounded-2xl border border-black/10 bg-white p-4">

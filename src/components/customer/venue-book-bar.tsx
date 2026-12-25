@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { ArrowRight } from "lucide-react";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 import { formatINR } from "@/lib/utils";
 import { offerPercent } from "@/components/ui/price-tag";
@@ -38,13 +37,13 @@ export function VenueBookBar({
   useHideBottomNav(isPhone);
 
   return (
-    <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white/95 backdrop-blur-md lg:hidden">
+    <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white lg:hidden">
       <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs text-zinc-600 tabular-nums">
             {slot ? `Total payable · ${slot.label}` : "From"}
           </p>
-          <p className="text-lg font-bold text-black tabular-nums">
+          <p className="whitespace-nowrap text-lg font-bold text-black tabular-nums">
             {formatINR(slot ? slot.price : startingPrice)}
             <span className="text-xs font-medium text-zinc-600">{slot ? " total" : " /hr"}</span>
             {pct > 0 && (
@@ -66,10 +65,9 @@ export function VenueBookBar({
               .getElementById("book")
               ?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
-          className="group inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover transition-colors"
+          className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover transition-colors"
         >
           Book slot
-          <ArrowRight className="arrow-go h-4 w-4" strokeWidth={2} />
         </a>
       </div>
     </div>

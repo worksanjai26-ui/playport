@@ -16,7 +16,7 @@ const methodName = (m: PayMethod) => PAY_METHODS.find((p) => p.id === m)?.label 
 export function PayMethodPicker({ value, onChange }: { value: PayMethod; onChange: (m: PayMethod) => void }) {
   return (
     <div>
-      <p id="bw-pay" className="mb-1.5 text-xs font-bold uppercase tracking-wider text-zinc-600">
+      <p id="bw-pay" className="mb-1.5 text-xs font-bold text-zinc-600">
         Pay with
       </p>
       <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="bw-pay">
@@ -33,7 +33,7 @@ export function PayMethodPicker({ value, onChange }: { value: PayMethod; onChang
           >
             <m.icon className={`h-4 w-4 ${value === m.id ? "text-brand" : "text-zinc-600"}`} />
             <span className="text-xs font-bold text-black">{m.label}</span>
-            <span className="text-[10px] leading-tight text-zinc-500">{m.hint}</span>
+            <span className="text-[11px] leading-tight text-zinc-500">{m.hint}</span>
           </button>
         ))}
       </div>
@@ -90,7 +90,7 @@ export function PaymentProgress({ stage, method }: { stage: "hold" | "pay"; meth
         ))}
       </ol>
       <p className="mt-3 flex items-start gap-1.5 border-t border-brand/20 pt-3 text-xs font-medium text-black">
-        <ShieldCheck className="mt-px h-4 w-4 shrink-0 text-brand" />
+        <ShieldCheck className="mt-px h-4 w-4 shrink-0 text-zinc-500" />
         {elapsed >= 15
           ? "Still working. Slow networks can take up to a minute. Don't pay again: you won't be charged twice."
           : "Keep this page open. Don't refresh or go back."}

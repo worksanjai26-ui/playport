@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { Squash } from "@/components/ui/squash";
 import Link from "next/link";
-import { ArrowRight, Bookmark, Clock, Heart, Share } from "lucide-react";
+import { ArrowRight, Bookmark, Heart, Share } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { FeedItem } from "@/types";
 import { feedHref, feedLabel } from "@/lib/feed-link";
@@ -35,7 +35,7 @@ export function LatestUpdatesFeed({
         return (
           <article
             key={update.id}
-            className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-black/10 bg-white p-4 shadow-2xs transition-colors hover:border-brand/50 sm:flex-row sm:items-center"
+            className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-black/10 bg-white p-4 shadow-2xs transition-colors hover:border-black/25 sm:flex-row sm:items-center"
           >
             <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-xl bg-zinc-100 sm:h-32 sm:w-48">
               <Image
@@ -54,14 +54,13 @@ export function LatestUpdatesFeed({
                     {update.sport_tag}
                   </Badge>
                 )}
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500">
-                  <Clock className="h-3 w-3 text-brand" />
+                <span className="inline-flex items-center gap-1 text-[13px] text-zinc-600">
                   {new Intl.DateTimeFormat("en-IN", {
                     day: "2-digit",
                     month: "short",
                     timeZone: "Asia/Kolkata",
                   }).format(new Date(update.created_at))}
-                  {" • "}
+                  {" · "}
                   {update.city}
                 </span>
               </div>

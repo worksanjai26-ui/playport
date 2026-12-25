@@ -115,7 +115,7 @@ export function CommunitySearchScreen({
           <Plus className={`${leaving ? "animate-morph-back-in" : "animate-morph-out"} absolute h-5 w-5`} strokeWidth={2.5} aria-hidden />
           <ArrowLeft className={`${leaving ? "animate-morph-back-out" : "animate-morph-in"} h-5 w-5`} strokeWidth={2.5} />
         </button>
-        <label className="animate-search-grow flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full bg-zinc-100 px-4 focus-within:ring-2 focus-within:ring-brand">
+        <label className="animate-search-grow flex h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border border-black/15 bg-white px-3.5 focus-within:ring-2 focus-within:ring-brand">
           <Search className="h-5 w-5 shrink-0 text-zinc-600" />
           <span className="sr-only">Search athletes and moments</span>
           <input
@@ -153,7 +153,7 @@ export function CommunitySearchScreen({
                       <Image src={s.avatar} alt="" fill sizes="36px" className="object-cover" />
                     </span>
                   ) : (
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
                       {s.kind === "tag" ? <Hash className="h-4 w-4" /> : <Trophy className="h-4 w-4" />}
                     </span>
                   )}
@@ -175,7 +175,7 @@ export function CommunitySearchScreen({
           <button
             type="button"
             onClick={() => searchFor(query)}
-            className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-bold text-white active:scale-[0.98] transition-transform cursor-pointer"
+            className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white active:scale-[0.98] transition-transform cursor-pointer"
           >
             <Search className="h-4 w-4" /> See all results for &ldquo;{query.trim()}&rdquo;
           </button>
@@ -220,9 +220,9 @@ export function CommunitySearchScreen({
                     key={t}
                     type="button"
                     onClick={() => searchFor(`#${t}`)}
-                    className="inline-flex h-8 items-center gap-1 rounded-full border border-black/10 bg-white px-2.5 text-xs font-semibold text-black active:scale-95 transition-transform cursor-pointer"
+                    className="inline-flex h-8 items-center gap-1 rounded-xl border border-black/10 bg-white px-2.5 text-xs font-semibold text-black active:scale-95 transition-transform cursor-pointer"
                   >
-                    <TrendingUp className="h-3.5 w-3.5 text-brand" /> #{t}
+                    <TrendingUp className="h-3.5 w-3.5 text-zinc-500" /> #{t}
                   </button>
                 ))}
               </div>
@@ -238,9 +238,9 @@ export function CommunitySearchScreen({
                     key={sp}
                     type="button"
                     onClick={() => searchFor(sp)}
-                    className="inline-flex h-8 items-center gap-1 rounded-full border border-black/10 bg-white px-2.5 text-xs font-semibold text-black active:scale-95 transition-transform cursor-pointer"
+                    className="inline-flex h-8 items-center gap-1 rounded-xl border border-black/10 bg-white px-2.5 text-xs font-semibold text-black active:scale-95 transition-transform cursor-pointer"
                   >
-                    <Trophy className="h-3.5 w-3.5 text-brand" /> {sp}
+                    <Trophy className="h-3.5 w-3.5 text-zinc-500" /> {sp}
                   </button>
                 ))}
               </div>

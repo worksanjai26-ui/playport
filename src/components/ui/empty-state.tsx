@@ -21,10 +21,10 @@ export function EmptyState({
   className?: string;
 }) {
   const btn =
-    "mt-4 inline-flex h-11 items-center justify-center rounded-full bg-brand px-5 text-sm font-bold text-white active:scale-[0.97] transition-transform cursor-pointer";
+    "mt-4 inline-flex h-11 items-center justify-center rounded-xl bg-brand px-5 text-sm font-bold text-white active:scale-[0.97] transition-transform cursor-pointer";
   return (
     <div className={`rounded-2xl border border-dashed border-black/15 bg-white text-center ${compact ? "p-5" : "p-8"} ${className}`}>
-      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-tint text-brand">
+      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
         <Icon className="h-6 w-6" />
       </span>
       <h3 className="mt-3 text-base font-bold text-black">{title}</h3>

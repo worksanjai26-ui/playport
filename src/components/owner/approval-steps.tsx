@@ -59,7 +59,7 @@ export function ApprovalSteps({ status, reason }: { status?: ApprovalStatus; rea
               <p className={`text-sm font-bold ${lit ? "text-black" : "text-zinc-500"}`}>
                 {failed ? "Changes needed" : step.title}
                 {current && i === 1 && (
-                  <span className="ml-2 rounded-full bg-brand-tint px-2 py-0.5 text-[11px] font-bold text-brand">
+                  <span className="ml-2 rounded-md bg-brand-tint px-2 py-0.5 text-[11px] font-bold text-brand">
                     {status === "UNDER_REVIEW" ? "Checking now" : "Waiting"}
                   </span>
                 )}

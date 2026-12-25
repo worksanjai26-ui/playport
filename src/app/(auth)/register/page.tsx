@@ -209,7 +209,7 @@ export default function RegisterPage() {
   const passwordError = errorFor("password");
 
   return (
-    <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-white p-7 text-black shadow-2xl">
+    <div className="w-full max-w-md text-black">
       <h1 className="text-2xl font-bold text-black">Join PlayPort</h1>
       <p className="mt-1 text-sm text-zinc-600">
         Book sports and entertainment arenas, or list your facility.
@@ -312,7 +312,7 @@ export default function RegisterPage() {
                       type="button"
                       aria-pressed={on}
                       onClick={() => toggleSport(sport)}
-                      className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors cursor-pointer ${
+                      className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-semibold transition-colors cursor-pointer ${
                         on ? "border-brand bg-brand text-white" : "border-black/15 bg-white text-black hover:border-black/40"
                       }`}
                     >

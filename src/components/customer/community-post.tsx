@@ -32,7 +32,6 @@ export function CommunityPost({
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [sparkle, setSparkle] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [clamped, setClamped] = useState(false);
   // Double-tap the photo to like (like Instagram, never unlikes).
@@ -44,7 +43,6 @@ export function CommunityPost({
       lastTap.current = 0;
       setBurst((n) => n + 1);
       if (!post.liked_by_me) {
-        setSparkle((n) => n + 1);
         onToggleLike(post.id);
       }
       return;
@@ -80,7 +78,7 @@ export function CommunityPost({
           <Link
             href={`/community/users/${encodeURIComponent(post.author_username)}`}
             aria-label={`${post.author_username}'s profile`}
-            className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full ring-2 ring-brand/30 bg-zinc-100"
+            className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-100"
           >
             <Image src={post.author_avatar} alt="" fill sizes="40px" className="object-cover" />
           </Link>
@@ -101,14 +99,14 @@ export function CommunityPost({
           </div>
         </div>
 
-        <span className="keep-light-palette shrink-0 rounded-full bg-black px-2.5 py-1 text-[10px] font-semibold text-white">
+        <span className="shrink-0 text-[13px] text-zinc-600">
           {post.sport_category}
         </span>
       </div>
 
       {/* Photo (optional — text-only posts skip the image frame) */}
       {post.media_type === "IMAGE" && post.media_url && (
-        <div data-post-photo className="mask-reveal-scroll relative aspect-[16/10] w-full select-none bg-zinc-100" onClick={onPhotoTap}>
+        <div data-post-photo className="relative aspect-[16/10] w-full select-none bg-zinc-100" onClick={onPhotoTap}>
           <Image
             src={post.media_url}
             alt={post.caption}
@@ -136,10 +134,7 @@ export function CommunityPost({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => {
-                if (!post.liked_by_me) setSparkle((n) => n + 1);
-                onToggleLike(post.id);
-              }}
+              onClick={() => onToggleLike(post.id)}
               aria-label={post.liked_by_me ? "Unlike moment" : "Like moment"}
               aria-pressed={Boolean(post.liked_by_me)}
               className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
@@ -152,13 +147,6 @@ export function CommunityPost({
                 <Squash active={Boolean(post.liked_by_me)}><Heart
                   className={`h-4 w-4 ${post.liked_by_me ? "fill-brand text-brand" : ""}`}
                 /></Squash>
-                {sparkle > 0 && post.liked_by_me && (
-                  <span key={sparkle} className="like-sparkle" aria-hidden>
-                    {Array.from({ length: 8 }, (_, i) => (
-                      <i key={i} style={{ "--a": `${i * 45}deg` } as React.CSSProperties} />
-                    ))}
-                  </span>
-                )}
               </span>
               <span className="tabular-nums">{post.likes_count}</span>
             </button>
@@ -235,7 +223,7 @@ export function CommunityPost({
           <div className="mt-3 border-t border-black/5 pt-3 space-y-3">
             {post.comments.length === 0 ? (
               <p className="text-xs text-zinc-500">
-                No comments yet. Start the sports conversation!
+                No comments yet. Write the first one.
               </p>
             ) : (
               <div className="space-y-2.5 max-h-52 overflow-y-auto pr-1">

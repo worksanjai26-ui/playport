@@ -60,7 +60,7 @@ export function OwnerPostsClient({
                       {post.location_name ? ` • ${post.location_name}` : ""}
                     </p>
                   </div>
-                  <span className="keep-light-palette shrink-0 rounded-full bg-black px-2.5 py-1 text-[10px] font-semibold text-white">
+                  <span className="keep-light-palette shrink-0 rounded-md bg-black px-2.5 py-1 text-[11px] font-semibold text-white">
                     {post.sport_category}
                   </span>
                 </div>
@@ -102,14 +102,14 @@ export function OwnerPostsClient({
                   <div className="flex items-center justify-between pt-2 border-t border-black/5 text-xs text-zinc-500">
                     {post.venue_name ? (
                       <span className="inline-flex items-center gap-1 font-semibold text-zinc-700">
-                        <MapPin className="h-3.5 w-3.5 text-brand" />
+                        <MapPin className="h-3.5 w-3.5 text-zinc-500" />
                         {post.venue_name}
                       </span>
                     ) : (
                       <span>Partner Update</span>
                     )}
                     <span className="inline-flex items-center gap-1 font-semibold">
-                      <Heart className="h-3.5 w-3.5 text-brand" />
+                      <Heart className="h-3.5 w-3.5 text-zinc-500" />
                       {post.likes_count}
                     </span>
                   </div>

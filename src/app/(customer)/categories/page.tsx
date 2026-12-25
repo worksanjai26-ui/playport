@@ -9,7 +9,7 @@ export default async function CategoriesPage() {
   const { categories } = await getCategories();
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 px-4 pt-5 pb-8 sm:px-6">
+    <div className="mx-auto max-w-7xl space-y-4 px-4 pt-5 pb-8 sm:px-6">
       <div className="flex items-center gap-2">
         <Link
           href="/explore"
@@ -21,7 +21,7 @@ export default async function CategoriesPage() {
         <h1 className="text-2xl font-bold text-black">All categories</h1>
       </div>
 
-      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
         <CategoryBox
           href="/explore"
           name="All sports"
@@ -55,22 +55,21 @@ function CategoryBox({
   return (
     <Link
       href={href}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-black/10 bg-white text-black hover:border-brand/70"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-black/10 bg-white text-black hover:border-black/25"
     >
-      <div className="relative h-20 w-full overflow-hidden bg-zinc-100">
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
         <Image
           src={imageUrl}
           alt=""
           fill
-          sizes="(max-width: 640px) 33vw, 160px"
+          sizes="(max-width: 640px) 50vw, 240px"
           className="object-cover transition-transform duration-300 group-hover:scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
       </div>
-      <div className="px-2.5 py-2">
-        <span className="block truncate text-xs font-bold">{name}</span>
+      <div className="px-3 py-2.5">
+        <span className="block truncate text-sm font-bold">{name}</span>
         {typeof count === "number" && (
-          <span className="block text-[10px] font-medium text-zinc-500 tabular-nums">
+          <span className="block text-[13px] text-zinc-500 tabular-nums">
             {count} {count === 1 ? "venue" : "venues"}
           </span>
         )}

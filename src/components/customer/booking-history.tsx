@@ -46,7 +46,7 @@ export function BookingHistory({
     return (
       <div className="rounded-2xl border border-dashed border-black/15 bg-white p-8 text-center">
         <CalendarCheck className="mx-auto h-9 w-9 text-brand" />
-        <h3 className="mt-3 font-display text-xl font-extrabold uppercase text-black">
+        <h3 className="mt-3 font-display text-xl font-extrabold text-black">
           Sign in to sync your live bookings
         </h3>
         <p className="mt-1 text-xs text-zinc-500">
@@ -77,7 +77,7 @@ export function BookingHistory({
               key={t.key}
               type="button"
               onClick={() => setActiveTab(t.key)}
-              className={`whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+              className={`whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer transition-colors ${
                 activeTab === t.key
                   ? "bg-brand text-white"
                   : "border border-black/10 bg-white text-zinc-600 hover:border-brand"

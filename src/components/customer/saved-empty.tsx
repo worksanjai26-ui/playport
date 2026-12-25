@@ -30,12 +30,12 @@ export function SavedArenasEmpty() {
     .slice(0, 3);
 
   return (
-    <div className="rounded-2xl border border-dashed border-black/15 bg-white p-4 sm:col-span-2">
+    <div className="rounded-2xl border border-black/10 bg-white p-4 sm:col-span-2">
       <TinyHint icon={Bookmark}>Tap Save (the bookmark) on any arena to keep it here.</TinyHint>
       {ideas.length > 0 ? (
         <>
-          <p className="mt-3 flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-zinc-500">
-            <Sparkles className="h-3.5 w-3.5 text-brand" /> From what you viewed
+          <p className="mt-3 flex items-center gap-1 text-xs font-bold text-zinc-500">
+            <Sparkles className="h-3.5 w-3.5 text-zinc-500" /> From what you viewed
           </p>
           <ul className="mt-2 space-y-2">
             {ideas.map((v) => (
@@ -55,7 +55,7 @@ export function SavedArenasEmpty() {
           </ul>
         </>
       ) : (
-        <Link href="/explore" className="mt-3 inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-bold text-white">
+        <Link href="/explore" className="mt-3 inline-flex h-10 items-center rounded-xl bg-brand px-4 text-sm font-bold text-white">
           Explore arenas
         </Link>
       )}
@@ -66,11 +66,11 @@ export function SavedArenasEmpty() {
 /** Empty saved or liked moments: the icon to tap, and where to find moments. */
 export function MomentsEmpty({ kind }: { kind: "saved" | "liked" }) {
   return (
-    <div className="rounded-2xl border border-dashed border-black/15 bg-white p-4">
+    <div className="rounded-2xl border border-black/10 bg-white p-4">
       <TinyHint icon={kind === "saved" ? Bookmark : Heart}>
         {kind === "saved" ? "Tap the bookmark on a moment to keep it here." : "Tap the heart on a moment and it shows up here."}
       </TinyHint>
-      <Link href="/community" className="mt-3 inline-flex h-10 items-center rounded-full border border-black/10 px-4 text-sm font-bold text-black">
+      <Link href="/community" className="mt-3 inline-flex h-10 items-center rounded-xl border border-black/10 px-4 text-sm font-bold text-black">
         Browse moments
       </Link>
     </div>

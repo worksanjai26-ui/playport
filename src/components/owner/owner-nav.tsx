@@ -49,7 +49,7 @@ function SignOutButton({ className }: { className: string }) {
   return (
     <form action="/api/auth/logout" method="post">
       <button type="submit" className={className}>
-        <LogOut className="h-5 w-5 text-brand" />
+        <LogOut className="h-5 w-5 text-zinc-500" />
         <span>Sign out</span>
       </button>
     </form>
@@ -71,10 +71,10 @@ export function OwnerSidebar({ name, email }: { name: string; email: string | nu
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-semibold transition-colors ${
-                active ? "bg-brand text-white" : "text-black hover:bg-brand-tint"
+                active ? "bg-brand-tint text-brand" : "text-zinc-700 hover:bg-zinc-100 hover:text-black"
               }`}
             >
-              <Icon className={`h-5 w-5 shrink-0 ${active ? "text-white" : "text-brand"}`} />
+              <Icon className={`h-5 w-5 shrink-0 ${active ? "" : "text-zinc-500"}`} />
               <span className="truncate">{item.label}</span>
             </Link>
           );
@@ -85,7 +85,7 @@ export function OwnerSidebar({ name, email }: { name: string; email: string | nu
           <p className="truncate font-bold text-black">{name}</p>
           {email && <p className="truncate">{email}</p>}
         </div>
-        <SignOutButton className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-sm font-semibold text-black hover:bg-brand-tint cursor-pointer" />
+        <SignOutButton className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-sm font-semibold text-black hover:bg-zinc-100 cursor-pointer" />
       </div>
     </>
   );
@@ -98,13 +98,13 @@ export function OwnerTabBar({ name, email }: { name: string; email: string | nul
   const moreActive = MORE.some((i) => isOn(pathname, i.href));
 
   const tab = (active: boolean) =>
-    `relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold tracking-wide active:scale-95 ${
-      active ? "text-black" : "text-black/55"
+    `relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
+      active ? "text-brand" : "text-zinc-600"
     }`;
   const bar = (active: boolean) => (
     <span
       aria-hidden="true"
-      className={`absolute top-0 h-[3px] w-7 rounded-b-full ${active ? "bg-brand" : "bg-transparent"}`}
+      className={`absolute top-0 h-0.5 w-10 ${active ? "bg-brand" : "bg-transparent"}`}
     />
   );
 
@@ -112,7 +112,7 @@ export function OwnerTabBar({ name, email }: { name: string; email: string | nul
     <>
       <nav
         aria-label="Owner sections"
-        className="bottom-nav fixed inset-x-0 bottom-0 z-50 border-t border-black/10 bg-white/95 pb-safe shadow-[0_-1px_1px_rgba(9,9,11,0.04),0_-4px_8px_-4px_rgba(9,9,11,0.06),0_-12px_28px_-12px_rgba(9,9,11,0.12)] backdrop-blur-md lg:hidden"
+        className="bottom-nav fixed inset-x-0 bottom-0 z-50 border-t border-black/10 bg-white pb-safe lg:hidden"
       >
         <div className="mx-auto grid h-[var(--bottom-nav-h)] max-w-xl grid-cols-5 items-stretch px-2 sm:px-4">
           {TABS.map((item) => {
@@ -147,9 +147,9 @@ export function OwnerTabBar({ name, email }: { name: string; email: string | nul
                 <Link
                   href={item.href}
                   onClick={() => setMoreOpen(false)}
-                  className="flex min-h-14 items-center gap-3 rounded-xl px-2 hover:bg-brand-tint"
+                  className="flex min-h-14 items-center gap-3 rounded-xl px-2 hover:bg-zinc-100"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
                     <Icon className="h-5 w-5" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -162,7 +162,7 @@ export function OwnerTabBar({ name, email }: { name: string; email: string | nul
             );
           })}
           <li className="mt-1 border-t border-black/10 pt-1">
-            <SignOutButton className="flex min-h-14 w-full items-center gap-3 rounded-xl px-4 text-sm font-semibold text-black hover:bg-brand-tint cursor-pointer" />
+            <SignOutButton className="flex min-h-14 w-full items-center gap-3 rounded-xl px-4 text-sm font-semibold text-black hover:bg-zinc-100 cursor-pointer" />
           </li>
         </ul>
       </BottomSheet>

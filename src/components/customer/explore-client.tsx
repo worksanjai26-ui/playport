@@ -1,6 +1,5 @@
 "use client";
 
-import { sportSprinkle } from "@/lib/sport-colour";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -292,7 +291,7 @@ export function ExploreClient({
       <div className="relative">
         <Link
           href={`/search${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`}
-          className="flex h-12 items-center gap-2.5 rounded-full bg-zinc-100 px-4 pr-12 text-sm font-medium active:scale-[0.99] transition-transform"
+          className="flex h-12 items-center gap-2.5 rounded-xl border border-black/15 bg-white px-3.5 pr-12 text-sm font-medium active:scale-[0.99] transition-transform"
         >
           <Search className="h-5 w-5 shrink-0 text-zinc-600" />
           {query.trim() ? (
@@ -306,7 +305,7 @@ export function ExploreClient({
             type="button"
             onClick={() => setQuery("")}
             aria-label="Clear search"
-            className="absolute top-1/2 right-2.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-300/70 text-black cursor-pointer"
+            className="absolute top-1/2 right-2.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -347,7 +346,7 @@ export function ExploreClient({
           {/* Quick filters not in use yet: tapping one adds it. */}
           {filters.mode === "ALL" && (
             <Chip selected={false} onClick={() => set({ mode: "INSTANT" })}>
-              <ShieldCheck className="h-4 w-4 text-brand" /> Instant confirm
+              <ShieldCheck className="h-4 w-4 text-zinc-500" /> Instant confirm
             </Chip>
           )}
           {!filters.coords && (
@@ -365,7 +364,7 @@ export function ExploreClient({
           {activeChips.map((chip) => (
             <li
               key={chip.key}
-              className="animate-chip-in inline-flex h-9 items-center gap-0.5 rounded-full bg-brand pr-1 pl-3.5 text-[13px] font-semibold text-white"
+              className="animate-chip-in inline-flex h-9 items-center gap-0.5 rounded-xl bg-brand pr-1 pl-3.5 text-[13px] font-semibold text-white"
             >
               {chip.label}
               <button
@@ -419,7 +418,7 @@ export function ExploreClient({
               setGpsError(null);
               openFilters();
             }}
-            className="h-8 rounded-full bg-brand px-3 font-bold text-white cursor-pointer"
+            className="h-8 rounded-xl bg-brand px-3 font-bold text-white cursor-pointer"
           >
             Pick an area
           </button>
@@ -430,7 +429,7 @@ export function ExploreClient({
       <div className="lg:grid lg:grid-cols-12 lg:gap-6">
         <div className={`lg:col-span-7 ${view === "map" ? "hidden lg:block" : ""}`}>
           {filteredVenues.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-black/15 bg-white p-6 text-center sm:p-8">
+            <div className="rounded-2xl border border-black/10 bg-white p-6 text-center sm:p-8">
               <Search className="mx-auto h-8 w-8 text-brand" />
               <h2 className="mt-3 text-lg font-bold text-black">
                 {query.trim() ? `No arenas for “${query.trim()}” yet` : "No arenas match all these filters"}
@@ -447,7 +446,7 @@ export function ExploreClient({
                       key={chip.key}
                       type="button"
                       onClick={chip.clear}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-full border border-brand bg-brand-tint px-3.5 text-sm font-semibold text-black cursor-pointer"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-brand bg-brand-tint px-3.5 text-sm font-semibold text-black cursor-pointer"
                     >
                       {chip.label} <X className="h-4 w-4" />
                       <span className="sr-only">Remove this filter</span>
@@ -460,13 +459,12 @@ export function ExploreClient({
               </Button>
             </div>
           ) : (
-            <div ref={reflowRef} className="space-y-6">
+            <div ref={reflowRef} className="space-y-10 pt-2">
               {groups.map((group) => (
                 <section
                   key={group.slug}
                   data-reflow={`group-${group.slug}`}
-                  className="sport-sprinkle -mx-4 space-y-3 px-4 py-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:rounded-3xl lg:px-3"
-                  style={sportSprinkle(group.slug)}
+                  className="space-y-4"
                 >
                   <SectionHeader
                     title={group.name}
@@ -476,7 +474,7 @@ export function ExploreClient({
                         : undefined
                     }
                   />
-                  <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
+                  <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
                     {group.venues.map((venue) => (
                       <div key={venue.id} data-reflow={venue.id} className="w-[82%] max-w-[320px] shrink-0 snap-start sm:w-[46%] lg:w-[300px]">
                         <VenueCard venue={venue} />
@@ -588,7 +586,7 @@ export function ExploreClient({
           <FilterGroup title="Booking">
             {BOOKING_MODES.map((m) => (
               <CountChip key={m.key} selected={draft.mode === m.key} count={countIf({ mode: m.key })} onClick={() => setDraft({ ...draft, mode: m.key })}>
-                {m.key === "INSTANT" && <ShieldCheck className="h-3.5 w-3.5 text-brand" />}
+                {m.key === "INSTANT" && <ShieldCheck className="h-3.5 w-3.5 text-zinc-500" />}
                 {m.label}
               </CountChip>
             ))}

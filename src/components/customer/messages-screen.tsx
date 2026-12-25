@@ -62,7 +62,7 @@ export function MessagesScreen({
       participant_id: openWith.id,
       participant_username: openWith.username,
       unread_count: 0,
-      last_message_preview: "Say hi 👋",
+      last_message_preview: "Say hi",
       last_message_at: new Date().toISOString(),
       messages: [],
     };
@@ -232,7 +232,7 @@ export function MessagesScreen({
           {/* Search opens its own screen: chats, players, arenas and message text. */}
           <Link
             href="/messages/search"
-            className="flex h-11 items-center gap-2.5 rounded-full bg-zinc-100 px-4 text-sm font-medium text-zinc-500"
+            className="flex h-11 items-center gap-2.5 rounded-xl border border-black/15 bg-white px-3.5 text-sm font-medium text-zinc-500"
           >
             <Search className="h-[18px] w-[18px] shrink-0 text-zinc-600" />
             <span className="truncate">Search chats, players, arenas</span>
@@ -277,7 +277,7 @@ export function MessagesScreen({
             />
           ) : (
             <div className="flex h-[min(660px,calc(100dvh-12rem))] min-h-[360px] flex-col items-center justify-center gap-2 rounded-3xl border border-black/10 bg-white p-8 text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-tint text-brand">
+              <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
                 <MessageCircle className="h-7 w-7" />
               </span>
               <p className="text-base font-bold text-black">Pick a chat to read it</p>

@@ -18,7 +18,7 @@ export default async function OwnerBookingsPage() {
   if (groups.length === 0) {
     return (
       <div className="flex flex-col items-center rounded-2xl border border-black/10 bg-white px-6 py-10 text-center">
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-tint text-brand">
+        <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
           <CalendarX className="h-7 w-7" />
         </span>
         <p className="mt-3 text-base font-bold text-black">No bookings yet</p>

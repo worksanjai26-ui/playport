@@ -16,27 +16,24 @@ export function WalletCard({ wallet }: { wallet: WalletSummary }) {
       : "5% back on every game you play";
 
   return (
-    <section aria-labelledby="wallet-heading" className="space-y-3">
+    <section aria-labelledby="wallet-heading" className="space-y-4">
       <SectionHeader title="Wallet" id="wallet-heading" href="/wallet" />
 
       {/* Compact: one row with the balance, a short line, and the next step. */}
       <Link
         href="/wallet"
-        className="tactile relative flex items-center gap-3 overflow-hidden rounded-2xl bg-brand px-4 py-3 text-white"
+        className="flex items-center gap-4 rounded-2xl border border-black/10 bg-white p-4 hover:border-black/25"
       >
-        <span aria-hidden className="absolute -right-6 -top-8 h-24 w-24 rounded-full bg-white/10" />
-        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-brand">
-          <Coins className="h-5 w-5" strokeWidth={2.25} />
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
+          <Coins className="h-5 w-5" />
         </span>
-        <span className="relative min-w-0 flex-1">
-          <span className="block text-lg font-bold leading-tight">
-            {formatINR(balance)} <span className="text-sm font-semibold">in coins</span>
-          </span>
-          <span className={`block text-xs font-medium ${nextExpiry && nextExpiry.daysLeft <= 30 ? "font-bold text-white" : "text-white/90"}`}>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-bold leading-tight text-black tabular-nums">{formatINR(balance)} in coins</span>
+          <span className={`mt-0.5 block text-[13px] ${nextExpiry && nextExpiry.daysLeft <= 30 ? "font-semibold text-red-700" : "text-zinc-600"}`}>
             {nudge}
           </span>
         </span>
-        <ChevronRight className="relative h-5 w-5 shrink-0" />
+        <ChevronRight className="h-5 w-5 shrink-0 text-zinc-400" />
       </Link>
     </section>
   );

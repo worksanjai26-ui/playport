@@ -21,7 +21,7 @@ export function OwnerShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 border-b border-black/10 bg-white/95 backdrop-blur-md">
+        <header className="sticky top-0 z-40 border-b border-black/10 bg-white">
           <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4 sm:px-6">
             <span className="lg:hidden">
               <BrandLogo href="/owner/dashboard" compact />

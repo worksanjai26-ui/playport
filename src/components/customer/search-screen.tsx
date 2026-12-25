@@ -115,7 +115,7 @@ export function SearchScreen({
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <label className={`${leaving ? "animate-search-unshift" : "animate-search-shift"} flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full bg-zinc-100 px-4 focus-within:ring-2 focus-within:ring-brand`}>
+        <label className={`${leaving ? "animate-search-unshift" : "animate-search-shift"} flex h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border border-black/15 bg-white px-3.5 focus-within:ring-2 focus-within:ring-brand`}>
           <Search className="h-5 w-5 shrink-0 text-zinc-600" />
           <span className="sr-only">Search arenas, sports or areas</span>
           <input
@@ -188,7 +188,7 @@ export function SearchScreen({
             {suggestions.filter((s) => s.kind !== "venue" || !previews.some((v) => v.name === s.label)).map((s) => (
               <li key={`${s.kind}-${s.label}`}>
                 <button type="button" onClick={() => openSuggestion(s)} className={rowClass}>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
                     {s.kind === "sport" ? <Trophy className="h-4 w-4" /> : s.kind === "area" ? <MapPin className="h-4 w-4" /> : <Search className="h-4 w-4" />}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -203,7 +203,7 @@ export function SearchScreen({
           <button
             type="button"
             onClick={() => searchFor(query)}
-            className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-bold text-white active:scale-[0.98] transition-transform cursor-pointer"
+            className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white active:scale-[0.98] transition-transform cursor-pointer"
           >
             <Search className="h-4 w-4" /> See all results for &ldquo;{q}&rdquo;
           </button>
@@ -252,9 +252,9 @@ export function SearchScreen({
                   key={term}
                   type="button"
                   onClick={() => searchFor(term)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-black/10 bg-white px-3.5 text-sm font-semibold text-black active:scale-95 transition-transform cursor-pointer"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-black/10 bg-white px-3.5 text-sm font-semibold text-black active:scale-95 transition-transform cursor-pointer"
                 >
-                  <TrendingUp className="h-4 w-4 text-brand" /> {term}
+                  <TrendingUp className="h-4 w-4 text-zinc-500" /> {term}
                 </button>
               ))}
             </div>

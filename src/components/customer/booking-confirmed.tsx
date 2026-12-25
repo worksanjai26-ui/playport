@@ -95,11 +95,11 @@ export function BookingConfirmed({
       </div>
 
       <div className="mt-5 rounded-2xl border border-black/10 p-4">
-        <p className="text-xs font-bold uppercase tracking-wider text-zinc-600">What happens next</p>
+        <p className="text-xs font-bold text-zinc-600">What happens next</p>
         <ol className="mt-3 space-y-3">
           {next.map((n, i) => (
             <li key={i} className="flex gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
                 <n.icon className="h-4 w-4" />
               </span>
               <div className="min-w-0">

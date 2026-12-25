@@ -230,7 +230,7 @@ function Blocks({ details }: { details: OwnerVenueDetails }) {
         )}
         <ResultNote result={result} />
         <Button type="submit" variant="outline" className="h-12 w-full text-base" loading={pending}>
-          <CalendarOff className="h-5 w-5 text-brand" /> {pending ? "Blocking…" : "Block this time"}
+          <CalendarOff className="h-5 w-5 text-zinc-500" /> {pending ? "Blocking…" : "Block this time"}
         </Button>
       </form>
     </section>

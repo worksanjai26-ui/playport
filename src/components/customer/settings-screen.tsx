@@ -107,7 +107,7 @@ export function SettingsScreen({ settings, fullName }: { settings: ExtendedProfi
                           disabled={onlyOne}
                           title={onlyOne ? "Keep at least one, or switch this alert off" : undefined}
                           onClick={() => update({ channels: { ...ns.channels, [row.key]: { ...ch, [c.key]: !picked } } })}
-                          className={`inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold cursor-pointer disabled:cursor-default ${
+                          className={`inline-flex h-8 items-center gap-1 rounded-xl px-3 text-xs font-semibold cursor-pointer disabled:cursor-default ${
                             picked ? "bg-brand text-white" : "border border-black/10 bg-white text-black"
                           }`}
                         >
@@ -232,7 +232,7 @@ export function SettingsScreen({ settings, fullName }: { settings: ExtendedProfi
         <DeleteAccountSheet open={deleteOpen} onClose={() => setDeleteOpen(false)} />
         {queuedNotice && (
           <p role="status" className="flex items-start gap-2 rounded-xl bg-brand-tint px-3 py-2.5 text-sm font-medium text-black">
-            <CloudUpload className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+            <CloudUpload className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
             You&apos;re offline, so your settings are saved on this phone. They&apos;ll sync on their own when you&apos;re back online.
           </p>
         )}
@@ -249,7 +249,7 @@ export function SettingsScreen({ settings, fullName }: { settings: ExtendedProfi
 function SettingsGroup({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section aria-label={title}>
-      <h2 className="px-1 text-xs font-bold uppercase tracking-wider text-zinc-500">{title}</h2>
+      <h2 className="px-1 text-xs font-bold text-zinc-500">{title}</h2>
       {hint && <p className="px-1 mt-0.5 text-xs text-zinc-500">{hint}</p>}
       <div className="mt-2 divide-y divide-black/5 overflow-hidden rounded-2xl border border-black/10 bg-white">{children}</div>
     </section>

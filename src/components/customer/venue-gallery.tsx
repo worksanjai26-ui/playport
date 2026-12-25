@@ -6,12 +6,12 @@ import { Images, Share, X } from "lucide-react";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 import { ShareSheet, type ShareItem } from "@/components/customer/share-sheet";
 
-/** How many small photos fit in the left column before the rest fold into a "+N" tile. */
+/** How many small photos show under the big one before the rest fold into a "+N" tile. */
 const SHOWN_THUMBS = 3;
 
 /**
- * Arena photos: one big photo, a column of small photos down the left to pick
- * from (the last one says "+N" when there are more), and a round Share button
+ * Arena photos: one big photo, a row of small photos under it to pick
+ * from (the last one says "+N" when there are more), and a Share button
  * on the right. Swipe the big photo to move between photos; tap "+N" (or the
  * photo count) to see them all full screen.
  */
@@ -49,7 +49,7 @@ export function VenueGallery({
       <div
         role="region"
         aria-label={`${venueName} photos`}
-        className="mask-reveal relative h-72 overflow-hidden rounded-3xl bg-zinc-200 [--mask-r:24px] sm:h-[26rem]"
+        className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-zinc-200 sm:aspect-[2/1] lg:aspect-auto lg:h-[26rem]"
         onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
         onTouchEnd={(e) => {
           if (touchX.current === null || !many) return;
@@ -71,44 +71,12 @@ export function VenueGallery({
           />
         ))}
 
-        {/* Small photos down the left */}
-        {many && (
-          <div className="absolute top-3 left-3 flex flex-col gap-2">
-            {thumbs.map((src, i) => (
-              <button
-                key={src + i}
-                type="button"
-                onClick={() => setIndex(i)}
-                aria-label={`Show photo ${i + 1}`}
-                aria-current={i === index}
-                className={`relative h-14 w-14 overflow-hidden rounded-2xl bg-white shadow-md transition-[box-shadow,transform] cursor-pointer sm:h-16 sm:w-16 ${
-                  i === index ? "ring-2 ring-white ring-offset-0 scale-105" : "opacity-90 hover:opacity-100"
-                }`}
-              >
-                <Image src={src} alt="" fill sizes="64px" className="object-cover" />
-              </button>
-            ))}
-            {overflow && (
-              <button
-                type="button"
-                onClick={() => setAllOpen(true)}
-                aria-label={`See all ${photos.length} photos`}
-                className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-base font-semibold text-zinc-700 shadow-md cursor-pointer sm:h-16 sm:w-16 ${
-                  index >= SHOWN_THUMBS ? "ring-2 ring-brand" : ""
-                }`}
-              >
-                +{extra}
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Round Share button on the right */}
+        {/* Share button on the right */}
         <button
           type="button"
           onClick={share}
           aria-label={`Share ${venueName}`}
-          className="tactile absolute top-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-white text-black shadow-md cursor-pointer"
+          className="tactile absolute top-3 right-3 flex h-11 w-11 items-center justify-center rounded-xl bg-white text-black shadow-sm cursor-pointer"
         >
           <Share className="h-5 w-5" />
         </button>
@@ -117,13 +85,43 @@ export function VenueGallery({
           <button
             type="button"
             onClick={() => setAllOpen(true)}
-            className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-black tabular-nums shadow-md cursor-pointer"
+            className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-black tabular-nums shadow-sm cursor-pointer"
           >
             <Images className="h-3.5 w-3.5" />
             {index + 1} / {photos.length}
           </button>
         )}
       </div>
+
+      {/* Small photos in a row under the big one */}
+      {many && (
+        <div className="mt-2 flex gap-2">
+          {thumbs.map((src, i) => (
+            <button
+              key={src + i}
+              type="button"
+              onClick={() => setIndex(i)}
+              aria-label={`Show photo ${i + 1}`}
+              aria-current={i === index}
+              className={`relative h-14 w-20 overflow-hidden rounded-xl bg-zinc-200 cursor-pointer sm:h-16 sm:w-24 ${
+                i === index ? "ring-2 ring-brand ring-inset" : "opacity-80 hover:opacity-100"
+              }`}
+            >
+              <Image src={src} alt="" fill sizes="96px" className={`object-cover ${i === index ? "p-0.5 rounded-xl" : ""}`} />
+            </button>
+          ))}
+          {overflow && (
+            <button
+              type="button"
+              onClick={() => setAllOpen(true)}
+              aria-label={`See all ${photos.length} photos`}
+              className="flex h-14 w-20 items-center justify-center rounded-xl border border-black/10 bg-white text-sm font-semibold text-black hover:bg-zinc-50 cursor-pointer sm:h-16 sm:w-24"
+            >
+              +{extra}
+            </button>
+          )}
+        </div>
+      )}
 
       {allOpen && <AllPhotos photos={photos} venueName={venueName} start={index} onClose={(i) => { setIndex(i); setAllOpen(false); }} />}
     </>

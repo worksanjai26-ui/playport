@@ -38,7 +38,7 @@ export function UserProfile({
 
       {/* Same layout as your own profile: photo, name, @username, location, bio, sports, counts. */}
       <section className="rounded-2xl border border-black/10 bg-white px-4 pt-4 pb-4 text-center shadow-2xs sm:px-8">
-        <div className="relative mx-auto h-20 w-20 overflow-hidden rounded-full bg-brand-tint ring-2 ring-brand ring-offset-2">
+        <div className="relative mx-auto h-20 w-20 overflow-hidden rounded-full bg-zinc-200">
           <Image src={profile.avatar_url} alt={profile.full_name} fill sizes="80px" className="object-cover" />
         </div>
         <h1 className="mt-2.5 inline-flex items-center gap-1 text-lg font-bold leading-tight text-black">
@@ -48,7 +48,7 @@ export function UserProfile({
         <p className="text-sm font-medium text-zinc-500">@{profile.username}</p>
         {profile.location && (
           <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-zinc-600">
-            <MapPin className="h-3.5 w-3.5 text-brand" />
+            <MapPin className="h-3.5 w-3.5 text-zinc-500" />
             {profile.location}
           </p>
         )}
@@ -62,7 +62,7 @@ export function UserProfile({
         {profile.favorite_sports.length > 0 && (
           <ul className="mt-2 flex flex-wrap justify-center gap-1.5" aria-label="Sports">
             {profile.favorite_sports.map((sport) => (
-              <li key={sport} className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-black">
+              <li key={sport} className="rounded-md bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-black">
                 {sport}
               </li>
             ))}

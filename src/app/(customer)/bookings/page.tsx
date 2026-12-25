@@ -47,11 +47,11 @@ export default async function CustomerBookingsPage({
   );
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-5xl px-4 pt-6 pb-10 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-extrabold uppercase text-black">
-            My Bookings
+          <h1 className="text-2xl font-extrabold tracking-tight text-black sm:text-3xl">
+            My bookings
           </h1>
           <p className="text-sm text-zinc-500">
             Times are shown in IST
@@ -62,15 +62,15 @@ export default async function CustomerBookingsPage({
         </Link>
       </div>
 
-      <div className="mt-6 flex gap-2 border-b border-black/10 pb-3 overflow-x-auto">
+      <div className="mt-6 no-scrollbar flex gap-2 overflow-x-auto border-b border-black/10">
         {tabs.map((tab) => (
           <Link
             key={tab.key}
             href={`/bookings?tab=${tab.key}`}
-            className={`rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${
+            className={`inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm font-semibold transition-colors ${
               currentTab.key === tab.key
-                ? "bg-brand text-white"
-                : "bg-white text-zinc-600 hover:bg-zinc-100"
+                ? "border-brand text-black"
+                : "border-transparent text-zinc-600 hover:text-black"
             }`}
           >
             {tab.label}
@@ -103,7 +103,7 @@ export default async function CustomerBookingsPage({
             return (
               <div
                 key={b.id}
-                className="relative flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-black/10 bg-white p-5 transition-colors has-[a:hover]:border-brand/60"
+                className="relative flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-black/10 bg-white p-5 transition-colors has-[a:hover]:border-black/25"
               >
                 <div>
                   <div className="flex items-center gap-2">
@@ -112,7 +112,7 @@ export default async function CustomerBookingsPage({
                     </span>
                     <Badge>{formatStatus(b.status)}</Badge>
                   </div>
-                  <h3 className="mt-1 font-display text-xl font-bold uppercase text-black">
+                  <h3 className="mt-1 text-base font-bold text-black">
                     {b.venues?.slug ? (
                       // The whole card opens the arena, to see it or book again.
                       <Link href={`/venues/${b.venues.slug}`} className="after:absolute after:inset-0 after:rounded-2xl after:content-['']">
@@ -123,8 +123,8 @@ export default async function CustomerBookingsPage({
                     )}
                   </h3>
                   <p className="text-xs text-zinc-500">
-                    {firstItem?.venue_resources?.name ?? "Resource"} •{" "}
-                    {firstItem ? formatDateIST(firstItem.start_at) : ""} •{" "}
+                    {firstItem?.venue_resources?.name ?? "Resource"} ·{" "}
+                    {firstItem ? formatDateIST(firstItem.start_at) : ""} ·{" "}
                     {firstItem
                       ? `${formatTimeIST(firstItem.start_at)} – ${formatTimeIST(firstItem.end_at)}`
                       : ""}

@@ -6,7 +6,7 @@ import { RotateCw } from "lucide-react";
 export default function Error({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-6 pb-[12vh] text-center">
-      <h1 className="font-display text-2xl font-extrabold uppercase text-black">Something went wrong</h1>
+      <h1 className="text-2xl font-bold text-black">Something went wrong</h1>
       <p className="mt-2 max-w-sm text-sm text-zinc-600">
         This page didn&apos;t load properly. Check your connection and try again.
       </p>

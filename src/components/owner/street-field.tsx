@@ -147,7 +147,7 @@ export function StreetField({
               onMouseEnter={() => setActive(i)}
               className={`flex min-h-12 cursor-pointer items-center gap-3 px-3.5 py-2 ${i === active ? "bg-brand-tint" : ""}`}
             >
-              <MapPin className="h-4 w-4 shrink-0 text-brand" />
+              <MapPin className="h-4 w-4 shrink-0 text-zinc-500" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold text-black">{s.name}</span>
                 <span className="block truncate text-xs text-zinc-600">Near {s.near}</span>

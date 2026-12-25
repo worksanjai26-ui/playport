@@ -34,7 +34,7 @@ export default async function UpdatePage({ params }: { params: Promise<{ id: str
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {item.sport_tag && <Badge variant="default">{item.sport_tag}</Badge>}
         <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600">
-          <Clock className="h-3.5 w-3.5 text-brand" /> {date} • {item.city}
+          <Clock className="h-3.5 w-3.5 text-zinc-500" /> {date} • {item.city}
         </span>
       </div>
 
@@ -43,7 +43,7 @@ export default async function UpdatePage({ params }: { params: Promise<{ id: str
       <p className="prose-width mt-4 whitespace-pre-line text-[15px] leading-relaxed text-zinc-800">{item.description}</p>
 
       {item.promo_code && (
-        <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-brand-tint px-4 py-2 text-sm font-semibold text-black">
+        <p className="mt-4 inline-flex items-center gap-2 rounded-md bg-brand-tint px-4 py-2 text-sm font-semibold text-black">
           Use code <span className="font-extrabold tracking-wide text-brand">{item.promo_code}</span>
         </p>
       )}
@@ -66,7 +66,7 @@ export default async function UpdatePage({ params }: { params: Promise<{ id: str
 
       <Link
         href={feedHref(item)}
-        className="tactile mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-bold text-white"
+        className="tactile mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white"
       >
         {feedLabel(item)} <ArrowRight className="h-4 w-4" />
       </Link>

@@ -23,7 +23,7 @@ export default async function OwnerDashboardPage() {
 
   return (
     <div className="space-y-5">
-      {firstName && <p className="text-base font-semibold text-black">Hi {firstName} 👋</p>}
+      {firstName && <p className="text-base font-semibold text-black">Hi {firstName}</p>}
 
       {venues.length === 0 ? (
         <section className="rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
@@ -36,7 +36,7 @@ export default async function OwnerDashboardPage() {
           </div>
           <Link
             href="/owner/venues?add=1"
-            className="mt-4 flex h-12 items-center justify-center gap-2 rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand-hover"
+            className="mt-4 flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-base sm:inline-flex font-semibold text-white hover:bg-brand-hover"
           >
             <Plus className="h-5 w-5" /> Add a venue
           </Link>
@@ -50,7 +50,7 @@ export default async function OwnerDashboardPage() {
                 <div key={m.label} className="rounded-2xl border border-black/10 bg-white p-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-xs font-semibold text-zinc-600">{m.label}</span>
-                    <Icon className="h-4 w-4 shrink-0 text-brand" />
+                    <Icon className="h-4 w-4 shrink-0 text-zinc-500" />
                   </div>
                   <p className="mt-1 truncate text-xl font-extrabold tabular-nums text-black">{m.value}</p>
                   <p className="text-xs text-zinc-500">{m.note}</p>
@@ -76,7 +76,7 @@ export default async function OwnerDashboardPage() {
                         <span className="block truncate text-sm font-semibold text-black">{v.name}</span>
                         <span className="block truncate text-xs text-zinc-500">{v.locality}</span>
                       </span>
-                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${tag.tone}`}>{tag.text}</span>
+                      <span className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-bold ${tag.tone}`}>{tag.text}</span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" />
                     </Link>
                   </li>

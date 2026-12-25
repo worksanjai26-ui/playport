@@ -184,7 +184,7 @@ export function CourtsEditor({ details }: { details: OwnerVenueDetails[] }) {
         )}
       </ul>
       {current.courts.length === 0 && editing !== "new" && (
-        <p className="rounded-2xl border border-dashed border-black/15 bg-white p-4 text-sm text-zinc-600">
+        <p className="rounded-2xl border border-black/10 bg-white p-4 text-sm text-zinc-600">
           No courts yet. Add one so players can book {current.venue.name}.
         </p>
       )}

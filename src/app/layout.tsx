@@ -16,7 +16,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   // One theme colour (updated by the theme toggle) so the phone's dark mode doesn't pick it.
-  themeColor: "#FAFAFA",
+  themeColor: "#FFFFFF",
   // Tells phone browsers the site handles dark mode itself, so they don't force-darken it.
   colorScheme: "light dark",
 };
@@ -32,7 +32,7 @@ export default function RootLayout({
         {/* The body text weights, fetched straight away so text shows in Poppins on first paint. */}
         <link rel="preload" href="/fonts/poppins-latin-400.woff2" as="font" type="font/woff2" crossOrigin="" />
         <link rel="preload" href="/fonts/poppins-latin-600.woff2" as="font" type="font/woff2" crossOrigin="" />
-        <link rel="preload" href="/fonts/poppins-latin-700.woff2" as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href="/fonts/poppins-latin-500.woff2" as="font" type="font/woff2" crossOrigin="" />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body

@@ -231,10 +231,7 @@ export function AdminConsoleClient({
       {/* Top Status Banner */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-brand">
-            Developer &amp; Admin Governance
-          </p>
-          <h1 className="mt-0.5 font-display text-3xl font-extrabold uppercase text-black">
+          <h1 className="text-2xl font-bold tracking-tight text-black">
             {section === "overview" && "Platform Overview"}
             {section === "users" && "User Management"}
             {section === "owners" && "Arena Owner Management"}
@@ -277,7 +274,7 @@ export function AdminConsoleClient({
       {/* OVERVIEW SECTION */}
       {section === "overview" && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
             {[
               { label: "Users", value: String(users.length) },
               { label: "Arena Owners", value: String(owners.length) },
@@ -288,12 +285,12 @@ export function AdminConsoleClient({
             ].map((kpi) => (
               <Card key={kpi.label}>
                 <CardHeader className="pb-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                  <span className="text-[13px] text-zinc-600">
                     {kpi.label}
                   </span>
                 </CardHeader>
                 <CardContent>
-                  <span className="font-mono-tech text-2xl font-extrabold text-black">
+                  <span className="text-2xl font-bold tabular-nums text-black">
                     {kpi.value}
                   </span>
                 </CardContent>
@@ -306,8 +303,8 @@ export function AdminConsoleClient({
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="flex items-center gap-2 font-display text-xl font-extrabold uppercase text-black">
-                    <HardDrive className="h-5 w-5 text-brand" />
+                  <h2 className="flex items-center gap-2 text-base font-bold text-black">
+                    <HardDrive className="h-5 w-5 text-zinc-500" />
                     5 TB Google Drive Prototype Storage
                   </h2>
                   <p className="mt-0.5 text-xs text-zinc-500">
@@ -367,8 +364,8 @@ export function AdminConsoleClient({
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="flex items-center gap-2 font-display text-xl font-extrabold uppercase text-black">
-                    <KeyRound className="h-5 w-5 text-brand" />
+                  <h2 className="flex items-center gap-2 text-base font-bold text-black">
+                    <KeyRound className="h-5 w-5 text-zinc-500" />
                     Authorized Admin Emails
                   </h2>
                   <p className="mt-0.5 text-xs text-zinc-500">
@@ -432,8 +429,8 @@ export function AdminConsoleClient({
             {/* 1. Remove User by ID */}
             <Card>
               <CardHeader>
-                <h2 className="flex items-center gap-2 font-display text-lg font-extrabold uppercase text-black">
-                  <Users className="h-4 w-4 text-brand" />
+                <h2 className="flex items-center gap-2 text-base font-bold text-black">
+                  <Users className="h-4 w-4 text-zinc-500" />
                   Remove User by ID
                 </h2>
                 <p className="text-xs text-zinc-500">
@@ -513,8 +510,8 @@ export function AdminConsoleClient({
             {/* 2. Remove Arena Owner by ID */}
             <Card>
               <CardHeader>
-                <h2 className="flex items-center gap-2 font-display text-lg font-extrabold uppercase text-black">
-                  <Building2 className="h-4 w-4 text-brand" />
+                <h2 className="flex items-center gap-2 text-base font-bold text-black">
+                  <Building2 className="h-4 w-4 text-zinc-500" />
                   Remove Arena Owner by ID
                 </h2>
                 <p className="text-xs text-zinc-500">
@@ -596,8 +593,8 @@ export function AdminConsoleClient({
             {/* 3. View Bookings by ID */}
             <Card>
               <CardHeader>
-                <h2 className="flex items-center gap-2 font-display text-lg font-extrabold uppercase text-black">
-                  <CalendarCheck className="h-4 w-4 text-brand" />
+                <h2 className="flex items-center gap-2 text-base font-bold text-black">
+                  <CalendarCheck className="h-4 w-4 text-zinc-500" />
                   Inspect Bookings by ID
                 </h2>
                 <p className="text-xs text-zinc-500">
@@ -669,7 +666,7 @@ export function AdminConsoleClient({
                     key={r}
                     type="button"
                     onClick={() => setRoleFilter(r)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
+                    className={`rounded-md px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
                       roleFilter === r
                         ? "bg-brand text-white"
                         : "bg-zinc-100 text-zinc-700"
@@ -869,7 +866,7 @@ export function AdminConsoleClient({
                     key={st}
                     type="button"
                     onClick={() => setBookingStatusFilter(st)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                    className={`rounded-md px-3 py-1.5 text-xs font-bold cursor-pointer ${
                       bookingStatusFilter === st
                         ? "bg-brand text-white"
                         : "bg-zinc-100 text-zinc-700"
@@ -940,7 +937,7 @@ export function AdminConsoleClient({
                   key={st}
                   type="button"
                   onClick={() => setVenueStatusFilter(st)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
+                  className={`rounded-md px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
                     venueStatusFilter === st
                       ? "bg-brand text-white"
                       : "bg-zinc-100 text-zinc-700"
@@ -1024,7 +1021,7 @@ export function AdminConsoleClient({
       {section === "reports" && (
         <Card>
           <CardHeader>
-            <h2 className="font-display text-xl font-extrabold uppercase text-black">
+            <h2 className="text-base font-bold text-black">
               Administrative Audit Trail
             </h2>
           </CardHeader>

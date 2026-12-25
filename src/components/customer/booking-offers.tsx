@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronDown, Clock, TicketPercent, X } from "lucide-react";
+import { Check, ChevronDown, Clock, X } from "lucide-react";
 import { COUPONS, couponEnd, endsLabel, evaluateCoupon, type CouponContext } from "@/lib/coupons";
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
@@ -47,8 +47,8 @@ export function BookingOffers({
 
   return (
     <section aria-labelledby="bw-offers">
-      <p id="bw-offers" className="mb-1.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-zinc-600">
-        <TicketPercent className="h-3.5 w-3.5 text-brand" /> Offers for this booking
+      <p id="bw-offers" className="mb-1.5 text-[13px] font-semibold text-black">
+        Offers for this booking
       </p>
       <ul className="space-y-1.5">
         {rows.slice(0, visibleCount).map(({ c, r }) => {
@@ -61,7 +61,7 @@ export function BookingOffers({
               }`}
             >
               <div className="flex items-center gap-2">
-                <span className="shrink-0 rounded-md border border-dashed border-brand px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-brand">
+                <span className="shrink-0 rounded-md bg-zinc-100 px-1.5 py-0.5 text-xs font-bold text-black">
                   {c.code}
                 </span>
                 <p className="line-clamp-2 min-w-0 flex-1 text-[13px] font-semibold leading-snug text-black">{c.title}</p>
@@ -70,7 +70,7 @@ export function BookingOffers({
                     type="button"
                     onClick={onRemove}
                     aria-label={`Remove offer ${c.code}`}
-                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-black/15 bg-white px-2.5 text-[11px] font-bold text-black active:scale-95 transition-transform cursor-pointer"
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border border-black/15 bg-white px-2.5 text-xs font-bold text-black active:scale-95 transition-transform cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" /> Remove
                   </button>
@@ -79,7 +79,7 @@ export function BookingOffers({
                     type="button"
                     onClick={() => onApply(c.code)}
                     aria-label={`Apply ${c.code}`}
-                    className="inline-flex h-8 shrink-0 items-center rounded-full bg-brand px-3 text-[11px] font-bold text-white active:scale-95 transition-transform cursor-pointer"
+                    className="inline-flex h-9 shrink-0 items-center rounded-xl border border-black/15 bg-white px-3 text-xs font-bold text-black hover:bg-zinc-50 cursor-pointer"
                   >
                     Apply
                   </button>
@@ -87,9 +87,9 @@ export function BookingOffers({
               </div>
 
               {r.ok ? (
-                <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-zinc-600" suppressHydrationWarning>
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-zinc-600" suppressHydrationWarning>
                   <span className={`inline-flex items-center gap-1 font-bold ${isApplied ? "text-black" : "text-emerald-700"}`}>
-                    {isApplied && <Check className="h-3 w-3 text-brand" />}
+                    {isApplied && <Check className="h-3 w-3 text-zinc-500" />}
                     {isApplied ? `Applied: ${inr(r.discount)} off` : `Save ${inr(r.discount)}`}
                   </span>
                   <span className="inline-flex items-center gap-1">
@@ -97,7 +97,7 @@ export function BookingOffers({
                   </span>
                 </p>
               ) : (
-                <div className="mt-1 text-[11px]">
+                <div className="mt-1 text-xs">
                   <p className="text-zinc-700">{r.reason}</p>
                   {r.progress && (
                     <div className="mt-1 flex items-center gap-2">

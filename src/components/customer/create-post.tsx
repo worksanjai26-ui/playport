@@ -171,7 +171,7 @@ export function CreatePost({
           onClick={() => setOpen(true)}
           aria-label="New moment"
           title="New moment"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-xs transition-colors hover:bg-[#E64D00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black cursor-pointer"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white transition-colors hover:bg-[#E64D00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black cursor-pointer"
         >
           <Plus className="h-5 w-5" strokeWidth={2.5} />
         </button>
@@ -234,7 +234,7 @@ export function CreatePost({
                           setMediaUrl(preset.url);
                           setUploadLabel(null);
                         }}
-                        className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                           mediaUrl === preset.url
                             ? "bg-brand text-white"
                             : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"

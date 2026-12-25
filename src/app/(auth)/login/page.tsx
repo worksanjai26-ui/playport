@@ -120,10 +120,10 @@ export default function LoginPage() {
   const hints = { email: undefined, password: undefined };
 
   return (
-    <div className="w-full max-w-md rounded-3xl border border-white/10 bg-white p-5 sm:p-7 text-black shadow-2xl">
+    <div className="w-full max-w-md text-black">
       <h1 className="text-2xl font-bold text-black">Sign in</h1>
       <p className="mt-1 text-sm text-zinc-600">
-        Choose your account portal to continue.
+        Sign in as a player or an arena owner.
       </p>
 
       {/* Only two public portals: User & Arena Owner */}
@@ -138,8 +138,8 @@ export default function LoginPage() {
           setError(null);
         }}
         items={[
-          { key: "USER", label: "User", icon: User },
-          { key: "OWNER", label: "Arena Owner", icon: Building2 },
+          { key: "USER", label: "Player", icon: User },
+          { key: "OWNER", label: "Arena owner", icon: Building2 },
         ]}
       />
 

@@ -23,7 +23,7 @@ export function NotifyAsk() {
   if (state === "granted") {
     return (
       <p className="flex items-center justify-center gap-2 rounded-xl bg-brand-tint px-3 py-2.5 text-sm font-semibold text-black" role="status">
-        <BellRing className="h-4 w-4 text-brand" /> Booking updates are on for this phone
+        <BellRing className="h-4 w-4 text-zinc-500" /> Booking updates are on for this phone
       </p>
     );
   }
@@ -38,7 +38,7 @@ export function NotifyAsk() {
   return (
     <div className="rounded-2xl border border-black/10 bg-white p-4 text-left">
       <p className="flex items-center gap-2 text-sm font-bold text-black">
-        <Bell className="h-4 w-4 text-brand" /> Get updates about this booking?
+        <Bell className="h-4 w-4 text-zinc-500" /> Get updates about this booking?
       </p>
       <p className="mt-1 text-xs text-zinc-600">We&apos;ll tell you if the arena changes or cancels your slot.</p>
       <div className="mt-3 flex gap-2">

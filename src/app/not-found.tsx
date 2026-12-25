@@ -9,7 +9,7 @@ export default function NotFound() {
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-white">
         <Compass className="h-7 w-7" />
       </span>
-      <h1 className="mt-5 font-display text-2xl font-extrabold uppercase text-black">
+      <h1 className="mt-5 text-2xl font-bold text-black">
         This page isn&apos;t here
       </h1>
       <p className="mt-2 max-w-sm text-sm text-zinc-600">

@@ -83,18 +83,18 @@ export function MainBottomNavigation({
   return (
     <nav
       aria-label="Primary Mobile Navigation"
-      className="bottom-nav fixed inset-x-0 bottom-0 z-50 border-t border-black/10 bg-white/95 backdrop-blur-md shadow-[0_-1px_1px_rgba(9,9,11,0.04),0_-4px_8px_-4px_rgba(9,9,11,0.06),0_-12px_28px_-12px_rgba(9,9,11,0.12)] pb-safe lg:hidden"
+      className="bottom-nav fixed inset-x-0 bottom-0 z-50 border-t border-black/10 bg-white pb-safe lg:hidden"
     >
       <div className="relative mx-auto grid h-[var(--bottom-nav-h)] max-w-xl grid-cols-5 items-stretch px-1 min-[360px]:px-2 sm:px-4">
         {/* One orange marker that slides to whichever tab is selected. */}
         <span aria-hidden="true" className="pointer-events-none absolute inset-x-1 top-0 min-[360px]:inset-x-2 sm:inset-x-4">
           <span
-            className={`flex w-1/5 justify-center transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.3,1.3,0.5,1)] motion-reduce:transition-none ${
+            className={`flex w-1/5 justify-center transition-[translate,opacity] duration-200 ease-out motion-reduce:transition-none ${
               activeIndex < 0 ? "opacity-0" : "opacity-100"
             }`}
             style={{ translate: `${Math.max(activeIndex, 0) * 100}% 0` }}
           >
-            <span className="h-[3px] w-8 rounded-b-full bg-brand" />
+            <span className="h-0.5 w-10 bg-brand" />
           </span>
         </span>
         {MOBILE_NAV_TABS.map((item) => {
@@ -114,10 +114,10 @@ export function MainBottomNavigation({
                 const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
                 window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
               }}
-              className={`relative flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold transition-colors min-[360px]:text-[10px] min-[400px]:tracking-wide active:scale-95 ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors min-[360px]:text-[11px] ${
                 active
                   ? "text-brand"
-                  : "text-black/55"
+                  : "text-zinc-600"
               }`}
             >
               <span className="relative flex items-center justify-center">

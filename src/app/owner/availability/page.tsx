@@ -22,7 +22,7 @@ export default async function OwnerAvailabilityPage() {
         <ul className="mt-3 space-y-2.5">
           {POINTS.map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-start gap-3 text-sm text-zinc-700">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
                 <Icon className="h-4 w-4" />
               </span>
               <span className="pt-1.5">{text}</span>

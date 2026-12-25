@@ -27,7 +27,7 @@ export function GlideTabs<T extends string>({
   onChange: (key: T) => void;
   ariaLabel: string;
   iconOnly?: boolean;
-  /** Fully rounded, with an orange pill and white text on the picked tab. */
+  /** An orange pill and white text on the picked tab. */
   brand?: boolean;
   className?: string;
 }) {
@@ -40,12 +40,12 @@ export function GlideTabs<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`relative grid bg-zinc-100 p-1 ${brand ? "rounded-full" : "rounded-2xl"} ${className}`}
+      className={`relative grid rounded-xl bg-zinc-200/60 p-1 ${className}`}
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       <span
         aria-hidden
-        className={`absolute top-1 bottom-1 left-1 shadow-layered transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${brand ? "rounded-full bg-brand" : "rounded-xl bg-white"}`}
+        className={`absolute top-1 bottom-1 left-1 shadow-layered transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${brand ? "rounded-md bg-brand" : "rounded-md bg-white"}`}
         style={{
           width: `calc((100% - 0.5rem) / ${items.length})`,
           transform: `translateX(${index * 100}%)`,
@@ -63,11 +63,9 @@ export function GlideTabs<T extends string>({
             aria-label={iconOnly ? item.label : undefined}
             title={iconOnly ? item.label : undefined}
             onClick={() => onChange(item.key)}
-            className={`relative z-10 flex h-10 min-w-0 items-center justify-center px-2 font-semibold ${brand ? "gap-1 text-[13px]" : "gap-1.5 text-sm"} transition-colors duration-300 cursor-pointer ${
-              brand ? "rounded-full" : "rounded-xl"
-            } ${active ? (brand ? "text-white" : "text-black") : "text-zinc-600 hover:text-black"}`}
+            className={`relative z-10 flex h-10 min-w-0 items-center justify-center px-2 font-semibold ${brand ? "gap-1 text-[13px]" : "gap-1.5 text-sm"} transition-colors duration-300 cursor-pointer rounded-md ${active ? (brand ? "text-white" : "text-black") : "text-zinc-600 hover:text-black"}`}
           >
-            {Icon && <Icon className={`${brand ? "h-4 w-4" : "h-[18px] w-[18px]"} shrink-0 ${active ? (brand ? "text-white" : "text-brand") : ""}`} />}
+            {Icon && <Icon className={`${brand ? "h-4 w-4" : "h-[18px] w-[18px]"} shrink-0 ${active ? (brand ? "text-white" : "text-black") : ""}`} />}
             {!iconOnly && <span className={brand ? "whitespace-nowrap" : "truncate"}>{item.label}</span>}
             {item.badge ? (
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[10px] font-bold text-white tabular-nums">

@@ -206,7 +206,7 @@ export function CommunityScreen({
         <div className="relative min-w-0 flex-1">
           <Link
             href={`/community/search${query ? `?q=${encodeURIComponent(query)}` : ""}`}
-            className="flex h-12 items-center gap-2 rounded-full bg-zinc-100 px-4 pr-12 text-sm font-medium"
+            className="flex h-12 items-center gap-2 rounded-xl border border-black/15 bg-white px-3.5 pr-12 text-sm font-medium"
           >
             <Search className="h-4 w-4 shrink-0 text-zinc-600" />
             <span className={`truncate ${query ? "text-black" : "text-[13px] font-normal text-zinc-500"}`}>{query || "Search athletes, sports, #tags"}</span>

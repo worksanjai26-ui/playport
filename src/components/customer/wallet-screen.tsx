@@ -66,25 +66,21 @@ export function WalletScreen({
       </div>
 
       {/* Balance: what it's worth in rupees, big; the coin count small. */}
-      <div className="relative mt-4 overflow-hidden rounded-2xl bg-brand p-5 text-white">
-        <span aria-hidden className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
-        <span aria-hidden className="absolute -bottom-14 right-16 h-28 w-28 rounded-full bg-white/10" />
-        <p className="relative text-xs font-semibold text-white/85">You can spend</p>
-        <p className="relative mt-0.5 text-4xl font-bold leading-none tabular-nums">{formatINR(wallet.balance)}</p>
-        <p className="relative mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold">
-          <Coins className="h-3.5 w-3.5" /> {coinsText(wallet.balance)} · 1 coin = ₹1
-        </p>
-        <div className="relative mt-4 grid grid-cols-2 gap-2">
-          <div className="rounded-xl bg-white/15 p-3">
-            <p className="text-xs font-medium text-white/85">On the way</p>
-            <p className="text-base font-bold tabular-nums">{formatINR(wallet.pending)}</p>
+      <div className="mt-4 rounded-2xl border border-black/10 bg-white p-5">
+        <p className="text-sm text-zinc-600">You can spend</p>
+        <p className="mt-1 text-4xl font-bold leading-none tracking-tight text-black tabular-nums">{formatINR(wallet.balance)}</p>
+        <p className="mt-2 text-[13px] text-zinc-600">{coinsText(wallet.balance)} · 1 coin = ₹1</p>
+        <dl className="mt-5 grid grid-cols-2 divide-x divide-black/10 border-y border-black/10 py-3">
+          <div>
+            <dt className="text-[13px] text-zinc-600">On the way</dt>
+            <dd className="text-base font-bold text-black tabular-nums">{formatINR(wallet.pending)}</dd>
           </div>
-          <div className="rounded-xl bg-white/15 p-3">
-            <p className="text-xs font-medium text-white/85">Earned so far</p>
-            <p className="text-base font-bold tabular-nums">{formatINR(wallet.lifetime)}</p>
+          <div className="pl-4">
+            <dt className="text-[13px] text-zinc-600">Earned so far</dt>
+            <dd className="text-base font-bold text-black tabular-nums">{formatINR(wallet.lifetime)}</dd>
           </div>
-        </div>
-        <p className="relative mt-3 text-xs font-medium text-white/90">
+        </dl>
+        <p className="mt-3 text-[13px] text-zinc-600">
           Use coins at checkout for up to {Math.round(COIN_MAX_SHARE * 100)}% of any booking.
         </p>
       </div>
@@ -94,7 +90,7 @@ export function WalletScreen({
         <h2 id="expiry-heading" className="text-base font-bold text-black">When your coins expire</h2>
         {soon && (
           <p role="status" className="mt-2 flex items-center gap-2 rounded-xl bg-brand-tint px-3 py-2 text-sm font-semibold text-black">
-            <Timer className="h-4 w-4 shrink-0 text-brand" />
+            <Timer className="h-4 w-4 shrink-0 text-zinc-500" />
             {formatINR(soon.coins)} expires in {soon.daysLeft} day{soon.daysLeft === 1 ? "" : "s"}. Use it on your next booking.
           </p>
         )}
@@ -121,7 +117,7 @@ export function WalletScreen({
           </ul>
         )}
         <p className="mt-2 flex items-center gap-2 text-xs font-medium text-zinc-600">
-          <Bell className="h-4 w-4 shrink-0 text-brand" />
+          <Bell className="h-4 w-4 shrink-0 text-zinc-500" />
           We&apos;ll remind you {EXPIRY_REMINDER_DAYS} days before any coins expire.
         </p>
       </section>
@@ -129,7 +125,7 @@ export function WalletScreen({
       {/* Ways to earn */}
       <section aria-labelledby="earn-heading" className="mt-6">
         <h2 id="earn-heading" className="text-base font-bold text-black">Ways to earn</h2>
-        <ul className="mt-2 space-y-2">
+        <ul className="mt-3 divide-y divide-black/10 rounded-2xl border border-black/10 bg-white">
           {[
             {
               icon: Trophy,
@@ -150,21 +146,19 @@ export function WalletScreen({
               tag: `+${REFERRAL.youGet} coins`,
             },
           ].map(({ icon: Icon, title, body, tag }) => (
-            <li key={title} className="flex items-start gap-3 rounded-2xl border border-black/10 bg-white p-3.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand">
-                <Icon className="h-5 w-5" />
-              </span>
+            <li key={title} className="flex items-start gap-3 p-4">
+              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-zinc-500" />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-black">{title}</span>
-                <span className="block text-xs text-zinc-600">{body}</span>
+                <span className="mt-0.5 block text-[13px] text-zinc-600">{body}</span>
               </span>
-              <span className="shrink-0 whitespace-nowrap rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold text-white">{tag}</span>
+              <span className="shrink-0 whitespace-nowrap text-[13px] font-semibold text-emerald-700 tabular-nums">{tag}</span>
             </li>
           ))}
         </ul>
         <Link
           href="/explore"
-          className="mt-3 flex h-12 items-center justify-center gap-2 rounded-full bg-brand text-sm font-bold text-white active:scale-[0.98] transition-transform"
+          className="mt-3 flex h-12 items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white active:scale-[0.98] transition-transform"
         >
           <ShoppingBag className="h-4 w-4" /> Book a game, earn coins
         </Link>
@@ -182,7 +176,7 @@ export function WalletScreen({
               type="button"
               onClick={() => setFilter(f.key)}
               aria-pressed={filter === f.key}
-              className={`h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors cursor-pointer ${
+              className={`h-9 shrink-0 rounded-xl px-4 text-sm font-semibold transition-colors cursor-pointer ${
                 filter === f.key ? "bg-brand text-white" : "border border-black/10 bg-white text-black"
               }`}
             >
@@ -236,36 +230,36 @@ function ReferFriend({ username }: { username: string }) {
   }
 
   return (
-    <section aria-labelledby="refer-heading" className="mt-6 rounded-2xl border border-brand/30 bg-brand-tint p-4">
+    <section aria-labelledby="refer-heading" className="mt-6 rounded-2xl border border-black/10 bg-white p-4">
       <ShareSheet item={shareItem} onClose={() => setShareItem(null)} onNote={noteShared} />
       <div className="flex items-center gap-2">
-        <Gift className="h-5 w-5 text-brand" />
+        <Gift className="h-5 w-5 text-zinc-500" />
         <h2 id="refer-heading" className="text-base font-bold text-black">Refer a friend</h2>
         {!REFERRAL.live && (
-          <span className="ml-auto rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-brand">Rewards start soon</span>
+          <span className="ml-auto rounded-md bg-zinc-100 px-2 py-1 text-xs font-semibold text-zinc-700">Rewards start soon</span>
         )}
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <div className="rounded-xl bg-white p-3">
-          <p className="text-[11px] font-semibold text-zinc-500">You get</p>
+        <div className="rounded-xl bg-zinc-100 p-3">
+          <p className="text-xs text-zinc-600">You get</p>
           <p className="text-lg font-bold text-black">{formatINR(REFERRAL.youGet)}</p>
-          <p className="text-[11px] text-zinc-600">in coins after their first game</p>
+          <p className="text-xs text-zinc-600">in coins after their first game</p>
         </div>
-        <div className="rounded-xl bg-white p-3">
-          <p className="text-[11px] font-semibold text-zinc-500">Your friend gets</p>
+        <div className="rounded-xl bg-zinc-100 p-3">
+          <p className="text-xs text-zinc-600">Your friend gets</p>
           <p className="text-lg font-bold text-black">{formatINR(REFERRAL.friendGets)} off</p>
-          <p className="text-[11px] text-zinc-600">their first booking</p>
+          <p className="text-xs text-zinc-600">their first booking</p>
         </div>
       </div>
       <div className="mt-3 grid gap-2">
-        <p className="flex h-11 items-center justify-center gap-2 rounded-full border border-dashed border-brand bg-white px-3 text-sm">
+        <p className="flex h-11 items-center justify-center gap-2 rounded-xl border border-black/15 bg-white px-3 text-sm">
           <span className="text-xs font-medium text-zinc-500">Your code</span>
-          <span className="truncate font-extrabold tracking-wide text-brand">{code}</span>
+          <span className="truncate font-bold text-black">{code}</span>
         </p>
         <button
           type="button"
           onClick={share}
-          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-brand px-4 text-sm font-bold text-white active:scale-95 transition-transform cursor-pointer"
+          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-black/15 bg-white px-4 text-sm font-bold text-black hover:bg-zinc-50 cursor-pointer"
         >
           {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
           {copied ? "Link copied" : "Invite a friend"}
@@ -277,7 +271,7 @@ function ReferFriend({ username }: { username: string }) {
 
 function ActivityRow({ entry }: { entry: WalletEntry }) {
   const meta = {
-    earned: { icon: Coins, tint: "bg-brand-tint text-brand", sign: "+", amount: "text-emerald-700", note: `Valid till ${formatDateIST(entry.expiresAt)}` },
+    earned: { icon: Coins, tint: "bg-zinc-100 text-zinc-700", sign: "+", amount: "text-emerald-700", note: `Valid till ${formatDateIST(entry.expiresAt)}` },
     spent: { icon: ShoppingBag, tint: "bg-zinc-100 text-black", sign: "−", amount: "text-black", note: "Used on a booking" },
     pending: { icon: Hourglass, tint: "bg-zinc-100 text-zinc-600", sign: "+", amount: "text-zinc-500", note: "Adds after you play" },
     expired: { icon: Coins, tint: "bg-zinc-100 text-zinc-400", sign: "", amount: "text-zinc-400 line-through", note: `Expired on ${formatDateIST(entry.expiresAt)}` },

@@ -2,9 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { OfferStamp } from "@/components/ui/offer-stamp";
 import { useSyncExternalStore } from "react";
-import { Clock, Timer } from "lucide-react";
 import { PriceTag } from "@/components/ui/price-tag";
 import type { VenueSummary } from "@/types";
 import { endsLabel } from "@/lib/coupons";
@@ -14,9 +12,9 @@ import { endsLabel } from "@/lib/coupons";
  * each with a live countdown. Windows roll over to the next day once they close.
  */
 const WINDOWS = [
-  { label: "Morning slots", endsAtHour: 12, percent: 25, stampTop: "Early bird", stampBottom: "Off" },
-  { label: "Evening rush", endsAtHour: 18, percent: 20, stampTop: "Rush hour", stampBottom: "Saver" },
-  { label: "Late-night play", endsAtHour: 24, percent: 30, stampTop: "Night owl", stampBottom: "Off" },
+  { label: "Morning slots", endsAtHour: 12, percent: 25 },
+  { label: "Evening rush", endsAtHour: 18, percent: 20 },
+  { label: "Late-night play", endsAtHour: 24, percent: 30 },
 ];
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
@@ -77,41 +75,30 @@ export function TimedOffers({ venues }: { venues: VenueSummary[] }) {
     : deals;
 
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto no-scrollbar px-4 pt-1 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:overflow-visible md:px-0">
+    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:overflow-visible md:px-0">
       {sorted.map((deal, slot) => {
         const left = now ? nextIstHour(now, deal.endsAtHour) - now : null;
         const urgent = left !== null && left < 60 * 60 * 1000;
         return (
           // Keyed by position: re-sorting after load must not move the card
           // the row is snapped to (that made the row jump to its end).
-          <div key={slot} className="relative w-[88%] shrink-0 snap-start pt-3 pl-3 sm:w-[48%] md:w-auto">
-          {/* Sticker sits on the card's corner, so it never covers the photo. */}
-          <OfferStamp
-            top={deal.stampTop}
-            value={`${deal.percent}%`}
-            bottom={deal.stampBottom}
-            size={58}
-            className="absolute top-0 left-0 z-10 -rotate-12"
-          />
           <Link
+            key={slot}
             href={`/venues/${deal.venue.slug}`}
-            className="flex h-full items-stretch gap-3 overflow-hidden rounded-2xl border border-black/10 bg-white p-2 transition-colors hover:border-brand/60"
+            className="flex w-[88%] shrink-0 snap-start items-stretch overflow-hidden rounded-2xl border border-black/10 bg-white hover:border-black/25 sm:w-[48%] md:w-auto"
           >
-            <div className="relative w-24 shrink-0 overflow-hidden rounded-lg bg-zinc-100">
-              <Image src={deal.venue.primary_image_url} alt={deal.venue.name} fill sizes="96px" className="object-cover" />
+            <div className="relative w-28 shrink-0 bg-zinc-200">
+              <Image src={deal.venue.primary_image_url} alt={deal.venue.name} fill sizes="112px" className="object-cover" />
             </div>
-            <div className="flex min-w-0 flex-1 flex-col py-0.5">
-              <p className="flex items-center gap-1 text-[11px] font-semibold text-zinc-500">
-                <Clock className="h-3 w-3 text-brand" strokeWidth={2} /> {deal.label}
-              </p>
+            <div className="flex min-h-32 min-w-0 flex-1 flex-col p-3.5">
+              <p className="text-xs text-zinc-600">{deal.label}</p>
               <p className="mt-0.5 line-clamp-2 text-sm leading-snug font-bold text-black">{deal.venue.name}</p>
               <PriceTag price={deal.price} original={deal.original} unit="hr" size="sm" className="mt-1" />
               <p
-                className={`mt-auto inline-flex items-center gap-1 pt-1.5 text-xs font-semibold tabular-nums ${
-                  urgent ? "text-red-700" : "text-black"
+                className={`mt-auto pt-2 text-xs tabular-nums ${
+                  urgent ? "font-semibold text-red-700" : "text-zinc-600"
                 }`}
               >
-                <Timer className="h-3.5 w-3.5" />
                 {left === null
                   ? "Ends today"
                   : urgent
@@ -124,7 +111,6 @@ export function TimedOffers({ venues }: { venues: VenueSummary[] }) {
               </p>
             </div>
           </Link>
-          </div>
         );
       })}
     </div>

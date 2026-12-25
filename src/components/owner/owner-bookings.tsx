@@ -59,7 +59,7 @@ export function BookingRow({ booking: b }: { booking: OwnerBooking }) {
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">
         <span className="text-sm font-bold tabular-nums text-black">{formatINR(b.total_amount)}</span>
-        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tag.tone}`}>{tag.text}</span>
+        <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${tag.tone}`}>{tag.text}</span>
       </span>
       </div>
       {b.status === "PENDING_APPROVAL" && (

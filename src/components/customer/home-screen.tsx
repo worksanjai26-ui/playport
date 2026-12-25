@@ -6,12 +6,11 @@ import { SaveVenueButton } from "@/components/customer/save-venue-button";
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { LocateFixed, MapPin, Search, Star } from "lucide-react";
+import { LocateFixed, Search, Star } from "lucide-react";
 import { AdCarousel } from "@/components/customer/ad-carousel";
 import { OffersSection } from "@/components/customer/offers-section";
 import { TimedOffers } from "@/components/customer/timed-offers";
 import { LatestUpdatesFeed } from "@/components/customer/latest-updates-feed";
-import { SportTag } from "@/components/customer/sport-tag";
 import { WalletCard } from "@/components/customer/wallet-card";
 import { RateLastGame, type RateableBooking } from "@/components/customer/rate-last-game";
 import type { WalletSummary } from "@/lib/wallet";
@@ -98,45 +97,40 @@ export function HomeScreen({
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-8 px-4 pt-6 pb-10 sm:space-y-10 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-7xl space-y-10 px-4 pt-6 pb-12 sm:space-y-12 sm:px-6 sm:pt-8">
       <ShareSheet item={shareItem} onClose={() => setShareItem(null)} onNote={showToast} />
       {/* Greeting and search first, then a photo tile for each sport. */}
-      <section className="space-y-4" aria-labelledby="home-heading">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#ff6a1a] via-brand to-[#d63f00] px-5 py-6 text-white shadow-[0_18px_40px_-16px_rgba(255,85,0,0.65)] sm:px-8 sm:py-9">
-          <span aria-hidden className="absolute -right-10 -top-16 h-52 w-52 rounded-full border-[28px] border-white/10" />
-          <span aria-hidden className="absolute -bottom-20 right-24 h-40 w-40 rounded-full bg-white/10" />
-          <div className="relative">
-            {playerName && <p className="text-sm font-semibold">Hi {playerName.split(" ")[0]},</p>}
-            <h1 id="home-heading" className="mt-1 max-w-md text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">
-              What are you playing today?
-            </h1>
-            <p className="mt-2 text-sm font-medium">
-              Turfs, courts, pools and more in Chennai.
-            </p>
-            <Link
-              href="/search"
-              className="keep-light-palette mt-4 flex h-12 max-w-md items-center gap-2.5 rounded-2xl bg-white px-4 text-sm font-semibold text-zinc-600 shadow-lg active:scale-[0.98] transition-transform"
-            >
-              <Search className="h-5 w-5 shrink-0 text-brand" /> <span className="truncate">Search arenas or sports</span>
-            </Link>
-          </div>
+      <section className="space-y-6" aria-labelledby="home-heading">
+        <div>
+          {playerName && <p className="text-sm text-zinc-600">Hi {playerName.split(" ")[0]}</p>}
+          <h1 id="home-heading" className="text-2xl font-extrabold tracking-tight text-black sm:text-3xl">
+            What are you playing today?
+          </h1>
+          {/* Tablets and laptops search from the header, so this one is for phones. */}
+          <Link
+            href="/search"
+            className="mt-4 flex h-12 items-center gap-2.5 rounded-lg border border-black/15 bg-white px-3.5 text-sm text-zinc-600 md:hidden"
+          >
+            <Search className="h-5 w-5 shrink-0 text-zinc-500" /> <span className="truncate">Search arenas, sports or areas</span>
+          </Link>
         </div>
         {categories.length > 0 && (
           <nav
             aria-label="Sports"
-            className="-mx-4 flex gap-3 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-8 lg:px-0"
+            className="-mx-4 flex gap-3 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:gap-4 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-8 lg:px-0"
           >
             {categories.map((cat) => (
               <Link
                 key={cat.slug}
                 href={`/explore?category=${cat.slug}`}
-                className="group relative h-28 w-24 shrink-0 overflow-hidden rounded-2xl bg-brand shadow-md active:scale-95 transition-transform lg:h-32 lg:w-auto"
+                className="group w-20 shrink-0 rounded-lg sm:w-28 lg:w-auto"
               >
-                {cat.image_url && (
-                  <Image src={cat.image_url} alt="" fill sizes="150px" className="object-cover transition-transform duration-500 group-hover:scale-110" />
-                )}
-                <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#7a2400]/90 via-[#7a2400]/25 to-transparent" />
-                <span className="absolute inset-x-2 bottom-2 text-xs font-bold leading-tight text-[#fff]">{cat.name}</span>
+                <span className="relative block aspect-square overflow-hidden rounded-lg bg-zinc-200 lg:aspect-[4/3]">
+                  {cat.image_url && <Image src={cat.image_url} alt="" fill sizes="150px" className="object-cover" />}
+                </span>
+                <span className="mt-2 block text-xs font-semibold leading-tight text-black group-hover:underline sm:text-sm">
+                  {cat.name}
+                </span>
               </Link>
             ))}
           </nav>
@@ -157,14 +151,14 @@ export function HomeScreen({
       )}
 
       {/* Flash deals: live countdowns */}
-      <section id="offers" className="space-y-3 scroll-mt-20">
+      <section id="offers" className="space-y-4 scroll-mt-20">
         <SectionHeader title="Flash deals" href="/explore?sort=price_asc" />
         <TimedOffers venues={popularVenues} />
       </section>
 
       {/* Offers */}
       {offers.length > 0 && (
-        <section className="space-y-3">
+        <section className="space-y-4">
           <SectionHeader title="Offers for you" href="/explore?sort=price_asc" />
           <OffersSection offers={offers} savedIds={savedIds} onToggleSave={toggleSave} />
         </section>
@@ -172,7 +166,7 @@ export function HomeScreen({
 
       {/* Book again (or popular, for new users) */}
       {(hasHistory ? bookAgainVenues : popularVenues).length > 0 && (
-        <section className="space-y-3">
+        <section className="space-y-4">
           <SectionHeader
             title={hasHistory ? "Book again" : "Popular right now"}
             href={hasHistory ? "/bookings" : "/explore?sort=popular"}
@@ -185,14 +179,14 @@ export function HomeScreen({
 
       {/* Venues near you */}
       {nearbyVenues.length > 0 && (
-        <section className="space-y-3">
+        <section className="space-y-4">
           <SectionHeader title="Venues near you" href="/explore?sort=nearest" />
           {!coords && (
             <button
               type="button"
               onClick={requestLocation}
               disabled={locating}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border-[1.5px] border-brand bg-white px-3.5 text-xs font-bold text-brand disabled:opacity-50 cursor-pointer"
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-black/15 bg-white px-3.5 text-sm font-semibold text-black hover:bg-zinc-50 disabled:opacity-50 cursor-pointer"
             >
               <LocateFixed className="h-4 w-4" />
               {locating ? "Finding you…" : "Use my location"}
@@ -200,7 +194,7 @@ export function HomeScreen({
           )}
           {coords && locationLabel && (
             <p className="flex items-center gap-1 text-xs text-zinc-600">
-              <LocateFixed className="h-3.5 w-3.5 text-brand" /> Distances from {locationLabel}
+              <LocateFixed className="h-3.5 w-3.5 text-zinc-500" /> Distances from {locationLabel}
             </p>
           )}
           {locationError && (
@@ -220,7 +214,7 @@ export function HomeScreen({
 
       {/* Latest updates */}
       {updates.length > 0 && (
-        <section className="space-y-3">
+        <section className="space-y-4">
           <SectionHeader title="Latest updates" href="/community" />
           <LatestUpdatesFeed
             updates={updates}
@@ -238,45 +232,33 @@ export function HomeScreen({
 
 function VenueRail({ venues }: { venues: VenueSummary[] }) {
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3.5 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-8 lg:scroll-px-8 lg:px-8">
+    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 xl:mx-0 xl:scroll-px-0 xl:px-0">
       {venues.map((venue) => (
         <Link
           key={venue.id}
           href={`/venues/${venue.slug}`}
-          className="flex w-[76%] max-w-[290px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-black/5 bg-white shadow-lg transition-colors hover:border-brand/60 sm:w-[46%] md:w-[36%] lg:w-[270px]"
+          className="flex w-[76%] max-w-[290px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-black/10 bg-white hover:border-black/25 sm:w-[46%] md:w-[36%] lg:w-[292px] lg:max-w-none"
         >
-          <div className="relative aspect-[16/10] bg-zinc-100">
-            <Image
-              src={venue.primary_image_url}
-              alt={venue.name}
-              fill
-              sizes="240px"
-              className="object-cover"
-            />
-            <SportTag
-              slug={venue.category_slug}
-              label={venue.category_name}
-              className="absolute top-2 left-2"
-            />
+          <div className="relative aspect-[16/10] bg-zinc-200">
+            <Image src={venue.primary_image_url} alt={venue.name} fill sizes="292px" className="object-cover" />
             <div className="absolute top-2 right-2 z-[2]">
               <SaveVenueButton venueId={venue.id} venueName={venue.name} />
             </div>
           </div>
-          <div className="flex flex-1 flex-col p-3">
-            {/* Full name (wraps, never cut off) with the area right under it; price sits at the bottom so cards line up. */}
-            <p className="text-base font-semibold leading-snug text-black">{venue.name}</p>
-            <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium text-zinc-500">
-              <MapPin className="h-3 w-3 shrink-0 text-brand" strokeWidth={2.25} />
-              {venue.locality}
-              {typeof venue.distance_km === "number" && ` · ${venue.distance_km.toFixed(1)} km`}
-            </p>
-            <div className="mt-auto flex items-start justify-between gap-2 pt-2">
-              <span className="inline-flex items-center gap-1 pt-0.5 text-xs font-bold text-black">
-                <Star className="h-3.5 w-3.5 fill-brand text-brand" />
+          <div className="flex flex-1 flex-col p-4">
+            {/* Full name (wraps, never cut off), then sport and area; price sits at the bottom so cards line up. */}
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-[15px] font-bold leading-snug text-black">{venue.name}</p>
+              <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold leading-snug text-black tabular-nums">
+                <Star className="h-3.5 w-3.5 fill-brand text-brand" aria-hidden />
                 {venue.average_rating.toFixed(1)}
               </span>
-              <PriceTag price={venue.starting_price} original={venue.original_price} unit="hr" size="sm" className="text-right [&>p]:justify-end" />
             </div>
+            <p className="mt-1 mb-3 truncate text-[13px] text-zinc-600">
+              {venue.category_name} · {venue.locality}
+              {typeof venue.distance_km === "number" && ` · ${venue.distance_km.toFixed(1)} km`}
+            </p>
+            <PriceTag price={venue.starting_price} original={venue.original_price} unit="hr" size="sm" className="mt-auto" />
           </div>
         </Link>
       ))}

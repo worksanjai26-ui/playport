@@ -157,7 +157,7 @@ export function Chip({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`group inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold cursor-pointer ${
+      className={`group inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-[13px] font-semibold cursor-pointer ${
         selected
           ? "border-brand bg-brand text-white"
           : "border-black/10 bg-white text-black hover:border-black/30"

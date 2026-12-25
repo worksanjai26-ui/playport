@@ -89,7 +89,7 @@ export function MessagesSearchScreen({
 
   const row =
     "flex min-h-12 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-zinc-100 active:bg-zinc-100 cursor-pointer";
-  const heading = "px-2 text-xs font-bold uppercase tracking-wide text-zinc-500";
+  const heading = "px-2 text-xs font-bold text-zinc-500";
   const nothing = q && chatHits.length === 0 && peopleHits.length === 0 && messageHits.length === 0;
 
   return (
@@ -110,7 +110,7 @@ export function MessagesSearchScreen({
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <label className={`${leaving ? "animate-search-unshift" : "animate-search-shift"} flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-zinc-100 px-4 focus-within:ring-2 focus-within:ring-brand`}>
+        <label className={`${leaving ? "animate-search-unshift" : "animate-search-shift"} flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-black/15 bg-white px-3.5 focus-within:ring-2 focus-within:ring-brand`}>
           <Search className="h-4 w-4 shrink-0 text-zinc-600" />
           <span className="sr-only">Search messages</span>
           <input
@@ -178,7 +178,7 @@ export function MessagesSearchScreen({
                           {[p.full_name, p.favorite_sports.slice(0, 2).join(", ")].filter(Boolean).join(" • ")}
                         </span>
                       </span>
-                      <span className="inline-flex h-8 items-center gap-1 rounded-full bg-brand px-3 text-xs font-bold text-white">
+                      <span className="inline-flex h-8 items-center gap-1 rounded-xl bg-brand px-3 text-xs font-bold text-white">
                         <MessageCircle className="h-3.5 w-3.5" /> Message
                       </span>
                     </button>
@@ -286,7 +286,7 @@ export function MessagesSearchScreen({
                         </span>
                         <span className="block truncate text-xs text-zinc-500">{p.favorite_sports.slice(0, 2).join(", ") || p.full_name}</span>
                       </span>
-                      <MessageCircle className="h-4 w-4 shrink-0 text-brand" />
+                      <MessageCircle className="h-4 w-4 shrink-0 text-zinc-500" />
                     </button>
                   </li>
                 ))}

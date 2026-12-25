@@ -22,7 +22,7 @@ A sports and entertainment arena booking app for Chennai: Explore arenas, book a
 - `src/app/(customer)/`: signed-in customer pages (Home, Explore, Search, Community, Messages, Profile, Settings, Wallet, venues, updates). The layout sends signed-out visitors to `/login`.
 - `src/app/(auth)/`: login, register, forgot password. `src/app/(legal)/`: Terms and Privacy, public.
 - `src/app/owner/`, `src/app/admin/`: Owner Studio and Admin Console.
-- `src/components/customer/`: screens and cards. `src/components/ui/`: shared pieces (BottomSheet, Chip, GlideTabs, OfferStamp, PhotoCropper, Switch).
+- `src/components/customer/`: screens and cards. `src/components/ui/`: shared pieces (BottomSheet, Chip, GlideTabs, PhotoCropper, Switch).
 - `src/lib/`: coupons, booking drafts, recent searches, explore filters, forgiving search, wallet, sample data.
 - `src/services/`: server data access. Each falls back to the sample data in `src/lib/*sample-data.ts` when Supabase isn't set up.
 - `supabase/migrations/`: numbered SQL files, run by hand in the Supabase SQL editor.
@@ -30,6 +30,10 @@ A sports and entertainment arena booking app for Chennai: Explore arenas, book a
 ## Design rules
 
 - Brand orange `#FF5500` (hover `#E04800`, tint `#FFF1EA`) with white text on it. Font is Poppins.
+- Keep it plain: a neutral page (`#F7F7F8`), white cards with a hairline border, no gradients, glows, tilts, confetti, stickers or emoji. Orange is for the main action, the selected state and ratings; small icons are zinc-500.
+- One main (orange) button per card or section. Everything next to it is an outline button or a text link.
+- Corner, shadow and weight sizes are set in `@theme` in `globals.css`: 6px tags, 8px controls, 10-12px cards. Only floating things (menus, sheets, toasts) have a shadow. `font-semibold` is 500, `font-bold` 600, `font-extrabold` 700.
+- Sentence case everywhere, no all-caps labels.
 - Avoid black UI: selected states, toggles and chips are orange with white text, not black.
 - The bottom tab bar is mobile-only. Settings, chats, sheets and full-screen tools hide it (`useHideBottomNav`).
 - Phones first: check screens at 375px and 320px wide. No sideways overflow, and keep tap targets at least 44px.

@@ -284,7 +284,7 @@ export function ShareSheet({
           onClick={shareElsewhere}
           className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-black hover:bg-brand-tint cursor-pointer"
         >
-          <Share2 className="h-4.5 w-4.5 text-brand" />
+          <Share2 className="h-4.5 w-4.5 text-zinc-500" />
           Share to other apps
         </button>
         <button
@@ -292,7 +292,7 @@ export function ShareSheet({
           onClick={copyLink}
           className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-black hover:bg-brand-tint cursor-pointer"
         >
-          <Link2 className="h-4.5 w-4.5 text-brand" />
+          <Link2 className="h-4.5 w-4.5 text-zinc-500" />
           Copy link
         </button>
       </div>

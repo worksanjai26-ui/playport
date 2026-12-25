@@ -68,10 +68,7 @@ export function HomepageIntro({ children }: { children: React.ReactNode }) {
           className="pp-intro fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#0A0A0D] select-none pointer-events-none"
           style={{
             opacity: stage === "exit" ? 0 : 1,
-            filter: stage === "exit" ? "blur(10px)" : "blur(0px)",
-            transform: stage === "exit" ? "scale(1.03)" : "scale(1)",
-            transition:
-              "opacity 400ms cubic-bezier(0.22, 1, 0.36, 1), filter 400ms cubic-bezier(0.22, 1, 0.36, 1), transform 400ms cubic-bezier(0.22, 1, 0.36, 1)",
+            transition: "opacity 300ms ease-out",
           }}
         >
           <div className="flex flex-col items-center px-6">
@@ -91,7 +88,7 @@ export function HomepageIntro({ children }: { children: React.ReactNode }) {
               className="mt-3 h-[3px] w-44 overflow-hidden rounded-full bg-white/15"
               role="presentation"
             >
-              <div className="animate-intro-loader-bar h-full w-full rounded-full bg-gradient-to-r from-brand via-[#FF7A33] to-white" />
+              <div className="animate-intro-loader-bar h-full w-full bg-brand" />
             </div>
           </div>
         </div>

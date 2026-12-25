@@ -251,7 +251,7 @@ function PostFeedViewer({
 
   // Rendered on <body> so no parent on the page can hide it under the top bar.
   return createPortal(
-    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[60] flex flex-col bg-[#FAFAFA]">
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[60] flex flex-col bg-background">
       <ShareSheet item={shareItem} onClose={() => setShareItem(null)} onNote={showNote} />
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-black/5 bg-white px-2">
         <button
@@ -283,7 +283,7 @@ function PostFeedViewer({
         </div>
       </div>
       {note && (
-        <p role="status" className="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-brand px-4 py-2 text-xs font-semibold text-white">
+        <p role="status" className="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 rounded-md bg-brand px-4 py-2 text-xs font-semibold text-white">
           {note}
         </p>
       )}
@@ -308,7 +308,7 @@ export function PostGrid({
 
   if (posts.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-black/15 bg-white p-8 text-center text-sm text-zinc-500">
+      <div className="rounded-2xl border border-black/10 bg-white p-8 text-center text-sm text-zinc-500">
         {emptyText}
       </div>
     );

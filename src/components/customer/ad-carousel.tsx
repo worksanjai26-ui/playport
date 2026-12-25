@@ -77,7 +77,7 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
             href={feedHref(ad)}
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${ads.length}: ${ad.title}`}
-            className="relative aspect-[16/9] w-[88%] shrink-0 snap-center overflow-hidden rounded-2xl bg-zinc-100 md:aspect-[5/2] lg:w-[92%]"
+            className="relative aspect-[16/9] w-[88%] shrink-0 snap-center overflow-hidden rounded-2xl bg-zinc-100 md:aspect-[3/1] lg:aspect-[4/1] lg:w-full"
           >
             <Image
               src={ad.image_url}
@@ -87,18 +87,18 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
               sizes="(max-width: 768px) 100vw, 720px"
               className="object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-            <span className="absolute top-2.5 left-2.5 rounded bg-black/60 px-1.5 py-px text-[9px] font-semibold uppercase leading-[14px] tracking-wide text-white/90">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+            <span className="absolute top-2.5 left-2.5 rounded bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white">
               Ad
             </span>
             {/* No button: the whole ad opens what it advertises. */}
-            <div className="absolute inset-x-4 bottom-4">
+            <div className="absolute inset-x-4 bottom-4 sm:inset-x-6 sm:bottom-5">
               {ad.sponsor_name && (
-                <p className="text-[11px] font-semibold text-brand truncate">
+                <p className="text-xs font-semibold text-white/85 truncate">
                   {ad.sponsor_name}
                 </p>
               )}
-              <p className="mt-0.5 text-base font-bold leading-snug text-white line-clamp-2 min-[400px]:text-lg">
+              <p className="mt-0.5 text-base font-bold leading-snug text-white line-clamp-2 min-[400px]:text-lg lg:text-2xl">
                 {ad.title}
               </p>
             </div>

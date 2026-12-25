@@ -165,7 +165,7 @@ export function Select<T extends string | number>({
         onKeyDown={onKeyDown}
         className={`flex items-center gap-2 text-left cursor-pointer ${trigger}`}
       >
-        {Icon && <Icon className="h-4 w-4 shrink-0 text-brand" strokeWidth={1.75} />}
+        {Icon && <Icon className="h-4 w-4 shrink-0 text-zinc-500" strokeWidth={1.75} />}
         <span className="min-w-0 flex-1 truncate tabular-nums">{selected?.label ?? "Choose"}</span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 text-zinc-600 transition-transform duration-250 ease-[var(--ease-out-strong)] ${
@@ -192,7 +192,7 @@ export function Select<T extends string | number>({
             return (
               <li key={String(opt.value)} role="presentation">
                 {showGroup && (
-                  <p className="px-3 pt-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-600" aria-hidden>
+                  <p className="px-3 pt-2.5 pb-1 text-[11px] font-semibold text-zinc-600" aria-hidden>
                     {opt.group}
                   </p>
                 )}
@@ -212,7 +212,7 @@ export function Select<T extends string | number>({
                     <span className="block truncate">{opt.label}</span>
                     {opt.hint && <span className="block truncate text-xs font-normal text-zinc-600">{opt.hint}</span>}
                   </span>
-                  <Check className={`h-4 w-4 shrink-0 text-brand ${isSelected ? "" : "invisible"}`} strokeWidth={2.5} />
+                  <Check className={`h-4 w-4 shrink-0 text-zinc-500 ${isSelected ? "" : "invisible"}`} strokeWidth={2.5} />
                 </div>
               </li>
             );

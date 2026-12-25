@@ -39,7 +39,7 @@ export function ThemeSwitchRow({ menuItem = false }: { menuItem?: boolean }) {
     // Same look as the other menu rows (icon, bold black label).
     return (
       <div className="flex min-h-12 w-full items-center gap-3 rounded-[10px] px-3 text-sm font-semibold text-black">
-        <Moon className="h-5 w-5 text-brand" strokeWidth={1.75} />
+        <Moon className="h-5 w-5 text-zinc-500" strokeWidth={1.75} />
         <span className="flex-1">Dark theme</span>
         <Switch
           label="Dark theme"

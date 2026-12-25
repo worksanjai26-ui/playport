@@ -59,7 +59,7 @@ function Photos({ details }: { details: OwnerVenueDetails }) {
           <li key={p.id} className="relative aspect-square overflow-hidden rounded-xl bg-zinc-100">
             <Image src={p.public_url} alt="" fill sizes="120px" className="object-cover" unoptimized={p.public_url.startsWith("data:")} />
             {p.is_primary && (
-              <span className="absolute left-1 top-1 rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-bold text-white">Cover</span>
+              <span className="absolute left-1 top-1 rounded-md bg-brand px-1.5 py-0.5 text-[11px] font-bold text-white">Cover</span>
             )}
             <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1 bg-gradient-to-t from-black/50 to-transparent p-1">
               {!p.is_primary && (
@@ -134,10 +134,10 @@ export function OwnerVenueCard({ details }: { details: OwnerVenueDetails }) {
         <div className="min-w-0 flex-1">
           <p className="break-words text-base font-bold text-black">{venue.name}</p>
           <p className="flex items-start gap-1 text-xs text-zinc-600">
-            <MapPin className="mt-px h-3.5 w-3.5 shrink-0 text-brand" /> {venue.locality}
+            <MapPin className="mt-px h-3.5 w-3.5 shrink-0 text-zinc-500" /> {venue.locality}
           </p>
         </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${tag.tone}`}>{tag.text}</span>
+        <span className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-bold ${tag.tone}`}>{tag.text}</span>
       </div>
 
       {venue.approval_status !== "APPROVED" && !fixing && (

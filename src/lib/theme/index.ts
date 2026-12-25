@@ -18,7 +18,7 @@ export function setTheme(theme: Theme) {
   // Address-bar colour follows the site theme, not the phone's.
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", theme === "dark" ? "#09090B" : "#FAFAFA");
+    ?.setAttribute("content", theme === "dark" ? "#09090B" : "#FFFFFF");
   try {
     localStorage.setItem(THEME_KEY, theme);
   } catch {

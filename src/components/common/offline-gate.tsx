@@ -168,7 +168,7 @@ export function OfflineGate({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => void retryNow()}
               disabled={checking}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-bold text-brand cursor-pointer active:scale-95 transition-transform"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-white px-3.5 text-sm font-bold text-brand cursor-pointer active:scale-95 transition-transform"
             >
               <RefreshCw className={`h-4 w-4 ${checking ? "animate-spin" : ""}`} strokeWidth={2.5} />
               Retry

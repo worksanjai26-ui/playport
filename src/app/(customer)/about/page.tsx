@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, CalendarCheck, ShieldCheck, Users } from "lucide-react";
+import { CalendarCheck, ShieldCheck, Users } from "lucide-react";
 
 export const metadata = { title: "About us" };
 
@@ -30,16 +30,16 @@ export default function AboutPage() {
         instant confirmation, whether it&apos;s a 5-a-side after work or an early swim.
       </p>
 
-      {/* All three points in one white box, with the orange "Ready to play today?" below. */}
+      {/* All three points in one white box, with one button below. */}
       <ul className="mt-6 divide-y divide-black/5 rounded-2xl border border-black/10 bg-white px-5 text-black">
         {POINTS.map(({ icon: Icon, title, body }) => (
           <li key={title} className="flex gap-3.5 py-5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-white">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
               <Icon className="h-4.5 w-4.5" />
             </span>
             <span className="min-w-0">
               <span className="block text-sm font-bold">{title}</span>
-              <span className="mt-0.5 block text-xs leading-relaxed text-zinc-600">{body}</span>
+              <span className="mt-0.5 block text-[13px] leading-relaxed text-zinc-600">{body}</span>
             </span>
           </li>
         ))}
@@ -47,15 +47,9 @@ export default function AboutPage() {
 
       <Link
         href="/explore"
-        className="tactile group mt-3 flex items-center justify-between gap-4 rounded-2xl bg-brand p-5 text-white"
+        className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-xl bg-brand px-6 text-sm font-bold text-white hover:bg-brand-hover sm:w-auto"
       >
-        <span>
-          <span className="block text-sm font-bold">Ready to play today?</span>
-          <span className="block text-xs text-white/90">Browse verified arenas and reserve your slot.</span>
-        </span>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-brand">
-          <ArrowUpRight className="h-4.5 w-4.5" />
-        </span>
+        Find an arena
       </Link>
 
       <p className="mt-8 text-xs text-zinc-500">

@@ -226,7 +226,7 @@ export function RateLastGame({ booking, authorName }: { booking: RateableBooking
                       <button
                         type="button"
                         onClick={() => setPhoto(null)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 text-sm font-semibold text-red-700 active:scale-95 transition-transform cursor-pointer"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 text-sm font-semibold text-red-700 active:scale-95 transition-transform cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" /> Remove photo
                       </button>
@@ -244,7 +244,7 @@ export function RateLastGame({ booking, authorName }: { booking: RateableBooking
                     disabled={uploading}
                     className="flex h-14 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-black/20 bg-white text-sm font-semibold text-black active:scale-[0.99] transition-transform disabled:opacity-60 cursor-pointer"
                   >
-                    <Camera className={`h-5 w-5 text-brand ${uploading ? "animate-pulse" : ""}`} />
+                    <Camera className={`h-5 w-5 text-zinc-500 ${uploading ? "animate-pulse" : ""}`} />
                     {uploading ? "Uploading photo… a few seconds" : "Add a photo (optional)"}
                   </button>
                 )}
@@ -274,7 +274,7 @@ export function RateLastGame({ booking, authorName }: { booking: RateableBooking
                 </div>
 
                 <div className="mt-3 rounded-xl border border-black/10 bg-zinc-50 p-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Public preview</p>
+                  <p className="text-[11px] font-bold text-zinc-500">Public preview</p>
                   <div className="mt-2 flex items-center gap-2">
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
                       {anonymous ? <EyeOff className="h-4 w-4" /> : name[0]}

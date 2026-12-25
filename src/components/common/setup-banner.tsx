@@ -7,7 +7,7 @@ export function SetupBanner({ configured }: { configured: boolean }) {
     <div className="border-b border-brand/20 bg-brand-tint px-4 py-2 text-xs text-black">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Database className="h-3.5 w-3.5 shrink-0 text-brand" />
+          <Database className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
           <span>
             <strong className="text-black">Prototype Preview:</strong> Displaying{" "}
             <span className="text-brand font-semibold">Sample Arena Listings</span>. Add{" "}
@@ -21,7 +21,7 @@ export function SetupBanner({ configured }: { configured: boolean }) {
             in <code className="font-mono text-[11px] text-black">.env.local</code> for live auth &amp; bookings.
           </span>
         </div>
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-brand">
+        <span className="text-[11px] font-semibold text-brand">
           Multi-City Platform
         </span>
       </div>

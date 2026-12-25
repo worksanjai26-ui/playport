@@ -42,9 +42,9 @@ export function AdminShell({
           <form action="/api/auth/logout" method="post">
             <button
               type="submit"
-              className="flex w-full items-center gap-2 min-h-11 rounded-lg border border-black/10 px-3 text-sm font-semibold text-black hover:bg-brand-tint cursor-pointer"
+              className="flex w-full items-center gap-2 min-h-11 rounded-lg border border-black/10 px-3 text-sm font-semibold text-black hover:bg-zinc-100 cursor-pointer"
             >
-              <LogOut className="h-4 w-4 text-brand" /> Sign out
+              <LogOut className="h-4 w-4 text-zinc-500" /> Sign out
             </button>
           </form>
         </div>
@@ -54,8 +54,8 @@ export function AdminShell({
         <header className="border-b border-black/10 bg-white">
           <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-display text-base font-extrabold uppercase tracking-tight text-black sm:text-xl">
-                Platform Admin Console
+              <span className="text-base font-bold text-black">
+                Admin console
               </span>
               <Badge
                 variant={isAdmin ? "success" : "danger"}
@@ -70,7 +70,7 @@ export function AdminShell({
                 type="submit"
                 className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border border-black/15 px-3 py-1.5 text-xs font-bold text-black hover:bg-zinc-100 cursor-pointer"
               >
-                <LogOut className="h-3.5 w-3.5 text-brand" /> Sign out
+                <LogOut className="h-3.5 w-3.5 text-zinc-500" /> Sign out
               </button>
             </form>
           </div>

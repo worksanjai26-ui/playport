@@ -8,8 +8,8 @@
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --header-offset: var(--header-h, 64px);
   --bottom-nav-h: 64px;
-  /* A warm grey, so white cards stand out from the page. */
-  --background: #f4f1ef;
+  /* A plain neutral, so white cards and orange actions do the work. */
+  --background: #f7f7f8;
   --foreground: #09090b;
   --obsidian: #09090b;
   --carbon: #141418;
@@ -55,18 +55,28 @@
   --color-brand-tint: var(--brand-tint);
   --ease-out-strong: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Layered shadows: several soft layers read as real depth, one hard layer reads as a sticker. */
-  /* Layered shadows: a hairline contact shadow, a short soft one and a wide faint one,
-     like real light. Every shadow-* class uses these. */
-  --shadow-2xs: 0 1px 1px rgb(9 9 11 / 0.04);
-  --shadow-xs: 0 1px 1px rgb(9 9 11 / 0.04), 0 1px 3px -1px rgb(9 9 11 / 0.06);
-  --shadow-sm: 0 1px 1px rgb(9 9 11 / 0.04), 0 2px 4px -2px rgb(9 9 11 / 0.06), 0 6px 12px -6px rgb(9 9 11 / 0.06);
-  --shadow-md: 0 1px 1px rgb(9 9 11 / 0.04), 0 3px 6px -2px rgb(9 9 11 / 0.06), 0 10px 20px -8px rgb(9 9 11 / 0.08);
-  --shadow-lg: 0 1px 2px rgb(9 9 11 / 0.04), 0 4px 8px -2px rgb(9 9 11 / 0.06), 0 16px 32px -10px rgb(9 9 11 / 0.12);
-  --shadow-xl: 0 1px 2px rgb(9 9 11 / 0.04), 0 6px 12px -4px rgb(9 9 11 / 0.07), 0 24px 48px -12px rgb(9 9 11 / 0.16);
-  --shadow-2xl: 0 2px 4px rgb(9 9 11 / 0.05), 0 12px 24px -8px rgb(9 9 11 / 0.1), 0 36px 72px -18px rgb(9 9 11 / 0.24);
-  --shadow-layered: 0 0 0 1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 6px 6px -3px rgb(0 0 0 / 0.04), 0 12px 12px -6px rgb(0 0 0 / 0.04);
-  --shadow-layered-lg: 0 0 0 1px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.05), 0 6px 6px -3px rgb(0 0 0 / 0.05), 0 12px 12px -6px rgb(0 0 0 / 0.05), 0 24px 24px -12px rgb(0 0 0 / 0.06), 0 48px 48px -24px rgb(0 0 0 / 0.06);
+  /* Type weights. Two do most of the work: 500 for labels, 600 for headings and prices.
+     Only the wordmark and big page titles reach 700. */
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 700;
+  /* Corners: 6px for tags, 8px for controls, 10-12px for cards and sheets. */
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 12px;
+  /* Shadows. Cards sit flat on a hairline border; only things that float (menus, sheets,
+     dialogs, toasts) cast a real shadow. */
+  --shadow-2xs: 0 0 0 0 transparent;
+  --shadow-xs: 0 1px 2px rgb(9 9 11 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(9 9 11 / 0.05);
+  --shadow-md: 0 1px 3px rgb(9 9 11 / 0.1);
+  --shadow-lg: 0 4px 16px -2px rgb(9 9 11 / 0.12);
+  --shadow-xl: 0 8px 24px -4px rgb(9 9 11 / 0.14);
+  --shadow-2xl: 0 16px 40px -8px rgb(9 9 11 / 0.2);
+  --shadow-layered: 0 1px 2px rgb(9 9 11 / 0.08);
+  --shadow-layered-lg: 0 0 0 1px rgb(9 9 11 / 0.04), 0 8px 24px -4px rgb(9 9 11 / 0.14);
   --font-sans: "Poppins", "Poppins Fallback", system-ui, Arial, sans-serif;
   --font-display: "Poppins", "Poppins Fallback", system-ui, Arial, sans-serif;
   --font-mono: "Poppins", "Poppins Fallback", system-ui, Arial, sans-serif;
@@ -110,7 +120,7 @@ body {
 
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: 0.01em;
+  letter-spacing: -0.01em;
 }
 
 .font-mono-tech {
@@ -441,7 +451,7 @@ html[data-bottom-nav="hidden"] .bottom-nav {
   to { background-position: 200% 0; }
 }
 .skeleton {
-  border-radius: 0.75rem;
+  border-radius: 8px;
   background: linear-gradient(90deg, var(--color-zinc-100) 25%, var(--color-zinc-200) 37%, var(--color-zinc-100) 63%);
   background-size: 400% 100%;
   animation: shimmer 1.2s ease-in-out infinite;
@@ -629,7 +639,8 @@ html[data-intro-seen] .pp-intro { display: none; }
 html[data-intro-seen] .pp-intro-content { opacity: 1 !important; transition: none !important; }
 html.dark .badge-accent { color: var(--color-brand); }
 html.dark .maplibregl-canvas { filter: brightness(0.8) contrast(1.1); }
-html.dark img { opacity: 0.94; }
+/* The gallery hides its other photos with opacity-0, which this must not undo. */
+html.dark img:not(.opacity-0) { opacity: 0.94; }
 
 /* Smooth swap when toggling (skipped for reduced motion) */
 @media (prefers-reduced-motion: no-preference) {
@@ -668,79 +679,30 @@ html.dark img { opacity: 0.94; }
 .stagger-rows > *:nth-child(6) { animation-delay: 200ms; }
 .stagger-rows > *:nth-child(n + 7) { animation-delay: 240ms; }
 
-/* Reveal with masks: wiped in from the bottom edge as it scrolls into view. */
-.reveal-mask[data-pending] { clip-path: inset(0 0 100% 0); opacity: 0.001; }
-.reveal-mask {
-  transition: clip-path 700ms var(--ease-out-strong), opacity 400ms var(--ease-out-strong);
-  clip-path: inset(0 0 0 0);
-}
-
-/* Tactile buttons: anticipation on press (sink + squash), spring follow-through on release. */
+/* Buttons: a small, quick press. */
 .tactile {
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 4px 10px -4px rgb(0 0 0 / 0.16);
   transition: scale 160ms var(--ease-out-strong), translate 160ms var(--ease-out-strong), box-shadow 180ms var(--ease-out-strong), background-color 150ms;
 }
 .tactile:active:not(:disabled) {
   scale: 0.985;
-  translate: 0 1px;
   transition-duration: 90ms;
 }
 
-/* Squash and stretch: it squashes flat as it's hit, stretches tall on the rebound, then settles.
-   Small amounts, so it reads as springy rather than cartoonish. */
+/* A small pop when something is switched on. */
 @keyframes squashStretch {
-  0% { transform: scale(1, 1); }
-  22% { transform: scale(1.18, 0.82); }
-  48% { transform: scale(0.9, 1.14); }
-  72% { transform: scale(1.04, 0.97); }
-  100% { transform: scale(1, 1); }
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
-.animate-squash { animation: squashStretch 420ms var(--ease-out-strong); }
+.animate-squash { animation: squashStretch 220ms var(--ease-out-strong); }
 
-/* Wishlist heart: a quick overshoot pop, with a ring and sparks bursting out behind it. */
+/* Wishlist heart: a quick pop. */
 @keyframes heartPop {
-  0% { transform: scale(1, 1); }
-  20% { transform: scale(0.82, 0.7); }   /* anticipation: crouches down first */
-  50% { transform: scale(1.22, 1.38); }  /* stretches as it springs up */
-  72% { transform: scale(1.12, 0.96); }  /* squashes as it lands */
-  100% { transform: scale(1, 1); }
+  0% { transform: scale(1); }
+  40% { transform: scale(1.18); }
+  100% { transform: scale(1); }
 }
-.animate-heart-pop { animation: heartPop 450ms var(--ease-out-strong); }
-.heart-burst {
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  pointer-events: none;
-  border: 2px solid var(--color-brand, #ff5500);
-  animation: heartRing 500ms var(--ease-out-strong) forwards;
-}
-.heart-burst::before,
-.heart-burst::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-  border-radius: 9999px;
-  /* Six small dots around the heart. */
-  background:
-    radial-gradient(circle, #ff5500 2px, transparent 2.5px) 50% 0 / 6px 6px no-repeat,
-    radial-gradient(circle, #ff5500 2px, transparent 2.5px) 100% 30% / 6px 6px no-repeat,
-    radial-gradient(circle, #ff5500 2px, transparent 2.5px) 100% 75% / 6px 6px no-repeat,
-    radial-gradient(circle, #ff5500 2px, transparent 2.5px) 50% 100% / 6px 6px no-repeat,
-    radial-gradient(circle, #ff5500 2px, transparent 2.5px) 0 75% / 6px 6px no-repeat,
-    radial-gradient(circle, #ff5500 2px, transparent 2.5px) 0 30% / 6px 6px no-repeat;
-  animation: heartSparks 550ms var(--ease-out-strong) forwards;
-}
-.heart-burst::after { inset: -2px; transform: rotate(30deg); animation-delay: 40ms; }
-@keyframes heartRing {
-  from { transform: scale(0.4); opacity: 0.9; }
-  to { transform: scale(1.6); opacity: 0; border-width: 0; }
-}
-@keyframes heartSparks {
-  0% { transform: scale(0.5); opacity: 0; }
-  30% { opacity: 1; }
-  100% { transform: scale(1.5); opacity: 0; }
-}
-
+.animate-heart-pop { animation: heartPop 240ms var(--ease-out-strong); }
 @keyframes pinDrop {
   0% { transform: translateY(-10px); opacity: 0; }
   100% { transform: translateY(0); opacity: 1; }
@@ -775,42 +737,13 @@ html[data-header="hidden"] { --header-offset: 0px; }
 .nav-progress { transform-origin: left; animation: navProgress 2.5s var(--ease-out-strong) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .stagger-rows > *, .animate-squash, .animate-heart-pop, .heart-burst, .heart-burst::before, .heart-burst::after, .animate-pin-drop, .animate-pin-ripple, .animate-focus-ring, .stage-in, .nav-progress { animation: none !important; }
-  .reveal-mask, .site-header, .sticky-under-header, .tactile, .press-hold { transition: none !important; }
-  .reveal-mask[data-pending] { clip-path: none; opacity: 1; }
+  .stagger-rows > *, .animate-squash, .animate-heart-pop, .animate-pin-drop, .animate-pin-ripple, .animate-focus-ring, .stage-in, .nav-progress { animation: none !important; }
+  .site-header, .sticky-under-header, .tactile, .press-hold { transition: none !important; }
 }
 
-/* Like: a quick burst of sparks around the heart. */
-.like-sparkle {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  pointer-events: none;
-}
-.like-sparkle i {
-  position: absolute;
-  left: -2px;
-  top: -2px;
-  width: 4px;
-  height: 4px;
-  border-radius: 9999px;
-  background: var(--color-brand, #ff5500);
-  transform: rotate(var(--a)) translateY(0) scale(1);
-  opacity: 0;
-  animation: like-spark 560ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
-}
-.like-sparkle i:nth-child(even) {
-  width: 3px;
-  height: 3px;
-  background: #ffb020;
-  animation-delay: 40ms;
-}
 @keyframes photo-like-fade {
   0%, 60% { opacity: 1; }
   100% { opacity: 0; }
-}
-@keyframes like-spark {
-  0% { opacity: 1; transform: rotate(var(--a)) translateY(-6px) scale(1); }
-  100% { opacity: 0; transform: rotate(var(--a)) translateY(-17px) scale(0.3); }
 }
 /* Big heart that pops over a photo on double-tap. */
 .photo-like-burst {
@@ -830,7 +763,6 @@ html[data-header="hidden"] { --header-offset: 0px; }
   100% { opacity: 0; transform: scale(1) translateY(-10px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .like-sparkle { display: none; }
   .photo-like-burst { animation: photo-like-fade 600ms ease forwards; }
 }
 
@@ -851,17 +783,17 @@ html[data-header="hidden"] { --header-offset: 0px; }
 .playport-map-pin {
   background: #ff5500;
   color: #fff;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  font: 800 11px/1.3 var(--font-poppins, Poppins), system-ui, sans-serif;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font: 600 11px/1.3 var(--font-poppins, Poppins), system-ui, sans-serif;
   border: 2px solid #fff;
   white-space: nowrap;
-  box-shadow: 0 4px 12px rgb(255 85 0 / 0.35);
+  box-shadow: 0 1px 3px rgb(9 9 11 / 0.3);
   cursor: pointer;
   transition: scale 150ms var(--ease-out-strong);
 }
 .playport-map-pin:active { scale: 0.94; }
-.maplibregl-popup-content { border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+.maplibregl-popup-content { border-radius: 10px; padding: 10px 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
 .playport-map-card { display: flex; flex-direction: column; gap: 2px; font-family: var(--font-poppins, Poppins), system-ui, sans-serif; }
 .playport-map-card strong { font-size: 13px; color: #09090b; }
 .playport-map-card span { font-size: 12px; color: #52525b; }
@@ -960,20 +892,6 @@ html[data-header="hidden"] { --header-offset: 0px; }
 }
 
 /* =========================================================
-   PRESS: squash and stretch on orange buttons. Pressing squashes the button a little;
-   letting go springs it back past round (a small stretch) before it settles.
-   ========================================================= */
-:is(button, a).bg-brand:not(:disabled),
-.squishy:not(:disabled) {
-  transition: transform 460ms cubic-bezier(0.3, 1.8, 0.45, 1), background-color 150ms, box-shadow 180ms;
-}
-:is(button, a).bg-brand:not(:disabled):active,
-.squishy:not(:disabled):active {
-  transform: scale(1.025, 0.93);
-  transition: transform 90ms ease-out, background-color 150ms;
-}
-
-/* =========================================================
    ANTICIPATION: a small wind-up in the opposite direction before the move,
    so the eye knows where it's about to go.
    ========================================================= */
@@ -1007,48 +925,8 @@ html[data-header="hidden"] { --header-offset: 0px; }
 }
 .group:active .lift-go { animation: liftAnticipate 260ms var(--ease-out-strong) forwards; }
 
-/* =========================================================
-   MASK REVEALS: photos are uncovered by a mask sliding off them, with a slight
-   zoom settling at the same time, instead of just fading in.
-   ========================================================= */
-/* --mask-r keeps rounded corners rounded while the mask moves. */
-@keyframes maskReveal {
-  from { clip-path: inset(0 0 100% 0 round var(--mask-r, 0px)); }
-  to { clip-path: inset(0 0 0 0 round var(--mask-r, 0px)); }
-}
-@keyframes maskZoom {
-  from { transform: scale(1.12); }
-  to { transform: scale(1); }
-}
-/* On load: the photo that greets you (an arena's main photo). */
-.mask-reveal { animation: maskReveal 700ms cubic-bezier(0.65, 0, 0.35, 1) backwards; }
-.mask-reveal > img { animation: maskZoom 1100ms var(--ease-out-strong) backwards; }
-/* While scrolling: each photo reveals as it comes up the screen. Browsers that can't tie
-   motion to scrolling just show the photo. The card around it must use overflow: clip,
-   not hidden: "hidden" makes the card its own scroll box, and the reveal would never move. */
-@supports (animation-timeline: view()) {
-  .mask-reveal-scroll {
-    animation: maskReveal linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 70%;
-  }
-}
-/* Headings: the words are wiped in left to right through a soft-edged mask. */
-@keyframes textMask {
-  from { mask-position: 100% 0; }
-  to { mask-position: 0 0; }
-}
-.mask-reveal-text {
-  mask-image: linear-gradient(90deg, #000 40%, transparent 60%);
-  mask-size: 260% 100%;
-  mask-position: 0 0;
-  animation: textMask 650ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  :is(button, a).bg-brand:not(:disabled):active, .squishy:not(:disabled):active { transform: none; }
-  .group .arrow-go, .group .lift-go, .animate-plane-launch, .animate-plane-loop,
-  .mask-reveal, .mask-reveal > img, .mask-reveal-scroll, .mask-reveal-scroll > img, .mask-reveal-text { animation: none !important; }
+  .group .arrow-go, .group .lift-go, .animate-plane-launch, .animate-plane-loop { animation: none !important; }
 }
 
 /* =========================================================
@@ -1059,33 +937,3 @@ html[data-header="hidden"] { --header-offset: 0px; }
    ========================================================= */
 .optical-send { translate: -0.06em 0.06em; }
 .optical-heart { translate: 0 0.04em; }
-
-/* =========================================================
-   FILLED ICONS, everywhere: badge-style icons (shield, check circle, clock, verified,
-   offer) are drawn solid in their colour with the mark inside cut out in white,
-   so they read as badges, not outlines. On an orange or black surface the inner mark
-   takes that surface's colour instead, so it never disappears.
-   ========================================================= */
-:is(.lucide-shield-check, .lucide-circle-check, .lucide-clock, .lucide-badge-check, .lucide-badge-percent) > :first-child {
-  fill: currentColor;
-}
-:is(.lucide-shield-check, .lucide-circle-check, .lucide-clock, .lucide-badge-check, .lucide-badge-percent) > :not(:first-child) {
-  stroke: var(--icon-cut, #fff);
-}
-:is(.bg-brand, .bg-brand-hover) { --icon-cut: var(--color-brand); }
-:is(.bg-black, .bg-zinc-900, .bg-zinc-950, .bg-obsidian, .bg-carbon) { --icon-cut: #09090b; }
-
-/* Sport-colour sprinkles behind arenas: soft washes plus randomly scattered confetti.
-   sportSprinkle() in src/lib/sport-colour.ts sets the variables. Plain background images,
-   so nothing is layered over or under the page's sheets and bars. */
-.sport-sprinkle {
-  --wash: color-mix(in srgb, var(--sport) 11%, transparent);
-  background-image:
-    var(--sprinkle-a),
-    var(--sprinkle-b),
-    radial-gradient(ellipse 60% 45% at 0% 0%, var(--wash), transparent 70%),
-    radial-gradient(ellipse 55% 40% at 100% 35%, var(--wash), transparent 70%),
-    radial-gradient(ellipse 70% 40% at 10% 100%, var(--wash), transparent 70%);
-  background-size: 431px 431px, 587px 587px, 100% 100%, 100% 100%, 100% 100%;
-  background-position: 0 0, 173px 211px, 0 0, 0 0, 0 0;
-}
