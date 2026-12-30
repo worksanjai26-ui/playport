@@ -277,7 +277,7 @@ export async function getAdminSnapshot() {
           await Promise.all([
             adminClient
               .from("users")
-              .select("id, full_name, email, phone, account_status, created_at, user_roles(role)")
+              .select("id, full_name, email, phone, account_status, created_at, user_roles!user_id(role)")
               .is("deleted_at", null)
               .order("created_at", { ascending: false })
               .limit(100),
@@ -401,6 +401,11 @@ export async function getAdminSnapshot() {
         // fallback cleanly to local sample/dev state
       }
     }
+  }
+
+  // Never show sample people as if they were real.
+  if (isSupabaseConfigured() && process.env.NODE_ENV === "production") {
+    throw new Error("The admin panel couldn't read the database.");
   }
 
   const local = await readPrototypeAdminStateAsync();

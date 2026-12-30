@@ -1,17 +1,18 @@
+import { redirect } from "next/navigation";
 import { AdminConsoleClient, type AdminSection } from "@/components/admin/admin-console-client";
 import { getAdminSnapshot } from "@/services/admin.service";
 import { getAdminSession } from "@/services/auth.service";
 
 export async function renderAdminSection(section: AdminSection) {
-  const [session, snapshot] = await Promise.all([
-    getAdminSession(),
-    getAdminSnapshot(),
-  ]);
+  // Checked here too, before reading anything: a page can be asked for without its layout.
+  const session = await getAdminSession();
+  if (!session) redirect("/login?portal=owner");
+  const snapshot = await getAdminSnapshot();
 
   return (
     <AdminConsoleClient
       section={section}
-      adminEmail={session?.email ?? "admin"}
+      adminEmail={session.email}
       initialUsers={snapshot.users}
       initialOwners={snapshot.owners}
       initialBookings={snapshot.bookings}
