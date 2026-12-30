@@ -12,9 +12,14 @@ const UNIT: Partial<Record<VenueSummary["pricing_rules"][number]["pricing_model"
   PER_PERSON: "person",
 };
 
+/** What an arena's price is for: an hour, a day, a game or a person. */
+export function priceUnit(venue: VenueSummary): string {
+  const model = venue.pricing_rules[0]?.pricing_model;
+  return (model && UNIT[model]) ?? "hr";
+}
+
 /** An arena in a list. The whole card opens the arena; Book jumps straight to its slots. */
 export function VenueCard({ venue }: { venue: VenueSummary }) {
-  const model = venue.pricing_rules[0]?.pricing_model;
   return (
     <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-black/10 bg-white transition-colors hover:border-black/25 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-brand">
       <div className="relative aspect-[16/10] w-full bg-zinc-200">
@@ -22,7 +27,7 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
           src={venue.primary_image_url}
           alt={venue.name}
           fill
-          sizes="(max-width: 640px) 82vw, 320px"
+          sizes="(max-width: 640px) 94vw, 320px"
           className="object-cover"
         />
         <div className="absolute right-2 top-2 z-[2]">
@@ -58,7 +63,7 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
             price={venue.starting_price}
             original={venue.original_price}
             size="sm"
-            unit={(model && UNIT[model]) ?? "hr"}
+            unit={priceUnit(venue)}
           />
           <Link href={`/venues/${venue.slug}#book`} aria-label={`Book ${venue.name}`} className="relative z-[2] shrink-0">
             <Button size="sm" variant="accent" className="h-11 px-5 lg:h-9 lg:px-4" tabIndex={-1}>

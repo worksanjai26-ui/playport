@@ -32,6 +32,9 @@ function escapeHtml(text: string) {
  * Venue map: orange price pins; tapping one opens a small card with the
  * venue's name and a link. Fits all pins on load. Two-finger / ctrl-scroll
  * to zoom so the page still scrolls past it.
+ *
+ * The map (270 KB) is only fetched and drawn when it is about to come on screen, so a map that is
+ * further down, or hidden on phones, costs nothing.
  */
 export function MapView({
   centerLat = 13.0418,
@@ -42,8 +45,24 @@ export function MapView({
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [failed, setFailed] = useState(false);
+  const [near, setNear] = useState(false);
 
   useEffect(() => {
+    if (!containerRef.current) return;
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        seen.disconnect();
+        setNear(true);
+      },
+      { rootMargin: "300px" }
+    );
+    seen.observe(containerRef.current);
+    return () => seen.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!near) return;
     let map: import("maplibre-gl").Map | null = null;
     let cancelled = false;
 
@@ -94,7 +113,7 @@ export function MapView({
       cancelled = true;
       map?.remove();
     };
-  }, [centerLat, centerLng, zoom, markers]);
+  }, [near, centerLat, centerLng, zoom, markers]);
 
   return (
     <div

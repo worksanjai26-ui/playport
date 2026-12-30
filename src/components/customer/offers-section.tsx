@@ -4,7 +4,8 @@ import { useState } from "react";
 import { PriceTag } from "@/components/ui/price-tag";
 import Image from "next/image";
 import Link from "next/link";
-import { Bookmark, Check, Copy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
+import { SaveIcon } from "@/components/ui/toggle-icon";
 import { saveClaimedCode } from "@/lib/claimed-code";
 import { Button } from "@/components/ui/button";
 import type { FeedItem } from "@/types";
@@ -33,13 +34,13 @@ export function OffersSection({
   }
 
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:overflow-visible md:px-0">
+    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:overflow-visible md:px-0">
       {offers.map((offer) => {
         const isSaved = Boolean(savedIds[offer.id]);
         return (
           <div
             key={offer.id}
-            className="group relative flex w-[82%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-black/10 bg-white transition-colors hover:border-black/25 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-brand sm:w-[46%] md:w-auto"
+            className="group relative peek-card flex shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-black/10 bg-white transition-colors hover:border-black/25 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-brand sm:w-[46%] md:w-auto"
           >
             <div className="relative h-36 w-full bg-zinc-200">
               <Image
@@ -58,10 +59,10 @@ export function OffersSection({
                 type="button"
                 onClick={() => onToggleSave(offer.id)}
                 aria-label="Save offer"
-                className="keep-light-palette absolute top-2 right-2 z-[2] flex h-11 w-11 items-center justify-center cursor-pointer"
+                className="keep-light-palette absolute top-2 right-2 z-[2] flex h-11 w-11 items-center justify-center active:scale-100 cursor-pointer"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-black shadow-sm">
-                  <Bookmark className={`h-4 w-4 ${isSaved ? "fill-brand text-brand" : ""}`} />
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black shadow-sm">
+                  <SaveIcon active={isSaved} />
                 </span>
               </button>
             </div>

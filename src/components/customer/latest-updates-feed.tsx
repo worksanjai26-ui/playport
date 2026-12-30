@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { Squash } from "@/components/ui/squash";
 import Link from "next/link";
-import { ArrowRight, Bookmark, Heart, Share } from "lucide-react";
+import { ArrowRight, Share } from "lucide-react";
+import { LikeIcon, SaveIcon } from "@/components/ui/toggle-icon";
 import { Badge } from "@/components/ui/badge";
 import type { FeedItem } from "@/types";
 import { feedHref, feedLabel } from "@/lib/feed-link";
@@ -77,32 +77,29 @@ export function LatestUpdatesFeed({
                   <button
                     type="button"
                     onClick={() => onToggleLike(update.id)}
-                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold cursor-pointer ${
-                      liked
-                        ? "bg-brand-tint text-black"
-                        : "text-zinc-600 hover:bg-zinc-100"
+                    aria-label={liked ? "Unlike update" : "Like update"}
+                    aria-pressed={liked}
+                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold active:scale-100 cursor-pointer ${
+                      liked ? "text-black" : "text-zinc-600"
                     }`}
                   >
-                    <Squash active={liked}><Heart className={`h-3.5 w-3.5 ${liked ? "fill-brand" : ""}`} /></Squash>
+                    <LikeIcon active={liked} />
                     <span className="tabular-nums">{likes}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onToggleSave(update.id)}
                     aria-label="Save update"
-                    className={`inline-flex h-8 w-8 items-center justify-center rounded-xl cursor-pointer ${
-                      saved
-                        ? "bg-brand-tint text-black"
-                        : "text-zinc-600 hover:bg-zinc-100"
-                    }`}
+                    aria-pressed={saved}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-zinc-600 active:scale-100 cursor-pointer"
                   >
-                    <Bookmark className={`h-3.5 w-3.5 ${saved ? "fill-brand" : ""}`} />
+                    <SaveIcon active={saved} />
                   </button>
                   <button
                     type="button"
                     onClick={() => onShare(update)}
                     aria-label="Share update"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100 cursor-pointer"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 cursor-pointer"
                   >
                     <Share className="h-3.5 w-3.5" />
                   </button>

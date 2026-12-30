@@ -36,15 +36,15 @@ export function NotifyAsk() {
   }
 
   return (
-    <div className="rounded-2xl border border-black/10 bg-white p-4 text-left">
+    <div className="rounded-2xl border border-black/10 p-4 text-left">
       <p className="flex items-center gap-2 text-sm font-bold text-black">
-        <Bell className="h-4 w-4 text-zinc-500" /> Get updates about this booking?
+        <Bell className="h-4 w-4 shrink-0 text-zinc-500" /> Get updates about this booking?
       </p>
       <p className="mt-1 text-xs text-zinc-600">We&apos;ll tell you if the arena changes or cancels your slot.</p>
       <div className="mt-3 flex gap-2">
         <Button
           type="button"
-          variant="accent"
+          variant="outline"
           className="flex-1"
           loading={asking}
           onClick={async () => {
@@ -56,7 +56,7 @@ export function NotifyAsk() {
             }
           }}
         >
-          Turn on updates
+          Turn on
         </Button>
         <Button type="button" variant="ghost" onClick={() => setPerm("denied")} className="px-3">
           Not now

@@ -15,12 +15,15 @@ export function BottomSheet({
   title,
   children,
   footer,
+  closeInstantly = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  /** For menus: no closing animation. */
+  closeInstantly?: boolean;
 }) {
   // Stay on screen while the close animation plays, then unmount.
   const [shown, setShown] = useState(open);
@@ -29,7 +32,10 @@ export function BottomSheet({
     setShown(true);
     setClosing(false);
   }
-  if (!open && shown && !closing) setClosing(true);
+  if (!open && shown && !closing) {
+    if (closeInstantly) setShown(false);
+    else setClosing(true);
+  }
 
   const panelRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; t: number; dy: number; v: number } | null>(null);
@@ -103,7 +109,7 @@ export function BottomSheet({
         tabIndex={-1}
         onClick={onClose}
         data-closing={closing || undefined}
-        className="sheet-backdrop absolute inset-0 bg-black/50 active:scale-100 cursor-default"
+        className="sheet-backdrop absolute inset-0 bg-black/40 backdrop-blur-sm active:scale-100 cursor-default"
       />
       <div
         ref={panelRef}
@@ -113,7 +119,7 @@ export function BottomSheet({
           setShown(false);
           setClosing(false);
         }}
-        className="sheet-panel relative flex max-h-[85dvh] short:max-h-[94dvh] w-full max-w-lg flex-col rounded-t-[20px] bg-white pb-safe shadow-2xl sm:rounded-[20px]"
+        className="sheet-panel relative flex max-h-[85dvh] short:max-h-[94dvh] w-full max-w-lg flex-col rounded-t-[32px] bg-white pb-safe shadow-2xl sm:rounded-[32px]"
       >
         <div
           onPointerDown={onPointerDown}
@@ -157,10 +163,10 @@ export function Chip({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`group inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-[13px] font-semibold cursor-pointer ${
+      className={`group inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-4 text-[13px] font-semibold cursor-pointer ${
         selected
           ? "border-brand bg-brand text-white"
-          : "border-black/10 bg-white text-black hover:border-black/30"
+          : "border-transparent bg-zinc-200/70 text-black hover:bg-zinc-200"
       }`}
     >
       {children}

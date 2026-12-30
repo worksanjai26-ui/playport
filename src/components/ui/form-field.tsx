@@ -21,7 +21,8 @@ export function FormField({
   id: string;
   label: string;
   hint?: string;
-  error?: string;
+  /** Text, or text with a link such as "Sign in instead". */
+  error?: React.ReactNode;
   /** Small extra on the hint line, e.g. "Forgot password?" or "Available". */
   aside?: React.ReactNode;
   above?: React.ReactNode;

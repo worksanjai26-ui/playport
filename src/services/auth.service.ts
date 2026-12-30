@@ -1,5 +1,7 @@
+import { cache } from "react";
 import { getAdminCookieSession, isAllowlistedAdminEmail } from "@/lib/admin-auth";
 import { getUserCookieSession } from "@/lib/portal-auth";
+import { adminSiteReady, isAdminSite } from "@/lib/admin-site";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { UserRole } from "@/types";
@@ -16,8 +18,9 @@ export interface AuthenticatedContext {
  * Resolves the current user and authoritative roles from Supabase Auth + public.user_roles,
  * or verified signed local portal cookies when Supabase is not configured.
  * Never trusts roles sent by the browser and never auto-authenticates a demo user.
+ * Checked once per page load: the layout and the page share the answer.
  */
-export async function getAuthenticatedUser(): Promise<AuthenticatedContext | null> {
+export const getAuthenticatedUser = cache(async (): Promise<AuthenticatedContext | null> => {
   if (!isSupabaseConfigured()) {
     const localSession = await getUserCookieSession();
     if (!localSession) return null;
@@ -61,7 +64,7 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedContext | nul
     roles: roles.length > 0 ? roles : ["CUSTOMER"],
     supabaseConfigured: true,
   };
-}
+});
 
 export function hasRole(ctx: AuthenticatedContext | null, role: UserRole): boolean {
   if (!ctx) return false;
@@ -71,13 +74,19 @@ export function hasRole(ctx: AuthenticatedContext | null, role: UserRole): boole
 /**
  * Authoritative Admin session check for /admin/* routes and /api/admin/* endpoints.
  * Requires either an active Supabase ADMIN account OR a verified signed HttpOnly admin
- * session cookie matching an authorized admin allowlist email.
+ * session cookie matching an authorized admin allowlist email. Checked once per page load.
  */
-export async function getAdminSession(): Promise<{
+export const getAdminSession = cache(async (): Promise<{
   email: string;
   userId: string;
   fullName: string;
-} | null> {
+} | null> => {
+  // On the admin link, only its own sign-in counts. Player and owner accounts don't, whatever their role.
+  if (isAdminSite()) {
+    const session = adminSiteReady() ? await getAdminCookieSession() : null;
+    return session && { email: session.email, userId: "admin-session", fullName: "Platform Administrator" };
+  }
+
   const authUser = await getAuthenticatedUser();
   if (authUser && hasRole(authUser, "ADMIN")) {
     return {
@@ -105,4 +114,4 @@ export async function getAdminSession(): Promise<{
   }
 
   return null;
-}
+});

@@ -1,3 +1,4 @@
+import { isAdminSite } from "@/lib/admin-site";
 import fs from "node:fs";
 import path from "node:path";
 import { getAdminAllowlistEmails } from "@/lib/admin-auth";
@@ -265,6 +266,19 @@ function appendAudit(state: LocalAdminState, actorEmail: string, action: string,
   state.audits = state.audits.slice(0, 50);
 }
 
+/** Writes one line in the audit trail for something done outside this file. */
+export async function logAdminAction(actorEmail: string, action: string, entityType: string, entityId: string, note = "") {
+  if (isSupabaseConfigured()) {
+    await createAdminSupabaseClient()
+      ?.from("audit_logs")
+      .insert({ action, entity_type: entityType, entity_id: entityId, details: { actor: actorEmail, note } });
+    return;
+  }
+  const state = await readPrototypeAdminStateAsync();
+  appendAudit(state, actorEmail, action, note || `${entityType}:${entityId}`);
+  await writePrototypeAdminStateAsync(state);
+}
+
 export async function getAdminSnapshot() {
   const { primaryEmails, extraEmails, allEmails } = await getAdminAllowlistEmails();
   const gdriveStatus = getGoogleDriveStatus();
@@ -277,7 +291,7 @@ export async function getAdminSnapshot() {
           await Promise.all([
             adminClient
               .from("users")
-              .select("id, full_name, email, phone, account_status, created_at, user_roles(role)")
+              .select("id, full_name, email, phone, account_status, created_at, user_roles!user_id(role)")
               .is("deleted_at", null)
               .order("created_at", { ascending: false })
               .limit(100),
@@ -401,6 +415,11 @@ export async function getAdminSnapshot() {
         // fallback cleanly to local sample/dev state
       }
     }
+  }
+
+  // The admin link must never show sample people as if they were real.
+  if ((isSupabaseConfigured() && process.env.NODE_ENV === "production") || (isAdminSite() && process.env.VERCEL)) {
+    throw new Error("The admin panel couldn't read the database.");
   }
 
   const local = await readPrototypeAdminStateAsync();

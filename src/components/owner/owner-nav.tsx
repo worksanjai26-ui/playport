@@ -41,7 +41,7 @@ export function OwnerTitle() {
   const pathname = usePathname();
   const item = ALL.find((i) => isOn(pathname, i.href));
   return (
-    <h1 className="truncate text-lg font-bold text-black">{item?.label === "Home" ? "Owner Studio" : item?.label ?? "Owner Studio"}</h1>
+    <h1 className="truncate text-xl! font-bold tracking-[-0.03em]! text-black">{item?.label === "Home" ? "Owner Studio" : item?.label ?? "Owner Studio"}</h1>
   );
 }
 
@@ -85,7 +85,7 @@ export function OwnerSidebar({ name, email }: { name: string; email: string | nu
           <p className="truncate font-bold text-black">{name}</p>
           {email && <p className="truncate">{email}</p>}
         </div>
-        <SignOutButton className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-sm font-semibold text-black hover:bg-zinc-100 cursor-pointer" />
+        <SignOutButton className="flex min-h-11 w-full items-center gap-2 rounded-full px-3 text-sm font-semibold text-black hover:bg-zinc-100 cursor-pointer" />
       </div>
     </>
   );
@@ -98,13 +98,13 @@ export function OwnerTabBar({ name, email }: { name: string; email: string | nul
   const moreActive = MORE.some((i) => isOn(pathname, i.href));
 
   const tab = (active: boolean) =>
-    `relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
+    `relative isolate flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
       active ? "text-brand" : "text-zinc-600"
     }`;
   const bar = (active: boolean) => (
     <span
       aria-hidden="true"
-      className={`absolute top-0 h-0.5 w-10 ${active ? "bg-brand" : "bg-transparent"}`}
+      className={`absolute bottom-1 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-full bg-brand ${active ? "" : "opacity-0"}`}
     />
   );
 
@@ -112,7 +112,7 @@ export function OwnerTabBar({ name, email }: { name: string; email: string | nul
     <>
       <nav
         aria-label="Owner sections"
-        className="bottom-nav fixed inset-x-0 bottom-0 z-50 border-t border-black/10 bg-white pb-safe lg:hidden"
+        className="bottom-nav frosted fixed inset-x-0 bottom-0 z-50 border-t border-black/5 pb-safe lg:hidden"
       >
         <div className="mx-auto grid h-[var(--bottom-nav-h)] max-w-xl grid-cols-5 items-stretch px-2 sm:px-4">
           {TABS.map((item) => {
@@ -149,7 +149,7 @@ export function OwnerTabBar({ name, email }: { name: string; email: string | nul
                   onClick={() => setMoreOpen(false)}
                   className="flex min-h-14 items-center gap-3 rounded-xl px-2 hover:bg-zinc-100"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-700">
                     <Icon className="h-5 w-5" />
                   </span>
                   <span className="min-w-0 flex-1">

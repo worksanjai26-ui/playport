@@ -35,7 +35,7 @@ export function ExpandableText({
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          className="text-sm font-medium text-zinc-500 hover:text-black cursor-pointer"
+          className="block text-sm font-medium text-zinc-500 hover:text-black cursor-pointer"
         >
           {expanded ? "less" : "more"}
         </button>

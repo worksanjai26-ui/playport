@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Clock, MapPin } from "lucide-react";
-import { BackButton } from "@/components/common/back-button";
 import { Badge } from "@/components/ui/badge";
 import { getHomeFeedItems } from "@/services/social.service";
 import { getViewer } from "@/services/viewer.service";
@@ -24,10 +23,8 @@ export default async function UpdatePage({ params }: { params: Promise<{ id: str
   const more = items.filter((i) => i.kind === item.kind && i.id !== item.id).slice(0, 3);
 
   return (
-    <article className="mx-auto max-w-2xl px-4 pt-3 pb-10 sm:px-6 sm:pt-6">
-      <BackButton fallback="/" />
-
-      <div className="relative mt-3 aspect-[16/10] overflow-hidden rounded-2xl bg-zinc-100">
+    <article className="mx-auto max-w-2xl px-4 pt-2 pb-10 sm:px-6 sm:pt-6">
+      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-zinc-100">
         <Image src={item.image_url} alt={item.title} fill priority sizes="(max-width: 672px) 100vw, 672px" className="object-cover" />
       </div>
 
@@ -66,14 +63,14 @@ export default async function UpdatePage({ params }: { params: Promise<{ id: str
 
       <Link
         href={feedHref(item)}
-        className="tactile mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white"
+        className="tactile mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-bold text-white"
       >
         {feedLabel(item)} <ArrowRight className="h-4 w-4" />
       </Link>
 
       {more.length > 0 && (
         <section className="mt-10" aria-labelledby="more-heading">
-          <h2 id="more-heading" className="text-base font-bold text-black">More updates</h2>
+          <h2 id="more-heading" className="text-lg font-bold text-black">More updates</h2>
           <ul className="mt-3 space-y-3">
             {more.map((m) => (
               <li key={m.id}>

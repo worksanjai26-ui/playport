@@ -37,11 +37,18 @@ export function VenueBookBar({
   useHideBottomNav(isPhone);
 
   return (
-    <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white lg:hidden">
-      <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
+    <div className="frosted fixed inset-x-0 bottom-0 z-40 border-t border-black/5 pb-safe lg:hidden">
+      <div className="mx-auto flex max-w-xl items-center gap-3 px-4 py-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs text-zinc-600 tabular-nums">
-            {slot ? `Total payable · ${slot.label}` : "From"}
+            {slot ? (
+              <>
+                <span className="max-[359px]:hidden">Total payable · </span>
+                {slot.label}
+              </>
+            ) : (
+              "From"
+            )}
           </p>
           <p className="whitespace-nowrap text-lg font-bold text-black tabular-nums">
             {formatINR(slot ? slot.price : startingPrice)}
@@ -65,7 +72,7 @@ export function VenueBookBar({
               .getElementById("book")
               ?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
-          className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover transition-colors"
+          className="inline-flex h-12 items-center gap-2 rounded-full bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover transition-colors"
         >
           Book slot
         </a>

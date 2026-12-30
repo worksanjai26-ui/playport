@@ -1,3 +1,4 @@
+import { sampleBookings } from "@/lib/sample-bookings";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -45,7 +46,7 @@ export async function createBookingHold(input: CreateHoldInput) {
 
 export async function getCustomerBookings(customerId: string) {
   if (!isSupabaseConfigured()) {
-    return [];
+    return sampleBookings();
   }
 
   const supabase = await createServerSupabaseClient();
@@ -56,8 +57,8 @@ export async function getCustomerBookings(customerId: string) {
     .select(
       `
       *,
-      venues(name, slug, locality, city),
-      booking_items(*, venue_resources(name)),
+      venues(name, slug, locality, city, categories(slug)),
+      booking_items(*, venue_resources(name, capacity)),
       reviews(id),
       payments(status, is_test_transaction, provider)
     `

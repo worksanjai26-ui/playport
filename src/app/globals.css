@@ -9,8 +9,8 @@
   --header-offset: var(--header-h, 64px);
   --bottom-nav-h: 64px;
   /* A plain neutral, so white cards and orange actions do the work. */
-  --background: #f7f7f8;
-  --foreground: #09090b;
+  --background: #f5f5f7;
+  --foreground: #1d1d1f;
   --obsidian: #09090b;
   --carbon: #141418;
   /* PlayPort brand palette (UI/UX Design doc, section 2) */
@@ -59,13 +59,13 @@
      Only the wordmark and big page titles reach 700. */
   --font-weight-semibold: 500;
   --font-weight-bold: 600;
-  --font-weight-extrabold: 700;
-  /* Corners: 6px for tags, 8px for controls, 10-12px for cards and sheets. */
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 8px;
-  --radius-2xl: 10px;
-  --radius-3xl: 12px;
+  --font-weight-extrabold: 600;
+  /* Corners: 10px tags, 16px fields, 24px cards, 32px heroes. Buttons are full pills. */
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-3xl: 32px;
   /* Shadows. Cards sit flat on a hairline border; only things that float (menus, sheets,
      dialogs, toasts) cast a real shadow. */
   --shadow-2xs: 0 0 0 0 transparent;
@@ -452,7 +452,8 @@ html[data-bottom-nav="hidden"] .bottom-nav {
 }
 .skeleton {
   border-radius: 8px;
-  background: linear-gradient(90deg, var(--color-zinc-100) 25%, var(--color-zinc-200) 37%, var(--color-zinc-100) 63%);
+  --skeleton: color-mix(in srgb, var(--color-zinc-200) 75%, var(--color-zinc-100));
+  background: linear-gradient(90deg, var(--skeleton) 25%, var(--color-zinc-100) 37%, var(--skeleton) 63%);
   background-size: 400% 100%;
   animation: shimmer 1.2s ease-in-out infinite;
 }
@@ -497,18 +498,6 @@ html[data-bottom-nav="hidden"] .bottom-nav {
   .collapse-row { transition: none; }
 }
 
-/* Community: the + button turns into the back arrow when search opens.
-   "backwards" fill leaves no transform behind, so sheets opened inside stay fixed to the screen. */
-@keyframes morphIn {
-  from { opacity: 0; transform: rotate(-90deg) scale(0.6); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes morphOut {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: rotate(135deg) scale(0.6); }
-}
-.animate-morph-in { animation: morphIn 320ms var(--ease-out-strong) backwards; }
-.animate-morph-out { animation: morphOut 200ms var(--ease-out-strong) forwards; }
 /* Opening a search screen: the bar starts where it sat on the page and slides right,
    while the back button slides in from the left edge into the space it leaves. */
 @keyframes searchShift {
@@ -519,27 +508,14 @@ html[data-bottom-nav="hidden"] .bottom-nav {
   from { opacity: 0; transform: translateX(-140%); }
   to { opacity: 1; transform: none; }
 }
-.animate-search-shift { animation: searchShift 340ms var(--ease-out-strong) backwards; }
-.animate-back-in { animation: backIn 340ms var(--ease-out-strong) backwards; }
-/* Leaving search runs the same move backwards: the back button slides out to the
-   left and the bar slides back to where it sits on the page. */
-@keyframes backOut {
-  to { opacity: 0; transform: translateX(-140%); }
+.animate-search-shift { animation: searchShift 260ms var(--ease-out-strong) backwards; }
+.animate-back-in { animation: backIn 260ms var(--ease-out-strong) backwards; }
+/* Everything under the bar unrolls from top to bottom. The sides stay open for rows that run to the edge. */
+@keyframes searchDrop {
+  from { clip-path: inset(-8px -24px 100%); transform: translateY(-16px); }
+  to { clip-path: inset(-8px -24px -8px); transform: none; }
 }
-@keyframes searchUnshift {
-  to { transform: translateX(-3.5rem); }
-}
-.animate-back-out { animation: backOut 150ms cubic-bezier(0.4, 0, 1, 1) forwards; }
-.animate-search-unshift { animation: searchUnshift 150ms cubic-bezier(0.4, 0, 1, 1) forwards; }
-.animate-morph-back-in { animation: morphIn 150ms var(--ease-out-strong) both; }
-.animate-morph-back-out { animation: morphOut 150ms cubic-bezier(0.4, 0, 1, 1) forwards; }
-/* Search field grows in from the button's side. */
-@keyframes searchGrow {
-  from { opacity: 0.4; transform: scaleX(0.92); }
-  to { opacity: 1; transform: none; }
-}
-.animate-search-grow { transform-origin: left center; animation: searchGrow 280ms var(--ease-out-strong) backwards; }
-
+.animate-search-drop { animation: searchDrop 280ms cubic-bezier(0.32, 0.72, 0, 1) backwards; }
 /* Everything you tap changes colour softly instead of snapping
    (low specificity, so any component's own transition still wins). */
 :where(a, button, [role="button"], [role="tab"], input, select, textarea, label) {
@@ -555,10 +531,7 @@ html[data-bottom-nav="hidden"] .bottom-nav {
 .animate-chip-in { animation: chipIn 220ms var(--ease-out-strong) backwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-chip-in, .animate-search-shift, .animate-back-in, .animate-back-out, .animate-search-unshift,
-  .animate-morph-back-in, .animate-morph-back-out,
-  .animate-morph-in, .animate-morph-out, .animate-search-grow { animation: none !important; }
-  .animate-morph-out { opacity: 0; }
+  .animate-chip-in, .animate-search-shift, .animate-back-in, .animate-search-drop { animation: none !important; }
 }
 
 /* Page hand-off: opacity only (no transform, so fixed sheets inside pages still work) */
@@ -589,9 +562,9 @@ html.dark body {
   color-scheme: dark;
 }
 html.dark {
-  --background: #09090b;
+  --background: #000000;
   --foreground: #fafafa;
-  --color-white: #131316;
+  --color-white: #1c1c1e;
   --color-black: #fafafa;
   --color-zinc-50: #18181b;
   --color-zinc-100: #212126;
@@ -608,18 +581,29 @@ html.dark {
   --color-emerald-50: #06281a;
   --color-emerald-100: #0a3a26;
   --color-emerald-700: #6ee7b7;
+  --color-emerald-200: #14532d;
   --color-emerald-800: #a7f3d0;
+  --color-emerald-900: #d1fae5;
   --color-red-50: #2c0b0b;
   --color-red-100: #3f1212;
+  --color-red-200: #5c1f1f;
   --color-red-700: #fca5a5;
   --color-red-800: #fecaca;
+  --color-red-900: #fee2e2;
+  --color-rose-50: #2c0b12;
+  --color-rose-200: #5c1a2a;
+  --color-rose-700: #fda4af;
+  --color-rose-800: #fecdd3;
+  --color-rose-900: #ffe4e6;
   --color-amber-50: #2a1a04;
   --color-amber-100: #3b2507;
   --color-amber-700: #fcd34d;
+  --color-amber-300: #6b4a10;
   --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
 }
 
-html.dark :is(.bg-brand, .bg-obsidian, .bg-carbon, .bg-zinc-950, [class*="bg-[#09090B]"], [class*="bg-[#09090b]"], [class*="bg-[#0A0A0D]"], [class*="bg-[#0a0a0d]"], [class*="bg-[#070709]"], [class*="bg-[#141418]"], [class*="bg-[#1F1F26]"], .keep-light-palette, :has(> img), :has(> video)) {
+html.dark :is(.bg-brand, .bg-obsidian, .bg-carbon, .bg-zinc-950, [class*="bg-[#09090B]"], [class*="bg-[#09090b]"], [class*="bg-[#0A0A0D]"], [class*="bg-[#0a0a0d]"], [class*="bg-[#070709]"], [class*="bg-[#141418]"], [class*="bg-[#1F1F26]"], .keep-light-palette, :not(body, main):has(> img), :not(body, main):has(> video)) {
   --color-white: #fff;
   --color-black: #000;
   --color-zinc-50: #fafafa;
@@ -634,6 +618,13 @@ html.dark :is(.bg-brand, .bg-obsidian, .bg-carbon, .bg-zinc-950, [class*="bg-[#0
   --color-zinc-900: #18181b;
   --color-zinc-950: #09090b;
 }
+
+/* The placeholder behind a photo stays dark too, or a light line shows around its rounded corners. */
+html.dark :is(.bg-zinc-100, .bg-zinc-200).overflow-hidden:has(> img) { background-color: #1c1c1e; }
+
+/* A photo with shading on top: both are cut to the rounded shape as one picture, so the photo
+   can't show past the shading as a thin line. */
+.clean-corners { -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000); }
 
 html[data-intro-seen] .pp-intro { display: none; }
 html[data-intro-seen] .pp-intro-content { opacity: 1 !important; transition: none !important; }
@@ -720,10 +711,7 @@ html.dark img:not(.opacity-0) { opacity: 0.94; }
 .animate-focus-ring { animation: focusRing 1.6s ease-in-out 900ms 2; }
 .stage-in { animation: stackIn 400ms var(--ease-out-strong) both; }
 
-/* Header hides on scroll down and slides back on scroll up. */
-.site-header { transition: translate 300ms var(--ease-out-strong), box-shadow 200ms; }
-html[data-header="hidden"] .site-header { translate: 0 -100%; }
-html[data-header="hidden"] { --header-offset: 0px; }
+.site-header { transition: background-color 200ms, box-shadow 200ms; }
 .sticky-under-header { top: var(--header-offset); transition: top 300ms var(--ease-out-strong); }
 
 /* Rubber band past the edge (set by the RubberBand helper while dragging). */
@@ -775,8 +763,8 @@ html[data-header="hidden"] { --header-offset: 0px; }
 
 /* Home ad carousel: the bar under the active dot fills until the next ad. */
 @keyframes pp-ad-fill {
-  from { width: 0%; }
-  to { width: 100%; }
+  from { transform: translateX(-100%); }
+  to { transform: none; }
 }
 
 /* Map pins and tap cards (MapLibre + OpenFreeMap) */
@@ -937,3 +925,308 @@ html[data-header="hidden"] { --header-offset: 0px; }
    ========================================================= */
 .optical-send { translate: -0.06em 0.06em; }
 .optical-heart { translate: 0 0.04em; }
+
+/* =========================================================
+   APPLE-STYLE LAYER
+   One idea at a time, soft grey ground, borderless white cards, pill buttons,
+   large tight headings and frosted bars. Orange stays for actions and selection.
+   ========================================================= */
+html:not(.dark) {
+  --color-black: #1d1d1f;
+  --color-zinc-50: #fafafc;
+  --color-zinc-100: #f5f5f7;
+  --color-zinc-200: #e8e8ed;
+  --color-zinc-300: #d2d2d7;
+  --color-zinc-400: #86868b;
+  --color-zinc-500: #6e6e73;
+  --color-zinc-600: #6e6e73;
+  --color-zinc-700: #424245;
+  --color-zinc-800: #2c2c2e;
+  --color-zinc-900: #1d1d1f;
+}
+/* Headings: size and spacing carry the page, not weight or colour. */
+h1 { letter-spacing: -0.04em; line-height: 1.08; }
+h2 { letter-spacing: -0.03em; }
+h3 { letter-spacing: -0.015em; }
+main h1:is(.text-xl, .text-2xl) { font-size: clamp(1.625rem, 1.45rem + 0.8vw, 2.125rem); letter-spacing: -0.025em; line-height: 1.15; }
+main h2:is(.text-lg, .text-xl) { font-size: 1.25rem; letter-spacing: -0.015em; line-height: 1.25; }
+/* White cards sit on the grey ground without an outline. */
+html :is(.rounded-2xl, .rounded-3xl).bg-white:is([class*="border-black/"]):not(.border-dashed):not(:has(> input)) { border-color: transparent; }
+/* White on white needs its own quiet fill. */
+.on-white { background: var(--color-white); }
+.on-white .bg-white:is(.rounded-2xl, .rounded-3xl) { background: var(--color-zinc-100); }
+/* Card hover, 300 ms. */
+a.rounded-2xl, .group.rounded-2xl { transition: transform 0.3s cubic-bezier(0, 0, 0.5, 1); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  a.rounded-2xl:hover, .group.rounded-2xl:hover { transform: scale(1.01); }
+}
+/* Frosted bars. */
+.frosted { background: color-mix(in srgb, var(--color-white) 88%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+@media (prefers-reduced-transparency: reduce) { .frosted { background: var(--color-white); backdrop-filter: none; } }
+html[data-bottom-nav="hidden"] .bottom-nav { transform: translateY(calc(100% + 24px)); }
+@media (max-width: 359px) { .bottom-nav :is(a, button) { font-size: 9.5px; letter-spacing: -0.02em; } .bottom-nav :is(a, button) span { font-size: inherit; } }
+
+/* =========================================================
+   LIKE AND SAVE: only the icon moves
+   ========================================================= */
+@keyframes likeHeart {
+  0% { transform: scale(1); }
+  18% { transform: scale(0.6); }
+  50% { transform: scale(1.35); }
+  72% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+@keyframes likeRing {
+  0%, 15% { transform: scale(0.3); opacity: 0.9; border-width: 5px; }
+  100% { transform: scale(1.75); opacity: 0; border-width: 0; }
+}
+@keyframes likeDots {
+  0%, 20% { transform: scale(0.35) rotate(-12deg); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: scale(1.15) rotate(0deg); opacity: 0; }
+}
+.like-play > svg { animation: likeHeart 460ms var(--ease-out-strong); }
+.like-play::before, .like-play::after { content: ""; position: absolute; pointer-events: none; opacity: 0; }
+.like-play::before { inset: 0; border: 0 solid var(--color-brand); border-radius: 999px; animation: likeRing 420ms ease-out; }
+.like-play::after {
+  top: 50%; left: 50%; width: 3px; height: 3px; margin: -1.5px; border-radius: 999px; color: var(--color-brand);
+  box-shadow: 0 -16px, 14px -8px, 14px 8px, 0 16px, -14px 8px, -14px -8px;
+  animation: likeDots 560ms ease-out;
+}
+@keyframes saveDrop {
+  0% { transform: translateY(0); }
+  25% { transform: translateY(-5px) scale(0.94, 1.08); }
+  58% { transform: translateY(1.5px) scale(1.1, 0.9); }
+  80% { transform: translateY(-1px) scale(0.98, 1.03); }
+  100% { transform: none; }
+}
+@keyframes saveFill { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+.save-play { animation: saveDrop 480ms var(--ease-out-strong); }
+.save-play > .save-fill { animation: saveFill 340ms ease-out 90ms backwards; }
+
+/* =========================================================
+   MENU THAT GROWS OUT OF ITS BUTTON (44px circle → menu)
+   ========================================================= */
+.expand-menu-shadow { filter: drop-shadow(0 12px 28px rgb(0 0 0 / 0.18)) drop-shadow(0 1px 2px rgb(0 0 0 / 0.08)); }
+.expand-menu {
+  --menu-start: inset(0 0 calc(100% - 44px) calc(100% - 44px) round 22px);
+  animation: menuExpand 260ms var(--ease-out-strong) backwards;
+}
+.expand-menu[data-up] { --menu-start: inset(calc(100% - 44px) 0 0 calc(100% - 44px) round 22px); }
+.expand-menu[data-left] { --menu-start: inset(0 calc(100% - 44px) calc(100% - 44px) 0 round 22px); }
+.expand-menu[data-left][data-up] { --menu-start: inset(calc(100% - 44px) calc(100% - 44px) 0 0 round 22px); }
+@keyframes menuExpand { from { clip-path: var(--menu-start); } to { clip-path: inset(0 round 20px); } }
+/* A row that opens to show more rows under it. */
+.expand-rows { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 260ms var(--ease-out-strong), visibility 260ms; }
+.expand-rows[data-open="true"] { grid-template-rows: 1fr; visibility: visible; }
+.expand-rows > * { min-height: 0; overflow: hidden; }
+
+/* Chat top: messages blur and fade away as they scroll under the name. */
+.chat-top-blur {
+  position: absolute; inset: 0 0 -1.25rem; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-background) 70%, transparent), transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  mask-image: linear-gradient(to bottom, #000 40%, rgb(0 0 0 / 0.6) 70%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .like-play > svg, .like-play::before, .like-play::after, .save-play, .save-play > .save-fill { animation: none !important; }
+  .expand-menu { animation-duration: 1ms !important; }
+  .expand-rows { transition: none; }
+}
+
+/* =========================================================
+   APP CHROME: the parts that make it feel like a phone app
+   ========================================================= */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+/* Labels on controls don't get selected by a long press, the way they don't in an app. */
+:where(button, nav, [role="tab"], .site-header) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+:where(a, button, label, input) { touch-action: manipulation; }
+
+/* Top bar: part of the page until something scrolls under it, then frosted glass. */
+.site-header { background: color-mix(in srgb, var(--color-background) 100%, transparent); box-shadow: 0 0.5px 0 transparent; }
+html[data-scrolled] .site-header {
+  background: color-mix(in srgb, var(--color-background) 78%, transparent);
+  box-shadow: 0 0.5px 0 rgb(0 0 0 / 0.14);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+}
+html.dark[data-scrolled] .site-header { box-shadow: 0 0.5px 0 rgb(255 255 255 / 0.16); }
+/* Arena pages on phones: no bar, only the back button. The page scrolls (and can be tapped) right behind it. */
+@media (max-width: 1023px) {
+  html .site-header.site-header[data-floating] { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
+  .site-header[data-floating] button { pointer-events: auto; }
+}
+/* Sideways rows on phones: the card fills the screen and only a sliver (12px) of the next one
+   shows, enough to say "there's more". */
+@media (max-width: 639px) { .peek-card { width: calc(100% - 12px); } }
+
+.search-field {
+  display: flex; height: 44px; align-items: center; gap: 8px; border-radius: 999px; padding-inline: 14px;
+  background: color-mix(in srgb, var(--color-zinc-300) 38%, transparent); font-size: 16px; color: var(--color-zinc-600);
+}
+.search-field.pr-12 { padding-right: 3rem; }
+.search-field svg { color: var(--color-zinc-600); }
+.search-field input { font-size: 16px; font-weight: 400; }
+.search-field input::placeholder { font-size: 16px; color: var(--color-zinc-600); }
+.search-field:focus-within { box-shadow: 0 0 0 2px var(--color-brand); }
+/* The round search button beside the tabs, in the same grey as the bar it turns into. */
+.search-round {
+  display: flex; height: 48px; width: 48px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px;
+  background: color-mix(in srgb, var(--color-zinc-300) 38%, transparent); color: var(--color-zinc-600);
+}
+@media (hover: hover) { .search-round:hover { color: var(--color-black); } }
+
+/* Opening: the round button at the right edge stretches left into the bar, its magnifier rides
+   along to the front. The tabs close up into the back button at the same pace, so the gap between
+   the two stays the same all the way. --opened is how long ago it started. */
+.search-bar { position: relative; container-type: inline-size; --stretch: 420ms cubic-bezier(0.4, 0, 0.1, 1); }
+.search-bar .search-field { container-type: inline-size; }
+.search-bar[data-opening] .search-field { animation: searchStretch var(--stretch) var(--opened) backwards; }
+.search-bar[data-opening] .search-field > svg { animation: searchIconRide var(--stretch) var(--opened) backwards; }
+.search-bar[data-opening] :is(input, .search-hint) { animation: vtFadeIn 180ms ease-out calc(var(--opened) + 240ms) backwards; }
+.search-tabs {
+  position: absolute; left: 0; top: 50%; translate: 0 -50%; height: 44px; width: 44px; overflow: hidden; visibility: hidden; pointer-events: none;
+  border-radius: 999px; border: 1px solid color-mix(in srgb, var(--color-black) 10%, transparent); background: var(--color-white); color: var(--color-black);
+}
+.search-tabs-picture { position: absolute; top: 50%; left: -1px; width: calc(100cqw - 58px); translate: 0 -50%; opacity: 0; }
+.search-tabs-back { position: absolute; top: 50%; left: -1px; display: flex; height: 44px; width: 44px; align-items: center; justify-content: center; translate: 0 -50%; }
+.search-bar[data-opening] .search-tabs { animation: tabsShrink var(--stretch) var(--opened) backwards; }
+.search-bar[data-opening] .search-tabs-picture { animation: tabsLeave 240ms ease-in-out var(--opened) backwards; }
+.search-bar[data-opening] .search-tabs-back { animation: vtFadeIn 180ms ease-out calc(var(--opened) + 200ms) backwards; }
+/* The real button takes over from the shrunk tabs once they are the same size. */
+.search-bar[data-opening] .search-back { animation: backTakesOver 420ms linear var(--opened) backwards; }
+@keyframes tabsShrink {
+  from { height: 48px; width: calc(100cqw - 58px); visibility: visible; border-color: transparent; background: color-mix(in srgb, var(--color-zinc-200) 70%, transparent); }
+  to { visibility: visible; }
+}
+@keyframes tabsLeave { from { opacity: 1; } }
+@keyframes backTakesOver { from, 99% { opacity: 0; } }
+@keyframes searchStretch { from { clip-path: inset(0 0 0 calc(100% - 44px) round 22px); } to { clip-path: inset(-3px round 25px); } }
+/* From the middle of the 44px circle at the right to its place at the left. */
+@keyframes searchIconRide { from { transform: translateX(calc(100cqw - 18px)); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .search-bar[data-opening] * { animation: none !important; } }
+
+/* One white box of rows, with hairlines that start where the text starts. */
+.inset-list { overflow: hidden; border-radius: var(--radius-2xl); background: var(--color-white); }
+.inset-list > li { position: relative; }
+.inset-list > li + li::before {
+  content: ""; position: absolute; top: 0; right: 0; left: var(--inset, 76px); height: 0.5px; background: var(--color-zinc-300);
+}
+
+/* =========================================================
+   PAGE CHANGES (phones): a new page slides in over the old one from the right, and Back
+   slides it away again. The bars stay put, and the back button does not move at all.
+   ========================================================= */
+::view-transition { pointer-events: none; }
+@media (max-width: 1023px) {
+  .site-header { view-transition-name: site-header; view-transition-class: top-bar; }
+  /* The bar with a back button is a different bar from the one with the logo, so the two take turns
+     instead of blending: the logo is gone before the back button shows in its place. */
+  .site-header:has(.shared-back) { view-transition-name: detail-header; }
+  .bottom-nav { view-transition-name: tab-bar; }
+  .shared-back { view-transition-name: back-button; }
+}
+@media (min-width: 768px) and (max-width: 1023px) { .chat-page .shared-back { view-transition-name: none; } }
+/* An open chat covers the top bar and the tabs, so they're hidden once it has slid in (the moments
+   viewer and full-screen comments too). When a page
+   change starts, the browser gives the page its own layer, which would put them on top of the chat
+   for a moment: the logo flashed over the back button. */
+@media (max-width: 767px) {
+  html:has(.chat-page[data-covering]) :is(.site-header, .bottom-nav) {
+    view-transition-name: none;
+    visibility: hidden;
+    transition: visibility 0s 380ms;
+  }
+}
+@media (max-width: 1023px) {
+  html:has([data-full-screen]) :is(.site-header, .bottom-nav) { view-transition-name: none; visibility: hidden; transition: visibility 0s 380ms; }
+}
+::view-transition-new(.top-bar):only-child { animation: 180ms ease-out 90ms both vtFadeIn; }
+::view-transition-new(tab-bar):only-child { animation: 260ms ease-out both vtFadeIn; }
+::view-transition-old(.top-bar):only-child { animation: 90ms ease-out both vtFadeOut; }
+::view-transition-old(tab-bar):only-child { animation: 160ms ease-out both vtFadeOut; }
+::view-transition-group(.top-bar), ::view-transition-group(tab-bar) { z-index: 10; animation-duration: 300ms; }
+/* The browser copies a frosted element's blur onto its layer as a plain square that stays after the
+   button has faded: it smudged the logo into a brown box. */
+::view-transition-group(back-button) { z-index: 20; animation: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:has(.site-header[data-floating])::view-transition-group(.top-bar) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* It is the same button on both pages, so it is drawn once and stays put. */
+::view-transition-old(back-button) { animation: none; opacity: 0; }
+::view-transition-new(back-button) { animation: none; }
+::view-transition-old(back-button):only-child { animation: 90ms ease-out both vtFadeOut; opacity: 1; }
+::view-transition-new(back-button):only-child { animation: 180ms ease-out 90ms both vtFadeIn; }
+
+@keyframes vtFadeOut { to { opacity: 0; } }
+@keyframes vtFadeIn { from { opacity: 0; } }
+@keyframes pushIn { from { transform: translateX(100%); } }
+@keyframes backRidesIn { from { transform: translateX(100vw); } }
+@keyframes pushUnder { to { transform: translateX(-28%); filter: brightness(0.92); } }
+@keyframes popOut { to { transform: translateX(100%); } }
+@keyframes popUnder { from { transform: translateX(-28%); filter: brightness(0.92); } }
+::view-transition-group(.page-push) { animation: none; }
+::view-transition-old(.page-push), ::view-transition-new(.page-push) { animation: none; }
+@media (max-width: 1023px) {
+  ::view-transition-old(.page-push) { animation: pushUnder 400ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+  ::view-transition-new(.page-push) { animation: pushIn 400ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+}
+html[data-nav="back"]::view-transition-old(root) { z-index: 2; animation: popOut 380ms cubic-bezier(0.32, 0.72, 0, 1) both; mix-blend-mode: normal; }
+html[data-nav="back"]::view-transition-new(root) { z-index: 1; animation: popUnder 380ms cubic-bezier(0.32, 0.72, 0, 1) both; mix-blend-mode: normal; }
+
+/* Closing a search: the page it was opened from comes up over it, from bottom to top. */
+@keyframes searchRise { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+html[data-nav="search"]::view-transition-old(root) { z-index: 1; animation: none; mix-blend-mode: normal; }
+html[data-nav="search"]::view-transition-new(root) { z-index: 2; animation: searchRise 280ms cubic-bezier(0.32, 0.72, 0, 1) both; mix-blend-mode: normal; }
+
+/* And the bar shrinks back into the round button it came from, while Back opens up into the tabs. */
+html[data-nav="search"] :is(.search-back, [role="tablist"]:has(+ .search-round)) { view-transition-name: search-tabs; }
+::view-transition-group(search-tabs) { z-index: 15; animation-duration: 280ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+::view-transition-image-pair(search-tabs) { isolation: auto; }
+::view-transition-old(search-tabs), ::view-transition-new(search-tabs) { height: 100%; width: 100%; object-fit: cover; object-position: left; mix-blend-mode: normal; clip-path: inset(0 round 24px); }
+::view-transition-old(search-tabs) { object-fit: none; animation: 120ms ease-out both vtFadeOut; }
+::view-transition-new(search-tabs) { animation: 160ms ease-out both vtFadeIn; }
+html[data-nav="search"] [data-search-morph] { view-transition-name: search-bar; }
+::view-transition-group(search-bar) { z-index: 15; animation-duration: 280ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+::view-transition-image-pair(search-bar) { isolation: auto; }
+::view-transition-old(search-bar), ::view-transition-new(search-bar) { height: 100%; width: 100%; object-fit: cover; object-position: left; mix-blend-mode: normal; clip-path: inset(0 round 24px); }
+::view-transition-old(search-bar) { animation: 40ms linear 240ms both vtFadeOut; }
+::view-transition-new(search-bar) { animation: 40ms linear 240ms both vtFadeIn; }
+
+/* A chat covers the bars, so they belong to the page under or beside it: they move with that page
+   and never fade in or out on top of the chat. */
+@media (max-width: 767px) {
+  html[data-uncover] :is(.site-header, .bottom-nav) { view-transition-name: none; }
+  /* The chat arriving hides them at once: the picture of the new page must not hold them. */
+  html:active-view-transition:not([data-uncover]):has(.chat-page[data-covering]) :is(.site-header, .bottom-nav) { transition: none; }
+  /* Opening a chat from another page: the old bars go under it. */
+  html:has(.chat-page[data-covering])::view-transition-group(.top-bar),
+  html:has(.chat-page[data-covering])::view-transition-group(tab-bar) { z-index: auto; }
+  html:has(.chat-page[data-covering])::view-transition-old(.top-bar):only-child,
+  html:has(.chat-page[data-covering])::view-transition-old(tab-bar):only-child { animation: pushUnder 400ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+  /* No back button there before (a search): it rides in with the chat, not on top of the old logo. */
+  html:has(.chat-page[data-covering])::view-transition-new(back-button):only-child { animation: backRidesIn 400ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+  /* Opening a page from a chat: the new bars slide in with it. */
+  html[data-from-chat]::view-transition-new(.top-bar):only-child,
+  html[data-from-chat]::view-transition-new(tab-bar):only-child { animation: pushIn 400ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+  /* Back to the chat: they slide away with the page. */
+  html[data-nav="back"]:has(.chat-page[data-covering])::view-transition-group(.top-bar),
+  html[data-nav="back"]:has(.chat-page[data-covering])::view-transition-group(tab-bar) { z-index: 10; }
+  html[data-nav="back"]:has(.chat-page[data-covering])::view-transition-old(.top-bar):only-child,
+  html[data-nav="back"]:has(.chat-page[data-covering])::view-transition-old(tab-bar):only-child { animation: popOut 380ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+  html[data-from-chat]:not(:has(.site-header[data-floating]))::view-transition-new(.top-bar):only-child,
+  html[data-nav="back"]:has(.chat-page[data-covering])::view-transition-old(.top-bar):only-child { background: var(--color-background); }
+}
+
+/* A chat opens the same way, over the inbox. */
+@media (max-width: 767px) {
+  .chat-page[data-motion="in"] { animation: pushIn 380ms cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+  .chat-page[data-motion="out"] { animation: popOut 290ms cubic-bezier(0.32, 0.72, 0, 1) forwards; }
+  .chat-covered { visibility: hidden; transition: visibility 0s 380ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
+  .chat-page { animation: none !important; }
+}
+
+/* Game cards grow a touch under the mouse. */
+.game-card { transition: transform .3s cubic-bezier(0,0,.5,1), border-color .2s, background-color .2s; }
+@media (hover: hover) { .game-card:hover { transform: scale(1.01); } }
+@media (prefers-reduced-motion: reduce) { .game-card, .game-card:hover { transition: none; transform: none; } }

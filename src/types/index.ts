@@ -205,11 +205,21 @@ export interface SocialUserProfile {
   location: string;
   favorite_sports: string[];
   preferred_locations: string[];
-  posts_count: number;
   followers_count: number;
   following_count: number;
   is_following?: boolean;
   is_verified?: boolean;
+}
+
+/** One row in a Followers or Following list. */
+export interface FollowPerson {
+  id: string;
+  username: string;
+  full_name: string;
+  avatar_url: string | null;
+  is_verified?: boolean;
+  is_following: boolean;
+  is_me: boolean;
 }
 
 export interface CommunityComment {
@@ -221,6 +231,13 @@ export interface CommunityComment {
   author_avatar: string;
   body: string;
   created_at: string;
+  /** Set on replies: the comment they sit under. */
+  parent_id?: string | null;
+  likes_count?: number;
+  liked_by_me?: boolean;
+  mine?: boolean;
+  /** You wrote it, or it's on your post. */
+  can_delete?: boolean;
 }
 
 export interface CommunityPost {
@@ -246,11 +263,44 @@ export interface CommunityPost {
   shares_count: number;
   liked_by_me?: boolean;
   saved_by_me?: boolean;
+  mine?: boolean;
   comments: CommunityComment[];
   created_at: string;
 }
 
-export type ConversationKind = "ARENA" | "DIRECT";
+export interface GamePlayer {
+  id: string;
+  name: string;
+  username: string | null;
+  avatar_url: string | null;
+}
+
+/** An open game that players can join (see src/lib/games.ts). */
+export interface Game {
+  id: string;
+  /** Its group chat in Messages. */
+  chat_id: string;
+  chat_name: string;
+  host_id: string;
+  venue: Pick<VenueSummary, "id" | "slug" | "name" | "locality" | "primary_image_url">;
+  sport: string;
+  start_at: string;
+  hours: number;
+  /** Places in total, counting the host. */
+  spots: number;
+  total_cost: number;
+  note: string;
+  status: "OPEN" | "CANCELLED";
+  /** The host's paid booking this game is played on. */
+  booking_id: string | null;
+  /** Host first, then in the order they joined. */
+  players: GamePlayer[];
+}
+
+/** GROUP is the chat of a game. */
+export type ConversationKind = "ARENA" | "DIRECT" | "GROUP";
+
+export type AttachmentType = "IMAGE" | "VIDEO" | "AUDIO";
 
 export interface ChatMessage {
   id: string;
@@ -259,8 +309,19 @@ export interface ChatMessage {
   sender_name: string;
   body: string;
   attachment_url?: string | null;
-  attachment_type?: "IMAGE" | "VIDEO" | null;
+  attachment_type?: AttachmentType | null;
+  /** Voice messages: length, and one digit (1 to 9) per sound bar. */
+  voice_seconds?: number | null;
+  voice_bars?: string | null;
+  /** The sender's photo, in group chats. */
+  sender_photo?: string | null;
   is_read: boolean;
+  /** A small grey line such as "Asha joined", not a message from someone. */
+  is_note?: boolean;
+  /** The message this one answers. */
+  reply_to?: string | null;
+  /** When its words were last changed. */
+  edited_at?: string | null;
   created_at: string;
 }
 
@@ -274,9 +335,13 @@ export interface ConversationSummary {
   venue_slug?: string | null;
   booking_reference?: string | null;
   booking_status?: string | null;
+  /** GROUP chats: the game they belong to. */
+  game_id?: string | null;
   participant_id?: string | null;
   participant_username?: string | null;
   is_online?: boolean;
+  /** When the other player last had PlayPort open; null when unknown or hidden. */
+  last_seen_at?: string | null;
   unread_count: number;
   last_message_preview: string;
   last_message_at: string;

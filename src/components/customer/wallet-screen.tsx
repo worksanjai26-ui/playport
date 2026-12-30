@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { setPlace, useRestorePlace } from "@/lib/place";
 import Link from "next/link";
 import {
-  ArrowLeft,
   Bell,
   CalendarCheck,
   Check,
@@ -47,26 +47,24 @@ export function WalletScreen({
   wallet: WalletSummary;
   username: string;
 }) {
-  const [filter, setFilter] = useState<FilterKey>("all");
+  const [filter, setFilterState] = useState<FilterKey>("all");
+  useRestorePlace((place) => {
+    if (place.filter) setFilterState(place.filter as FilterKey);
+  });
+  function setFilter(next: FilterKey) {
+    setFilterState(next);
+    setPlace({ filter: next }, "replace");
+  }
   const shown = wallet.entries.filter((e) => filter === "all" || e.kind === filter);
   const years = [...new Set(shown.map((e) => e.playedAt.slice(0, 4)))];
   const soon = wallet.nextExpiry && wallet.nextExpiry.daysLeft <= 30 ? wallet.nextExpiry : null;
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pt-4 pb-10 sm:px-6">
-      <div className="flex items-center gap-2">
-        <Link
-          href="/"
-          aria-label="Back to Home"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white text-black"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <h1 className="text-xl font-bold text-black">Wallet</h1>
-      </div>
+    <div className="mx-auto w-full max-w-3xl px-4 pt-2 pb-10 sm:px-6 lg:pt-6">
+      <h1 className="sr-only text-xl font-bold text-black lg:not-sr-only">Wallet</h1>
 
       {/* Balance: what it's worth in rupees, big; the coin count small. */}
-      <div className="mt-4 rounded-2xl border border-black/10 bg-white p-5">
+      <div className="rounded-2xl border border-black/10 bg-white p-4 lg:mt-4">
         <p className="text-sm text-zinc-600">You can spend</p>
         <p className="mt-1 text-4xl font-bold leading-none tracking-tight text-black tabular-nums">{formatINR(wallet.balance)}</p>
         <p className="mt-2 text-[13px] text-zinc-600">{coinsText(wallet.balance)} · 1 coin = ₹1</p>
@@ -86,20 +84,20 @@ export function WalletScreen({
       </div>
 
       {/* Expiry dates, with the reminder setting right below them. */}
-      <section aria-labelledby="expiry-heading" className="mt-6">
-        <h2 id="expiry-heading" className="text-base font-bold text-black">When your coins expire</h2>
+      <section aria-labelledby="expiry-heading" className="mt-10">
+        <h2 id="expiry-heading" className="text-lg font-bold text-black">When your coins expire</h2>
         {soon && (
-          <p role="status" className="mt-2 flex items-center gap-2 rounded-xl bg-brand-tint px-3 py-2 text-sm font-semibold text-black">
+          <p role="status" className="mt-3 flex items-center gap-2 rounded-xl bg-brand-tint px-3 py-2 text-sm font-semibold text-black">
             <Timer className="h-4 w-4 shrink-0 text-zinc-500" />
             {formatINR(soon.coins)} expires in {soon.daysLeft} day{soon.daysLeft === 1 ? "" : "s"}. Use it on your next booking.
           </p>
         )}
         {wallet.expiries.length === 0 ? (
-          <p className="mt-2 text-sm text-zinc-600">
+          <p className="mt-3 text-sm text-zinc-600">
             No coins to expire. Coins you earn stay valid for {COIN_VALID_DAYS} days after the game.
           </p>
         ) : (
-          <ul className="mt-2 divide-y divide-black/5 overflow-hidden rounded-2xl border border-black/10 bg-white">
+          <ul className="mt-3 divide-y divide-black/5 overflow-hidden rounded-2xl border border-black/10 bg-white">
             {wallet.expiries.slice(0, 5).map((x) => (
               <li key={x.date} className="flex items-center justify-between gap-3 px-4 py-3">
                 <span>
@@ -123,8 +121,8 @@ export function WalletScreen({
       </section>
 
       {/* Ways to earn */}
-      <section aria-labelledby="earn-heading" className="mt-6">
-        <h2 id="earn-heading" className="text-base font-bold text-black">Ways to earn</h2>
+      <section aria-labelledby="earn-heading" className="mt-10">
+        <h2 id="earn-heading" className="text-lg font-bold text-black">Ways to earn</h2>
         <ul className="mt-3 divide-y divide-black/10 rounded-2xl border border-black/10 bg-white">
           {[
             {
@@ -158,7 +156,7 @@ export function WalletScreen({
         </ul>
         <Link
           href="/explore"
-          className="mt-3 flex h-12 items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white active:scale-[0.98] transition-transform"
+          className="mt-3 flex h-12 items-center justify-center gap-2 rounded-full bg-brand text-sm font-bold text-white active:scale-[0.98] transition-transform"
         >
           <ShoppingBag className="h-4 w-4" /> Book a game, earn coins
         </Link>
@@ -167,8 +165,8 @@ export function WalletScreen({
       <ReferFriend username={username} />
 
       {/* Activity */}
-      <section aria-labelledby="activity-heading" className="mt-8">
-        <h2 id="activity-heading" className="text-base font-bold text-black">Activity</h2>
+      <section aria-labelledby="activity-heading" className="mt-10">
+        <h2 id="activity-heading" className="text-lg font-bold text-black">Activity</h2>
         <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto no-scrollbar px-4">
           {FILTERS.map((f) => (
             <button
@@ -230,7 +228,7 @@ function ReferFriend({ username }: { username: string }) {
   }
 
   return (
-    <section aria-labelledby="refer-heading" className="mt-6 rounded-2xl border border-black/10 bg-white p-4">
+    <section aria-labelledby="refer-heading" className="mt-10 rounded-2xl border border-black/10 bg-white p-4">
       <ShareSheet item={shareItem} onClose={() => setShareItem(null)} onNote={noteShared} />
       <div className="flex items-center gap-2">
         <Gift className="h-5 w-5 text-zinc-500" />
@@ -252,14 +250,14 @@ function ReferFriend({ username }: { username: string }) {
         </div>
       </div>
       <div className="mt-3 grid gap-2">
-        <p className="flex h-11 items-center justify-center gap-2 rounded-xl border border-black/15 bg-white px-3 text-sm">
+        <p className="flex h-11 items-center justify-center gap-2 rounded-full border border-black/15 bg-white px-3 text-sm">
           <span className="text-xs font-medium text-zinc-500">Your code</span>
           <span className="truncate font-bold text-black">{code}</span>
         </p>
         <button
           type="button"
           onClick={share}
-          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-black/15 bg-white px-4 text-sm font-bold text-black hover:bg-zinc-50 cursor-pointer"
+          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-black/15 bg-white px-4 text-sm font-bold text-black hover:bg-zinc-50 cursor-pointer"
         >
           {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
           {copied ? "Link copied" : "Invite a friend"}

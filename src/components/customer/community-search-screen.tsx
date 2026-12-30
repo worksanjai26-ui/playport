@@ -1,10 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { SearchBar } from "@/components/ui/search-bar";
+import { SearchDrop } from "@/components/ui/search-drop";
 import { useLeaveSearch } from "@/hooks/use-leave-search";
-import { ArrowLeft, ArrowUpRight, Clock, Hash, Plus, Search, TrendingUp, Trophy, X } from "lucide-react";
+import { useKeptText } from "@/hooks/use-kept-text";
+import { ArrowUpRight, Clock, Hash, Search, TrendingUp, Trophy, X } from "lucide-react";
 import { VerifiedTick } from "@/components/ui/verified-tick";
 import { forgivingScore } from "@/lib/search/forgiving";
 import { communityRecent } from "@/lib/recent-searches";
@@ -28,8 +31,8 @@ export function CommunitySearchScreen({
   profiles: SocialUserProfile[];
 }) {
   const router = useRouter();
-  const { leaving, leave } = useLeaveSearch("/community");
-  const [query, setQuery] = useState(initialQuery);
+  const leave = useLeaveSearch("/community?tab=posts");
+  const [query, setQuery] = useKeptText(initialQuery);
   const recent = communityRecent.use();
   const q = query.trim().replace(/^[@#]/, "");
 
@@ -96,55 +99,20 @@ export function CommunitySearchScreen({
     "flex min-h-12 w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[15px] font-medium text-black hover:bg-zinc-100 active:bg-zinc-100 cursor-pointer";
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 pt-3 pb-6 sm:px-6">
-      <form
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          searchFor(query);
-        }}
-        className="flex items-center gap-3"
-      >
-        <button
-          type="button"
-          onClick={leave}
-          aria-label="Go back"
-          // Same spot and size as the + on the feed, so the + turns into this arrow.
-          className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-xs active:scale-95 transition-transform cursor-pointer"
-        >
-          <Plus className={`${leaving ? "animate-morph-back-in" : "animate-morph-out"} absolute h-5 w-5`} strokeWidth={2.5} aria-hidden />
-          <ArrowLeft className={`${leaving ? "animate-morph-back-out" : "animate-morph-in"} h-5 w-5`} strokeWidth={2.5} />
-        </button>
-        <label className="animate-search-grow flex h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border border-black/15 bg-white px-3.5 focus-within:ring-2 focus-within:ring-brand">
-          <Search className="h-5 w-5 shrink-0 text-zinc-600" />
-          <span className="sr-only">Search athletes and moments</span>
-          <input
-            // Opening search is the user asking to type, so the keyboard comes up right away.
-            autoFocus
-            type="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search athletes, sports, #tags"
-            className="w-full min-w-0 bg-transparent text-[15px] font-medium text-black placeholder:text-[13px] placeholder:font-normal placeholder:text-zinc-500 outline-none [&::-webkit-search-cancel-button]:hidden"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Clear search text"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-300/70 text-black cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </label>
-      </form>
+    <div className="mx-auto w-full max-w-2xl px-4 pt-1.5 pb-6 sm:px-6 sm:pt-[22px]">
+      <SearchBar
+        label="Search athletes and moments"
+        placeholder="Search athletes, sports, #tags"
+        value={query}
+        onChange={setQuery}
+        onSubmit={() => searchFor(query)}
+        onBack={leave}
+      />
 
+      <SearchDrop>
       {q ? (
-        <section aria-label="Suggestions" className="animate-fade-up mt-3">
-          <ul>
+        <section aria-label="Suggestions" className="mt-4">
+          <ul className="-mx-2">
             {suggestions.map((s) => (
               <li key={`${s.kind}-${s.label}`}>
                 <button type="button" onClick={() => open(s)} className={rowClass}>
@@ -153,7 +121,7 @@ export function CommunitySearchScreen({
                       <Image src={s.avatar} alt="" fill sizes="36px" className="object-cover" />
                     </span>
                   ) : (
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-700">
                       {s.kind === "tag" ? <Hash className="h-4 w-4" /> : <Trophy className="h-4 w-4" />}
                     </span>
                   )}
@@ -175,17 +143,17 @@ export function CommunitySearchScreen({
           <button
             type="button"
             onClick={() => searchFor(query)}
-            className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white active:scale-[0.98] transition-transform cursor-pointer"
+            className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-bold text-white active:scale-[0.98] transition-transform cursor-pointer"
           >
             <Search className="h-4 w-4" /> See all results for &ldquo;{query.trim()}&rdquo;
           </button>
         </section>
       ) : (
-        <div className="animate-fade-up mt-4 space-y-4">
+        <div className="mt-5 space-y-8">
           {recent.length > 0 && (
             <section aria-labelledby="c-recent-heading">
               <div className="flex items-center justify-between">
-                <h2 id="c-recent-heading" className="text-sm font-bold text-black">Recent searches</h2>
+                <h2 id="c-recent-heading" className="text-base font-bold text-black">Recent searches</h2>
                 <button type="button" onClick={communityRecent.clear} className="h-9 px-1 text-xs font-semibold text-brand cursor-pointer">
                   Clear recent
                 </button>
@@ -213,16 +181,16 @@ export function CommunitySearchScreen({
 
           {tags.length > 0 && (
             <section aria-labelledby="c-popular-heading">
-              <h2 id="c-popular-heading" className="text-sm font-bold text-black">Popular in Community</h2>
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <h2 id="c-popular-heading" className="text-base font-bold text-black">Popular in Community</h2>
+              <div className="mt-3 flex flex-wrap gap-2">
                 {tags.slice(0, 8).map(([t]) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => searchFor(`#${t}`)}
-                    className="inline-flex h-8 items-center gap-1 rounded-xl border border-black/10 bg-white px-2.5 text-xs font-semibold text-black active:scale-95 transition-transform cursor-pointer"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full border border-black/10 bg-white px-3.5 max-[359px]:px-3 text-sm font-semibold text-black active:scale-95 transition-transform cursor-pointer"
                   >
-                    <TrendingUp className="h-3.5 w-3.5 text-zinc-500" /> #{t}
+                    <TrendingUp className="h-4 w-4 text-zinc-500 max-[359px]:hidden" /> #{t}
                   </button>
                 ))}
               </div>
@@ -231,16 +199,16 @@ export function CommunitySearchScreen({
 
           {sports.length > 0 && (
             <section aria-labelledby="c-sports-heading">
-              <h2 id="c-sports-heading" className="text-sm font-bold text-black">Browse by sport</h2>
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <h2 id="c-sports-heading" className="text-base font-bold text-black">Browse by sport</h2>
+              <div className="mt-3 flex flex-wrap gap-2">
                 {sports.map(([sp]) => (
                   <button
                     key={sp}
                     type="button"
                     onClick={() => searchFor(sp)}
-                    className="inline-flex h-8 items-center gap-1 rounded-xl border border-black/10 bg-white px-2.5 text-xs font-semibold text-black active:scale-95 transition-transform cursor-pointer"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full border border-black/10 bg-white px-3.5 text-sm font-semibold text-black active:scale-95 transition-transform cursor-pointer"
                   >
-                    <Trophy className="h-3.5 w-3.5 text-zinc-500" /> {sp}
+                    <Trophy className="h-4 w-4 text-zinc-500" /> {sp}
                   </button>
                 ))}
               </div>
@@ -248,12 +216,13 @@ export function CommunitySearchScreen({
           )}
 
           {recent.length === 0 && (
-            <p className="text-xs text-zinc-500">
+            <p className="text-sm text-zinc-600">
               Find players by name or @username, and moments by sport, arena or #hashtag. Small typos are fine.
             </p>
           )}
         </div>
       )}
+      </SearchDrop>
     </div>
   );
 }

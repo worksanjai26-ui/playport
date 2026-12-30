@@ -45,14 +45,20 @@ export function HomepageIntro({ children }: { children: React.ReactNode }) {
       return () => window.clearTimeout(immediateTimer);
     }
 
+    // The page behind is ready by now, so the logo stays only until it has been up for a moment.
+    // On a slow phone that moment has already passed, and it leaves at once.
+    // Coming from inside the app (just signed in), it has only now appeared, so it gets its moment.
+    const arrival = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const openedHere = arrival ? new URL(arrival.name).pathname === "/" : false;
+    const stay = openedHere ? Math.max(0, 700 - performance.now()) : 400;
     const exitTimer = window.setTimeout(() => {
       setStage("exit");
-    }, 700);
+    }, stay);
 
     const doneTimer = window.setTimeout(() => {
       hasPlayedIntro = true;
       setStage("done");
-    }, 1100);
+    }, stay + 300);
 
     return () => {
       window.clearTimeout(exitTimer);
@@ -68,7 +74,7 @@ export function HomepageIntro({ children }: { children: React.ReactNode }) {
           className="pp-intro fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#0A0A0D] select-none pointer-events-none"
           style={{
             opacity: stage === "exit" ? 0 : 1,
-            transition: "opacity 300ms ease-out",
+            transition: "opacity 250ms ease-out",
           }}
         >
           <div className="flex flex-col items-center px-6">
@@ -99,7 +105,7 @@ export function HomepageIntro({ children }: { children: React.ReactNode }) {
         className="pp-intro-content"
         style={{
           opacity: stage === "enter" ? 0 : 1,
-          transition: "opacity 400ms cubic-bezier(0.22, 1, 0.36, 1)",
+          transition: "opacity 250ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
         {children}

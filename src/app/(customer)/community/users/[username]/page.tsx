@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { UserProfile } from "@/components/customer/user-profile-view";
+import { getGames } from "@/services/game.service";
+import { getViewer } from "@/services/viewer.service";
 import { getSocialUserProfile } from "@/services/social.service";
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }) {
@@ -14,11 +16,14 @@ export default async function CommunityUserProfilePage({
 }) {
   const { username } = await params;
   const decoded = decodeURIComponent(username);
-  const { profile, posts } = await getSocialUserProfile(decoded);
+  const viewer = await getViewer();
+  const { profile, posts } = await getSocialUserProfile(decoded, viewer.realUserId);
 
   if (!profile) {
     notFound();
   }
 
-  return <UserProfile profile={profile} posts={posts} />;
+  const games = (await getGames(viewer.realUserId)).filter((g) => g.host_id === profile.id && g.status === "OPEN");
+
+  return <UserProfile profile={profile} posts={posts} games={games} isMe={profile.id === viewer.realUserId} />;
 }

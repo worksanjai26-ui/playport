@@ -5,7 +5,8 @@ import { UploadProgressBar } from "@/components/ui/progress-bar";
 
 import { useState } from "react";
 import Image from "next/image";
-import { Plus, X } from "lucide-react";
+import { ImagePlus, Plus, X } from "lucide-react";
+import { PhotoPicker, type PickedPhoto } from "@/components/ui/photo-picker";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,8 +18,6 @@ interface CreatePostProps {
   authorName: string;
   authorUsername: string;
   onCreated: (post: CommunityPost) => void;
-  /** Show only a square "+" button (Community page) instead of "+ New Post". */
-  iconOnly?: boolean;
   /** Text on the full button (default "New Post"). */
   label?: string;
 }
@@ -36,7 +35,6 @@ export function CreatePost({
   authorName,
   authorUsername,
   onCreated,
-  iconOnly = false,
   label = "New Post",
 }: CreatePostProps) {
   const [open, setOpen] = useState(false);
@@ -50,39 +48,29 @@ export function CreatePost({
   const [selectedVenueId, setSelectedVenueId] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
-  const [uploadLabel, setUploadLabel] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setError("Only image files are supported for posts.");
+  async function pickPhoto({ file, url }: PickedPhoto) {
+    if (!file) {
+      setError(null);
+      setMediaUrl(url);
       return;
     }
-
     setError(null);
     setUploadingMedia(true);
-    setUploadLabel(null);
     try {
       const res = await uploadWithProgress(file, setUploadProgress);
       const data = res.data;
       if (!res.ok || !data.url) {
         setError(data.error ?? "Photo upload failed.");
-        setUploadLabel(null);
         return;
       }
       setMediaUrl(data.url);
-      setUploadLabel(
-        data.storage === "gdrive"
-          ? "Saved to 5 TB Google Drive"
-          : "Photo attached"
-      );
     } catch {
       setError("The photo didn't upload because the connection dropped. Check your internet and pick it again.");
-      setUploadLabel(null);
-    } finally {
+      } finally {
       setUploadingMedia(false);
       setUploadProgress(null);
     }
@@ -92,7 +80,7 @@ export function CreatePost({
     e.preventDefault();
     setError(null);
     if (!mediaUrl) {
-      setError("Add a photo first: upload one from your phone or pick an arena photo.");
+      setError("Add a photo first.");
       return;
     }
     const hashtags = hashtagsRaw
@@ -165,28 +153,16 @@ export function CreatePost({
 
   return (
     <>
-      {iconOnly ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="New moment"
-          title="New moment"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white transition-colors hover:bg-[#E64D00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black cursor-pointer"
-        >
-          <Plus className="h-5 w-5" strokeWidth={2.5} />
-        </button>
-      ) : (
-        <Button
-          type="button"
-          variant="accent"
-          size="sm"
-          onClick={() => setOpen(true)}
-          className="font-bold whitespace-nowrap"
-        >
-          <Plus className="h-4 w-4" strokeWidth={2} />
-          {label}
-        </Button>
-      )}
+      <Button
+        type="button"
+        variant="accent"
+        size="sm"
+        onClick={() => setOpen(true)}
+        className="font-bold whitespace-nowrap"
+      >
+        <Plus className="h-4 w-4" strokeWidth={2} />
+        {label}
+      </Button>
 
       {open && (
         <div className="sheet-backdrop m-0! fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center p-0 sm:p-4">
@@ -210,57 +186,35 @@ export function CreatePost({
             <form onSubmit={handlePublish} className="mt-4 space-y-4">
               {mediaType === "IMAGE" && (
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-zinc-700">
-                    Upload photo or pick a venue image
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileChange}
-                    className="block w-full text-xs text-zinc-600 file:mr-3 file:rounded-xl file:border-0 file:bg-brand file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-brand-hover cursor-pointer"
-                  />
+                  {mediaUrl ? (
+                    <>
+                      <div className="relative mx-auto aspect-square w-full max-w-72 overflow-hidden rounded-2xl bg-zinc-100">
+                        <Image
+                          src={mediaUrl}
+                          alt="Your photo"
+                          fill
+                          unoptimized={mediaUrl.startsWith("data:") || mediaUrl.startsWith("/api/")}
+                          sizes="480px"
+                          className="object-cover"
+                        />
+                      </div>
+                      <Button type="button" variant="outline" className="mt-2 w-full" disabled={uploadingMedia} onClick={() => setPicking(true)}>
+                        Change photo
+                      </Button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setPicking(true)}
+                      disabled={uploadingMedia}
+                      className="flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-2xl bg-zinc-100 text-sm font-semibold text-black hover:bg-zinc-200 disabled:opacity-60 cursor-pointer"
+                    >
+                      <ImagePlus className="h-7 w-7 text-brand" aria-hidden />
+                      Add a photo
+                    </button>
+                  )}
                   {uploadProgress && <UploadProgressBar progress={uploadProgress} className="mt-2" />}
-                  {uploadLabel && (
-                    <p className="mt-1.5 text-[11px] font-semibold text-emerald-700">
-                      {uploadLabel}
-                    </p>
-                  )}
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {PRESET_PHOTOS.map((preset) => (
-                      <button
-                        key={preset.url}
-                        type="button"
-                        onClick={() => {
-                          setMediaUrl(preset.url);
-                          setUploadLabel(null);
-                        }}
-                        className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                          mediaUrl === preset.url
-                            ? "bg-brand text-white"
-                            : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {mediaUrl && (
-                    <div className="relative mt-3 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-zinc-100 ring-1 ring-black/10">
-                      <Image
-                        src={mediaUrl}
-                        alt="Selected preview"
-                        fill
-                        unoptimized={
-                          mediaUrl.startsWith("blob:") ||
-                          mediaUrl.startsWith("data:") ||
-                          mediaUrl.startsWith("/api/")
-                        }
-                        sizes="480px"
-                        className="object-cover"
-                      />
-                    </div>
-                  )}
+                  {picking && <PhotoPicker presets={PRESET_PHOTOS} onClose={() => setPicking(false)} onPick={pickPhoto} />}
                 </div>
               )}
 
@@ -274,11 +228,11 @@ export function CreatePost({
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
                   placeholder="Share match results, partner requests, training notes, or arena reviews..."
-                  className="w-full rounded-xl border border-black/10 p-3 text-sm focus:border-brand focus:outline-none"
+                  className="block w-full rounded-xl border border-black/10 p-3 text-sm focus:border-brand focus:outline-none"
                 />
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-3">
                 <div>
                   <p id="cp-sport" className="mb-1.5 block text-xs font-semibold text-zinc-700">
                     Sport category

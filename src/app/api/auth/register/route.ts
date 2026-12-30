@@ -10,6 +10,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { customerRegisterSchema, ownerRegisterSchema } from "@/lib/validations";
 import { requireOtp } from "@/lib/otp";
+import { CONTACT_TAKEN, isContactTaken } from "@/services/contact.service";
 import { checkUsername } from "@/services/username.service";
 
 export async function POST(request: Request) {
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
   // Never allow public sign-up on reserved admin email addresses
   if (await isAllowlistedAdminEmail(normalizedEmail)) {
     return NextResponse.json(
-      { error: "This email is reserved for platform administration. Please sign in directly." },
+      { error: "This email is reserved for platform administration. Please sign in directly.", field: "email" },
       { status: 403 }
     );
   }
@@ -50,6 +51,13 @@ export async function POST(request: Request) {
     const check = await checkUsername(username);
     if (!check.available) {
       return NextResponse.json({ error: check.reason, field: "username" }, { status: 409 });
+    }
+  }
+
+  // One account per email and per mobile number.
+  for (const field of ["email", "phone"] as const) {
+    if (await isContactTaken(field, parsed.data[field])) {
+      return NextResponse.json({ error: CONTACT_TAKEN[field], field }, { status: 409 });
     }
   }
 
@@ -88,6 +96,11 @@ export async function POST(request: Request) {
         { error: friendlyAuthError(error.message) },
         { status: 400 }
       );
+    }
+
+    // For an email that's already confirmed, Supabase returns no error, just a user with no identities.
+    if (data.user && !data.session && data.user.identities?.length === 0) {
+      return NextResponse.json({ error: CONTACT_TAKEN.email, field: "email" }, { status: 409 });
     }
 
     return NextResponse.json({

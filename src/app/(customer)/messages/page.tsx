@@ -2,7 +2,7 @@ import { MessageCircle } from "lucide-react";
 import { SignInPrompt } from "@/components/common/sign-in-prompt";
 import { MessagesScreen } from "@/components/customer/messages-screen";
 import { getViewer } from "@/services/viewer.service";
-import { getConversationsForUser, getSocialUserProfile } from "@/services/social.service";
+import { getConversationsForUser, getExtendedProfileSettings, getSocialUserProfile } from "@/services/social.service";
 
 export const metadata = { title: "Messages" };
 
@@ -29,14 +29,17 @@ export default async function MessagesPage({
   }
   // "Message" on a player's profile lands here with ?to=<username>: open their chat.
   const to = typeof params.to === "string" ? params.to : null;
-  const [{ conversations }, target] = await Promise.all([
+  const [{ conversations }, target, settings] = await Promise.all([
     getConversationsForUser(realUserId),
     to ? getSocialUserProfile(to).then((r) => r.profile) : Promise.resolve(null),
+    getExtendedProfileSettings(realUserId, user.fullName),
   ]);
 
   return (
     <MessagesScreen
       initialConversations={conversations}
+      myName={user.fullName}
+      myPhoto={settings.avatar_url ?? null}
       initialTab={target ? "direct" : initialTab}
       openChatId={typeof params.chat === "string" ? params.chat : null}
       openWith={

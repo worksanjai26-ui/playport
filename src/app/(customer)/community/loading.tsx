@@ -1,5 +1,1 @@
-import { FeedSkeleton } from "@/components/ui/skeletons";
-
-export default function Loading() {
-  return <FeedSkeleton />;
-}
+export { PageLoading as default } from "@/components/common/page-loading";

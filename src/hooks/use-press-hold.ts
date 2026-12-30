@@ -2,6 +2,22 @@
 
 import { useRef, useState } from "react";
 
+/** Lifting the finger after a hold must not tap whatever just opened under it. */
+function ignoreLift() {
+  const stop = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const lifted = new AbortController();
+  const once = { capture: true, once: true, signal: lifted.signal };
+  window.addEventListener("pointerup", () => {
+    window.addEventListener("click", stop, once);
+    window.setTimeout(() => lifted.abort(), 60);
+  }, once);
+  window.addEventListener("pointercancel", () => lifted.abort(), once);
+  window.addEventListener("pointerdown", () => lifted.abort(), once);
+}
+
 /**
  * Long press (touch) / right click (mouse) / context-menu key (keyboard).
  * Returns props for the pressable element and whether it is being held.
@@ -22,6 +38,7 @@ export function usePressHold(onHold: () => void, delay = 480) {
 
   function fire() {
     fired.current = true;
+    if (start.current) ignoreLift();
     clear();
     if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(12);
     onHold();

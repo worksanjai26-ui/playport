@@ -23,18 +23,18 @@ const POINTS = [
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-6 pb-12 sm:px-6">
-      <h1 className="text-2xl font-bold leading-tight text-black sm:text-3xl">About us</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-zinc-700">
+    <div className="mx-auto max-w-3xl px-4 pt-2 pb-12 lg:pt-6 sm:px-6">
+      <h1 className="sr-only text-2xl font-bold leading-tight text-black sm:text-3xl lg:not-sr-only">About us</h1>
+      <p className="text-[15px] lg:mt-3 leading-relaxed text-zinc-700">
         PlayPort helps you find and book turfs, courts, pools, gyms and gaming arenas near you, with
         instant confirmation, whether it&apos;s a 5-a-side after work or an early swim.
       </p>
 
       {/* All three points in one white box, with one button below. */}
-      <ul className="mt-6 divide-y divide-black/5 rounded-2xl border border-black/10 bg-white px-5 text-black">
+      <ul className="mt-6 divide-y divide-black/5 rounded-2xl border border-black/10 bg-white px-4 text-black">
         {POINTS.map(({ icon: Icon, title, body }) => (
-          <li key={title} className="flex gap-3.5 py-5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
+          <li key={title} className="flex gap-3 py-4">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-700">
               <Icon className="h-4.5 w-4.5" />
             </span>
             <span className="min-w-0">
@@ -47,12 +47,12 @@ export default function AboutPage() {
 
       <Link
         href="/explore"
-        className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-xl bg-brand px-6 text-sm font-bold text-white hover:bg-brand-hover sm:w-auto"
+        className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full bg-brand px-6 text-sm font-bold text-white hover:bg-brand-hover sm:w-auto"
       >
         Find an arena
       </Link>
 
-      <p className="mt-8 text-xs text-zinc-500">
+      <p className="mt-10 text-xs text-zinc-500">
         &copy; {new Date().getFullYear()} PlayPort ·{" "}
         <Link href="/terms" className="underline-offset-2 hover:text-black hover:underline">
           Terms

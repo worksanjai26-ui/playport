@@ -52,9 +52,9 @@ function Photos({ details }: { details: OwnerVenueDetails }) {
         </p>
       </div>
       {photos.length === 0 && (
-        <p className="text-xs text-zinc-600">Clear photos help players pick your venue. Add at least three.</p>
+        <p className="mt-0.5 text-xs text-zinc-600">Clear photos help players pick your venue. Add at least three.</p>
       )}
-      <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+      <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
         {photos.map((p) => (
           <li key={p.id} className="relative aspect-square overflow-hidden rounded-xl bg-zinc-100">
             <Image src={p.public_url} alt="" fill sizes="120px" className="object-cover" unoptimized={p.public_url.startsWith("data:")} />
@@ -94,7 +94,7 @@ function Photos({ details }: { details: OwnerVenueDetails }) {
               className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-brand/50 text-xs font-semibold text-brand hover:bg-brand-tint cursor-pointer disabled:opacity-60"
             >
               <ImagePlus className="h-6 w-6" />
-              Add photos
+              <span>Add<span className="max-[359px]:sr-only"> photos</span></span>
             </button>
           </li>
         )}
@@ -133,7 +133,7 @@ export function OwnerVenueCard({ details }: { details: OwnerVenueDetails }) {
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="break-words text-base font-bold text-black">{venue.name}</p>
-          <p className="flex items-start gap-1 text-xs text-zinc-600">
+          <p className="mt-0.5 flex items-start gap-1 text-xs text-zinc-600">
             <MapPin className="mt-px h-3.5 w-3.5 shrink-0 text-zinc-500" /> {venue.locality}
           </p>
         </div>
@@ -146,13 +146,13 @@ export function OwnerVenueCard({ details }: { details: OwnerVenueDetails }) {
 
       {canFix &&
         (fixing ? (
-          <div className="rounded-2xl border border-brand/40 p-3">
+          <div>
             <p className="mb-3 text-sm font-bold text-black">Fix the details and send again</p>
             {venue.rejection_reason && (
               <p className="mb-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{venue.rejection_reason}</p>
             )}
             <VenueCreateForm editing={venue} onDone={() => setFixing(false)} />
-            <button type="button" onClick={() => setFixing(false)} className="mt-2 h-11 w-full text-sm font-semibold text-zinc-600 cursor-pointer">
+            <button type="button" onClick={() => setFixing(false)} className="h-11 w-full text-sm font-semibold text-zinc-600 cursor-pointer">
               Cancel
             </button>
           </div>
@@ -160,7 +160,7 @@ export function OwnerVenueCard({ details }: { details: OwnerVenueDetails }) {
           <button
             type="button"
             onClick={() => setFixing(true)}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand-hover cursor-pointer"
+            className="flex h-12 w-full sm:w-auto sm:px-8 items-center justify-center gap-2 rounded-full bg-brand text-base font-semibold text-white hover:bg-brand-hover cursor-pointer"
           >
             <Pencil className="h-5 w-5" /> {venue.approval_status === "DRAFT" ? "Finish and send" : "Fix and send again"}
           </button>

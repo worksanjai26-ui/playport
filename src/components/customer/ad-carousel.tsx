@@ -62,7 +62,9 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
   if (ads.length === 0) return null;
 
   return (
-    <section aria-label="Featured" aria-roledescription="carousel">
+    // The dots (18px with their gap) hang in the space below, so what follows sits as far from the
+    // ad itself as any two sections do.
+    <section aria-label="Featured" aria-roledescription="carousel" className={ads.length > 1 ? "-mb-4.5" : undefined}>
       <div
         ref={trackRef}
         onPointerDown={() => setHeld(true)}
@@ -77,7 +79,7 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
             href={feedHref(ad)}
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${ads.length}: ${ad.title}`}
-            className="relative aspect-[16/9] w-[88%] shrink-0 snap-center overflow-hidden rounded-2xl bg-zinc-100 md:aspect-[3/1] lg:aspect-[4/1] lg:w-full"
+            className="clean-corners relative peek-card aspect-[16/9] shrink-0 snap-center overflow-hidden rounded-2xl bg-zinc-900 md:aspect-[3/1] lg:aspect-[4/1] lg:w-full"
           >
             <Image
               src={ad.image_url}
@@ -87,7 +89,7 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
               sizes="(max-width: 768px) 100vw, 720px"
               className="object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+            <div className="absolute -inset-px bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
             <span className="absolute top-2.5 left-2.5 rounded bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white">
               Ad
             </span>
@@ -125,7 +127,7 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
                       animation: `pp-ad-fill ${SLIDE_MS}ms linear forwards`,
                       animationPlayState: held ? "paused" : "running",
                     }}
-                    className="absolute inset-y-0 left-0 rounded-full bg-brand"
+                    className="absolute inset-0 rounded-full bg-brand"
                   />
                 )}
                 {reduced && <span className="absolute inset-0 rounded-full bg-brand" />}

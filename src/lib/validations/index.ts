@@ -1,4 +1,8 @@
+import { REPORT_REASONS } from "@/lib/safety";
+import { MAX_REPORT_DETAILS } from "@/lib/reports";
 import { z } from "zod";
+import { MAX_NAME, MAX_PLAYERS, MIN_PLAYERS } from "@/lib/games";
+import { MAX_VOICE_SECONDS, VOICE_BAR_COUNT } from "@/lib/voice";
 import { favoriteSportsSchema, usernameSchema } from "@/lib/username";
 
 const normalizeIndianPhone = (val: string) =>
@@ -20,7 +24,7 @@ export const customerRegisterSchema = z
       .string()
       .trim()
       .transform(normalizeIndianPhone)
-      .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a 10-digit mobile number starting with 6, 7, 8 or 9 (no +91 or spaces)."),
+      .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid mobile number."),
     password: passwordRule,
     confirmPassword: z.string().min(1, "Type your password again to confirm it."),
   })
@@ -37,7 +41,7 @@ export const ownerRegisterSchema = z
       .string()
       .trim()
       .transform(normalizeIndianPhone)
-      .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a 10-digit mobile number starting with 6, 7, 8 or 9 (no +91 or spaces)."),
+      .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid mobile number."),
     businessName: z.string().trim().min(2, "Enter your business or facility name (at least 2 letters).").max(120),
     password: passwordRule,
     confirmPassword: z.string().min(1, "Type your password again to confirm it."),
@@ -105,7 +109,7 @@ export const createVenueSchema = z.object({
     .string()
     .trim()
     .transform(normalizeIndianPhone)
-    .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a 10-digit mobile number starting with 6, 7, 8 or 9 (no +91 or spaces)."),
+    .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid mobile number."),
   contactEmail: z.string().trim().email("Enter a valid contact email"),
   bookingMode: z.enum(["INSTANT", "APPROVAL_REQUIRED"]).default("INSTANT"),
 });
@@ -148,7 +152,15 @@ export const createCommunityPostSchema = z
 
 export const createCommentSchema = z.object({
   postId: z.string().trim().min(1),
-  body: z.string().trim().min(1, "Comment cannot be empty").max(500),
+  body: z.string().trim().min(1, "Comment cannot be empty").max(500, "Keep it under 500 letters"),
+  parentId: z.string().trim().min(1).nullish(),
+});
+
+/** Reporting a post or a comment. */
+export const contentReportSchema = z.object({
+  type: z.enum(["POST", "COMMENT"]),
+  id: z.string().trim().min(1),
+  reason: z.enum(REPORT_REASONS),
 });
 
 export const sendMessageSchema = z
@@ -156,11 +168,35 @@ export const sendMessageSchema = z
     conversationId: z.string().trim().min(1),
     body: z.string().trim().max(1500).default(""),
     attachmentUrl: z.string().trim().optional().nullable(),
-    attachmentType: z.enum(["IMAGE", "VIDEO"]).optional().nullable(),
+    attachmentType: z.enum(["IMAGE", "VIDEO", "AUDIO"]).optional().nullable(),
+    replyTo: z.string().trim().min(1).max(100).optional().nullable(),
+    voice: z
+      .object({
+        seconds: z.number().int().min(1).max(MAX_VOICE_SECONDS),
+        bars: z.string().regex(new RegExp(`^[1-9]{${VOICE_BAR_COUNT}}$`)),
+      })
+      .optional(),
   })
   .refine((d) => d.body.trim().length > 0 || Boolean(d.attachmentUrl), {
     message: "Enter a message or attach media",
-  });
+  })
+  .refine((d) => (d.attachmentType === "AUDIO") === Boolean(d.voice), { message: "That voice message is incomplete. Record it again." });
+
+export const editMessageSchema = z.object({
+  id: z.string().trim().min(1).max(100),
+  body: z.string().trim().min(1, "Write something first.").max(1500),
+});
+
+/** Reporting or blocking someone. The reason itself is checked against the list for who it's about. */
+export const reportSchema = z
+  .object({
+    kind: z.enum(["REPORT", "BLOCK"]),
+    username: z.string().trim().min(1).max(60).optional(),
+    conversationId: z.string().trim().min(1).max(100).optional(),
+    reason: z.string().trim().min(1, "Pick a reason.").max(100),
+    details: z.string().trim().max(MAX_REPORT_DETAILS, `Keep it under ${MAX_REPORT_DETAILS} letters.`).default(""),
+  })
+  .refine((d) => d.username || d.conversationId, { message: "We couldn't tell who this is about." });
 
 export const updateProfileSchema = z.object({
   fullName: z.string().trim().min(2).max(100).optional(),
@@ -210,3 +246,11 @@ export const updateProfileSchema = z.object({
     })
     .optional(),
 });
+
+export const hostGameSchema = z.object({
+  bookingId: z.string().trim().min(1, "Pick a booking."),
+  sport: z.string().trim().min(2, "Pick a sport.").max(30),
+  spots: z.number().int().min(MIN_PLAYERS, "A game needs at least 2 players.").max(MAX_PLAYERS, "A game can have up to 30 players."),
+  note: z.string().trim().max(200, "Keep the note under 200 letters.").default(""),
+});
+export const chatNameSchema = z.string().trim().min(1, "Type a name for the chat.").max(MAX_NAME, "Keep the name under 40 letters.");

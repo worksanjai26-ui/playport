@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 const seeAll =
-  "inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-md text-sm font-semibold text-black hover:underline underline-offset-4 cursor-pointer";
+  "-my-2.5 inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-full text-[15px] font-medium text-zinc-600 hover:underline underline-offset-4 cursor-pointer";
 
 /** A section's title, and "See all" when there is more. */
 export function SectionHeader({
@@ -18,7 +18,7 @@ export function SectionHeader({
 }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <h2 id={id} className="min-w-0 text-lg font-bold tracking-tight text-black sm:text-xl">
+      <h2 id={id} className="min-w-0 text-[22px]! font-bold leading-tight! tracking-[-0.02em]! text-black sm:text-[26px]!">
         {title}
       </h2>
       {href ? (

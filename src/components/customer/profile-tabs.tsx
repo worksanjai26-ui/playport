@@ -9,7 +9,12 @@ import {
   CalendarCheck,
   Grid3X3,
   Trash2,
+  Users,
 } from "lucide-react";
+import { GameCard } from "@/components/customer/game-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { useMyPosts } from "@/hooks/use-my-posts";
+import type { BookingInvite } from "@/lib/invites";
 import {
   BookingHistory,
   type RawProfileBooking,
@@ -22,20 +27,24 @@ import { SavedVenueRow } from "@/components/customer/saved-venue-row";
 import { removeSavedVenue, restoreSavedVenue, useSavedVenueIds } from "@/lib/saved-venues";
 
 const sheetRow =
-  "flex min-h-12 w-full items-center gap-3.5 rounded-xl px-3 text-[15px] font-semibold text-black hover:bg-zinc-100 cursor-pointer";
+  "flex min-h-12 w-full items-center gap-3.5 rounded-full px-3 text-[15px] font-semibold text-black hover:bg-zinc-100 cursor-pointer";
 import type {
   CommunityPost,
   ExtendedProfileSettings,
+  Game,
   VenueSummary,
 } from "@/types";
 
-export type ProfileTabKey = "bookings" | "posts" | "saved";
+export type ProfileTabKey = "bookings" | "games" | "posts" | "saved";
 
 interface ProfileTabsProps {
   tab: ProfileTabKey;
   onTabChange: (tab: ProfileTabKey) => void;
   authenticated: boolean;
   bookings: RawProfileBooking[];
+  invites: Record<string, BookingInvite>;
+  /** Games you host or have joined. */
+  games: Game[];
   userPosts: CommunityPost[];
   savedPosts: CommunityPost[];
   likedPosts: CommunityPost[];
@@ -52,14 +61,18 @@ export function ProfileTabs({
   onTabChange: setTab,
   authenticated,
   bookings,
+  invites,
+  games,
   userPosts,
-  savedPosts,
-  likedPosts,
+  savedPosts: savedBefore,
+  likedPosts: likedBefore,
   savedVenues,
   settings,
   authorName,
   onPostCreated,
 }: ProfileTabsProps) {
+  const savedPosts = useMyPosts(savedBefore, "SAVE");
+  const likedPosts = useMyPosts(likedBefore, "LIKE");
   // Saved arenas are the ones bookmarked on this device, newest first.
   const savedIds = useSavedVenueIds();
   const savedList = savedIds
@@ -81,7 +94,7 @@ export function ProfileTabs({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Tab bar (icons only). Settings has its own page. */}
         <GlideTabs
           ariaLabel="Profile sections"
@@ -90,6 +103,7 @@ export function ProfileTabs({
           onChange={setTab}
           items={[
             { key: "bookings", label: "Bookings", icon: CalendarCheck },
+            { key: "games", label: "Games", icon: Users },
             { key: "posts", label: "Moments", icon: Grid3X3 },
             { key: "saved", label: "Saved", icon: Bookmark },
           ]}
@@ -97,14 +111,36 @@ export function ProfileTabs({
 
       {/* 1. Booking History */}
       {tab === "bookings" && (
-        <BookingHistory bookings={bookings} authenticated={authenticated} />
+        <BookingHistory bookings={bookings} authenticated={authenticated} invites={invites} />
+      )}
+
+      {tab === "games" && (
+        <div className="space-y-3">
+          <h2 className="text-lg font-bold text-black">Games</h2>
+          {games.length > 0 ? (
+            <ul className="space-y-3">
+              {games.map((g) => (
+                <li key={g.id}>
+                  <GameCard game={g} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              icon={Users}
+              title="No games yet"
+              body="Invite players from a paid booking, or join someone else's game. It shows up here."
+              action={{ label: "See open games", href: "/community" }}
+            />
+          )}
+        </div>
       )}
 
       {/* 2. User Posts (Text & Photo): 3-column grid */}
       {tab === "posts" && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-black">Moments</h2>
+            <h2 className="text-lg font-bold text-black">Moments</h2>
             {/* Opens the upload form right here, no trip to Community. */}
             <CreatePost
               venues={savedVenues}
@@ -126,9 +162,9 @@ export function ProfileTabs({
 
       {/* 3. Saved & Liked Content + Saved Arenas */}
       {tab === "saved" && (
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-10">
           <div className="min-w-0">
-            <h2 className="mb-2.5 text-base font-bold text-black">
+            <h2 className="mb-3 text-lg font-bold text-black">
               Saved arenas ({savedList.length})
             </h2>
             {savedList.length > 0 && (
@@ -152,20 +188,20 @@ export function ProfileTabs({
             </div>
           </div>
 
-          <div className="grid min-w-0 gap-6 md:grid-cols-2">
+          <div className="grid min-w-0 gap-10 md:grid-cols-2">
             <section className="min-w-0">
-              <h3 className="mb-2.5 text-base font-bold text-black">Saved moments ({savedPosts.length})</h3>
+              <h2 className="mb-3 text-lg font-bold text-black">Saved moments ({savedPosts.length})</h2>
               <PostRows posts={savedPosts} title="Saved moments" emptyText={<MomentsEmpty kind="saved" />} />
             </section>
             <section className="min-w-0">
-              <h3 className="mb-2.5 text-base font-bold text-black">Liked moments ({likedPosts.length})</h3>
+              <h2 className="mb-3 text-lg font-bold text-black">Liked moments ({likedPosts.length})</h2>
               <PostRows posts={likedPosts} title="Liked moments" emptyText={<MomentsEmpty kind="liked" />} />
             </section>
           </div>
         </div>
       )}
 
-      <BottomSheet open={venueOptions !== null} onClose={closeVenueOptions} title={venueOptions?.name ?? "Saved arena"}>
+      <BottomSheet open={venueOptions !== null} onClose={closeVenueOptions} closeInstantly title={venueOptions?.name ?? "Saved arena"}>
         {venueOptions && (
           <ul className="-mx-2 pb-2">
             <li>

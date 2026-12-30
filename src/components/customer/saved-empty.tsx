@@ -55,7 +55,7 @@ export function SavedArenasEmpty() {
           </ul>
         </>
       ) : (
-        <Link href="/explore" className="mt-3 inline-flex h-10 items-center rounded-xl bg-brand px-4 text-sm font-bold text-white">
+        <Link href="/explore" className="mt-3 inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-bold text-white">
           Explore arenas
         </Link>
       )}
@@ -70,7 +70,7 @@ export function MomentsEmpty({ kind }: { kind: "saved" | "liked" }) {
       <TinyHint icon={kind === "saved" ? Bookmark : Heart}>
         {kind === "saved" ? "Tap the bookmark on a moment to keep it here." : "Tap the heart on a moment and it shows up here."}
       </TinyHint>
-      <Link href="/community" className="mt-3 inline-flex h-10 items-center rounded-xl border border-black/10 px-4 text-sm font-bold text-black">
+      <Link href="/community?tab=posts" className="mt-3 inline-flex h-10 items-center rounded-full border border-black/10 px-4 text-sm font-bold text-black">
         Browse moments
       </Link>
     </div>

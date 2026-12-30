@@ -18,7 +18,7 @@ export function ProgressButton({
   className = "",
 }: {
   state: ProgressState;
-  idleLabel: string;
+  idleLabel: React.ReactNode;
   loadingLabel: string;
   successLabel: string;
   disabled?: boolean;

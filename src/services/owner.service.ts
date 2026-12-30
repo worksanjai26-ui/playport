@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
@@ -39,8 +40,8 @@ export interface OwnerOverview {
 
 const EMPTY: OwnerOverview = { venues: [], bookings: [] };
 
-/** The signed-in owner's own venues and their bookings. RLS limits rows to this owner. */
-export async function getOwnerOverview(userId: string): Promise<OwnerOverview> {
+/** The signed-in owner's own venues and their bookings. RLS limits rows to this owner. Read once per page load. */
+export const getOwnerOverview = cache(async (userId: string): Promise<OwnerOverview> => {
   if (!isSupabaseConfigured()) return EMPTY;
   const supabase = await createServerSupabaseClient();
   if (!supabase) return EMPTY;
@@ -90,7 +91,7 @@ export async function getOwnerOverview(userId: string): Promise<OwnerOverview> {
     };
   });
   return { venues: list, bookings };
-}
+});
 
 export interface DayHours {
   day_of_week: number;

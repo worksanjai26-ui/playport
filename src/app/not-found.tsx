@@ -18,13 +18,13 @@ export default function NotFound() {
       <div className="mt-6 flex gap-3">
         <Link
           href="/explore"
-          className="inline-flex h-11 items-center rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover"
+          className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover"
         >
           Explore arenas
         </Link>
         <Link
           href="/"
-          className="inline-flex h-11 items-center rounded-xl border border-black/10 bg-white px-5 text-sm font-bold text-black hover:bg-zinc-50"
+          className="inline-flex h-11 items-center rounded-full border border-black/10 bg-white px-5 text-sm font-bold text-black hover:bg-zinc-50"
         >
           Go home
         </Link>

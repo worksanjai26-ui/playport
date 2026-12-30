@@ -1,8 +1,10 @@
 "use client";
 
 import { SectionHeader } from "@/components/ui/section-header";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { readPlace, setPlace, useReady } from "@/lib/place";
 import { saveLocation } from "@/lib/location/saved";
 import {
   ArrowDownUp,
@@ -22,6 +24,11 @@ import {
   ANY_PRICE,
   DEFAULT_FILTERS,
   EXPLORE_SPORTS_TILES,
+  exploreMemory,
+  readExplore,
+  saveExploreMemory,
+  sportForCategory,
+  writeExplore,
   type BookingMode,
   type Filters,
   type SortKey,
@@ -149,32 +156,31 @@ export function ExploreClient({
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
 
-  // Keep search, filters and sort in the URL (so Back and refresh land on the same list) and
-  // in a cookie for this visit only (so opening Explore again from the bottom bar keeps them).
-  // The cookie has no expiry: closing the browser, signing in or signing out starts fresh.
+  // The page itself may be an older copy (Back, or loaded ahead of time), so what to show is read again
+  // here: from the address, or, opened bare from the bottom bar, from what was last picked.
+  const params = useSearchParams();
+  const ready = useReady();
+  const [started, setStarted] = useState(false);
+  if (ready && !started) {
+    setStarted(true);
+    const place = readPlace("/explore");
+    const bare = params.size === 0;
+    const cleared = place?.explore === "";
+    const now = readExplore(bare && !cleared ? new URLSearchParams(exploreMemory()) : new URLSearchParams(params));
+    setQuery(now.query);
+    setFilters(now.filters);
+    setSort(now.sort);
+    if (place?.view && place.explore === writeExplore(now.query, now.filters, now.sort)) setView(place.view);
+  }
+
+  // Kept in the address, so Back and refresh land on the same list, and for the bottom bar in a
+  // cookie. Saved at once: leaving right after a tap must not lose it.
   useEffect(() => {
-    const t = setTimeout(() => {
-      const p = new URLSearchParams();
-      if (query.trim()) p.set("q", query.trim());
-      if (filters.sport !== "all") p.set("sport", filters.sport);
-      if (filters.locality !== "All Cities") p.set("locality", filters.locality);
-      if (filters.maxPrice !== ANY_PRICE) p.set("price", String(filters.maxPrice));
-      if (filters.minRating > 0) p.set("rating", String(filters.minRating));
-      if (filters.mode !== "ALL") p.set("mode", filters.mode);
-      if (filters.coords) {
-        p.set("lat", filters.coords.lat.toFixed(4));
-        p.set("lng", filters.coords.lng.toFixed(4));
-        p.set("radiusKm", String(filters.radiusKm));
-      }
-      if (sort !== "popular") p.set("sort", sort);
-      const next = p.toString();
-      if (next !== window.location.search.replace(/^\?/, "")) {
-        window.history.replaceState(window.history.state, "", next ? `?${next}` : window.location.pathname);
-      }
-      document.cookie = `pp-explore=${encodeURIComponent(next)}; path=/; samesite=lax`;
-    }, 300);
-    return () => clearTimeout(t);
-  }, [query, filters, sort]);
+    if (!started) return;
+    const next = writeExplore(query, filters, sort);
+    setPlace({ explore: next, view }, "replace", next ? `?${next}` : window.location.pathname);
+    saveExploreMemory(next);
+  }, [started, query, filters, sort, view]);
 
   function openFilters() {
     setDraft(filters);
@@ -265,6 +271,13 @@ export function ExploreClient({
     filters.coords && { key: "near", label: `Within ${filters.radiusKm} km`, clear: () => set({ coords: null }) },
   ].filter(Boolean) as { key: string; label: string; clear: () => void }[];
 
+  // A newly picked filter joins the front of the row, so bring the front into view.
+  const chipRowRef = useRef<HTMLUListElement>(null);
+  const chipCount = activeChips.length;
+  useEffect(() => {
+    chipRowRef.current?.scrollTo({ left: 0, behavior: "smooth" });
+  }, [chipCount]);
+
   const mapCenter = filters.coords ?? { lat: 13.025, lng: 80.22 };
   const mapMarkers = useMemo(
     () =>
@@ -284,14 +297,15 @@ export function ExploreClient({
   );
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 px-4 pt-3 pb-8 sm:px-6">
+    <div className="mx-auto max-w-7xl space-y-4 px-4 pt-1 pb-8 sm:px-6 sm:pt-[22px]">
       <h1 className="sr-only">Explore</h1>
 
       {/* Search opens its own screen with recent and popular searches. */}
       <div className="relative">
         <Link
-          href={`/search${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`}
-          className="flex h-12 items-center gap-2.5 rounded-xl border border-black/15 bg-white px-3.5 pr-12 text-sm font-medium active:scale-[0.99] transition-transform"
+          transitionTypes={["swap"]}
+            href={`/search${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`}
+          className="search-field pr-12"
         >
           <Search className="h-5 w-5 shrink-0 text-zinc-600" />
           {query.trim() ? (
@@ -312,9 +326,10 @@ export function ExploreClient({
         )}
       </div>
 
-      {/* Filter bar under the search: Sort, Filters, Map/List, then the active filters. */}
-      <div className="sticky-under-header sticky z-30 -mx-4 border-b border-black/5 bg-background/90 px-4 pt-2 pb-2.5 backdrop-blur-md sm:-mx-6 sm:px-6">
-        <div className="-mx-4 flex items-center gap-2 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:px-6">
+      {/* Filter bar under the search: just Sort, Filters and Map/List, sharing one line. These controls
+          belong together, so they sit close: 12px under the search, 8px between the two rows. */}
+      <div className="sticky-under-header sticky z-30 -mx-4 -mt-2.5 mb-0 bg-background/85 px-4 pt-1.5 pb-2 backdrop-blur-xl sm:-mx-6 sm:px-6">
+        <div className="grid grid-cols-[repeat(3,auto)] gap-2 sm:flex sm:items-center [&_button]:w-full [&_button]:justify-center [&_button]:px-2.5 [&_button]:whitespace-nowrap max-[339px]:[&_button]:gap-1 max-[339px]:[&_button]:px-2 sm:[&_button]:w-auto sm:[&_button]:px-4">
           <Chip selected={sort !== "popular"} onClick={() => setSheet("sort")}>
             <ArrowDownUp className="h-4 w-4" />
             {/* Phones show just "Sort" until a sort is picked, so Sort, Filters and Map fit on one line. */}
@@ -326,7 +341,7 @@ export function ExploreClient({
             ) : (
               sortOption.short
             )}
-            <ChevronDown className="h-4 w-4" />
+            <ChevronDown className="hidden h-4 w-4 sm:block" />
           </Chip>
           <Chip selected={activeCount > 0} onClick={openFilters}>
             <SlidersHorizontal className="lift-go h-4 w-4" /> Filters
@@ -342,45 +357,51 @@ export function ExploreClient({
               {view === "map" ? "List" : "Map"}
             </Chip>
           </span>
-          <span className="mx-0.5 h-6 w-px shrink-0 bg-black/10" aria-hidden />
-          {/* Quick filters not in use yet: tapping one adds it. */}
-          {filters.mode === "ALL" && (
-            <Chip selected={false} onClick={() => set({ mode: "INSTANT" })}>
-              <ShieldCheck className="h-4 w-4 text-zinc-500" /> Instant confirm
-            </Chip>
-          )}
-          {!filters.coords && (
-            <Chip selected={false} onClick={() => detectGps()}>
-              <LocateFixed className={`h-4 w-4 ${locating ? "animate-pulse text-brand" : ""}`} />
-              {locating ? "Finding you…" : "Near me"}
-            </Chip>
-          )}
         </div>
       </div>
 
-      {/* Every filter in use, each with its own × (Clear all removes them together). */}
-      {activeChips.length > 0 && (
-        <ul aria-label="Filters in use" className="flex flex-wrap items-center gap-2">
+      {/* One swipe row: filters in use come first (tap to remove), then the quick ones you can add. */}
+      {(activeChips.length > 0 || filters.mode === "ALL" || !filters.coords) && (
+        <ul
+          ref={chipRowRef}
+          aria-label="Quick filters"
+          className="-mx-4 flex items-center gap-2 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:px-6"
+        >
           {activeChips.map((chip) => (
-            <li
-              key={chip.key}
-              className="animate-chip-in inline-flex h-9 items-center gap-0.5 rounded-xl bg-brand pr-1 pl-3.5 text-[13px] font-semibold text-white"
-            >
-              {chip.label}
+            <li key={chip.key} className="animate-chip-in shrink-0">
               <button
                 type="button"
                 onClick={chip.clear}
                 aria-label={`Remove ${chip.label} filter`}
-                className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/20 active:scale-90 transition-transform cursor-pointer"
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-brand pr-3 pl-4 text-[13px] font-semibold text-white hover:bg-brand-hover"
               >
+                {chip.label}
                 <X className="h-4 w-4" />
               </button>
             </li>
           ))}
-          {/* Clear all sits at the end of the chips, so it doesn't add a row of its own. */}
-          {!query.trim() && (
-            <li className="ml-auto">
-              <button type="button" onClick={clearAll} className="h-9 px-1 text-sm font-semibold text-brand cursor-pointer">
+          {filters.mode === "ALL" && (
+            <li className="shrink-0 whitespace-nowrap">
+              <Chip selected={false} onClick={() => set({ mode: "INSTANT" })}>
+                <ShieldCheck className="h-4 w-4 text-zinc-500" /> Instant confirm
+              </Chip>
+            </li>
+          )}
+          {!filters.coords && (
+            <li className="shrink-0 whitespace-nowrap">
+              <Chip selected={false} onClick={() => detectGps()}>
+                <LocateFixed className={`h-4 w-4 ${locating ? "animate-pulse text-brand" : ""}`} />
+                {locating ? "Finding you…" : "Near me"}
+              </Chip>
+            </li>
+          )}
+          {activeChips.length > 0 && !query.trim() && (
+            <li className="ml-auto shrink-0">
+              <button
+                type="button"
+                onClick={clearAll}
+                className="h-10 cursor-pointer whitespace-nowrap px-2 text-sm font-semibold text-brand"
+              >
                 Clear all
               </button>
             </li>
@@ -418,7 +439,7 @@ export function ExploreClient({
               setGpsError(null);
               openFilters();
             }}
-            className="h-8 rounded-xl bg-brand px-3 font-bold text-white cursor-pointer"
+            className="h-8 rounded-full bg-brand px-3 font-bold text-white cursor-pointer"
           >
             Pick an area
           </button>
@@ -446,7 +467,7 @@ export function ExploreClient({
                       key={chip.key}
                       type="button"
                       onClick={chip.clear}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-brand bg-brand-tint px-3.5 text-sm font-semibold text-black cursor-pointer"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-full border border-brand bg-brand-tint px-3.5 text-sm font-semibold text-black cursor-pointer"
                     >
                       {chip.label} <X className="h-4 w-4" />
                       <span className="sr-only">Remove this filter</span>
@@ -464,19 +485,19 @@ export function ExploreClient({
                 <section
                   key={group.slug}
                   data-reflow={`group-${group.slug}`}
-                  className="space-y-4"
+                  className="space-y-3"
                 >
                   <SectionHeader
                     title={group.name}
                     onSeeAll={
                       filters.sport === "all" && group.venues.length > 1
-                        ? () => set({ sport: EXPLORE_SPORTS_TILES.find((t) => t.categorySlug === group.slug && !t.searchHint)?.id ?? "all" })
+                        ? () => set({ sport: sportForCategory(group.slug) })
                         : undefined
                     }
                   />
-                  <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
+                  <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
                     {group.venues.map((venue) => (
-                      <div key={venue.id} data-reflow={venue.id} className="w-[82%] max-w-[320px] shrink-0 snap-start sm:w-[46%] lg:w-[300px]">
+                      <div key={venue.id} data-reflow={venue.id} className="peek-card shrink-0 snap-start sm:w-[46%] lg:w-[300px]">
                         <VenueCard venue={venue} />
                       </div>
                     ))}
@@ -652,7 +673,7 @@ function FilterGroup({ title, hint, children }: { title: string; hint?: string; 
       <h3 className="text-sm font-bold text-black">{title}</h3>
       {hint && <p className="mt-0.5 text-xs text-zinc-500">{hint}</p>}
       {/* 16px between items, 24px between groups. */}
-      <div className="mt-3 flex flex-wrap gap-4">{children}</div>
+      <div className="mt-3 flex flex-wrap gap-2">{children}</div>
     </section>
   );
 }

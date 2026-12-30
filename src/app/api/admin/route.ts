@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { addAdminAllowlistEmail, removeAdminAllowlistEmail } from "@/lib/admin-auth";
+import { isAdminSite } from "@/lib/admin-site";
 import {
   getAdminSnapshot,
   removeOwnerAccount,
@@ -10,6 +11,7 @@ import {
   updateVenueStatus,
 } from "@/services/admin.service";
 import { getAdminSession } from "@/services/auth.service";
+import { getReports, setReportStatus } from "@/services/report.service";
 
 const emailActionSchema = z.object({
   email: z.string().trim().email("Enter a valid email address"),
@@ -21,8 +23,8 @@ export async function GET() {
     return NextResponse.json({ error: "Admin authorization required" }, { status: 401 });
   }
 
-  const snapshot = await getAdminSnapshot();
-  return NextResponse.json({ admin: session, ...snapshot });
+  const [snapshot, reports] = await Promise.all([getAdminSnapshot(), getReports()]);
+  return NextResponse.json({ admin: session, ...snapshot, reports });
 }
 
 export async function POST(request: Request) {
@@ -39,6 +41,10 @@ export async function POST(request: Request) {
   }
 
   const action = typeof body.action === "string" ? body.action : "";
+
+  if (isAdminSite() && (action === "ADD_ADMIN_EMAIL" || action === "REMOVE_ADMIN_EMAIL")) {
+    return NextResponse.json({ error: "This panel has one admin account. Others can't be added." }, { status: 403 });
+  }
 
   switch (action) {
     case "ADD_ADMIN_EMAIL": {
@@ -127,6 +133,13 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "venueId is required" }, { status: 400 });
       }
       return NextResponse.json(await updateVenueStatus(venueId, status, session.email));
+    }
+
+    case "SET_REPORT_STATUS": {
+      const id = typeof body.id === "string" ? body.id : "";
+      const saved = id ? await setReportStatus(id, body.status === "DONE" ? "DONE" : "OPEN") : false;
+      if (!saved) return NextResponse.json({ error: "That report wasn't found. Refresh the page." }, { status: 404 });
+      return NextResponse.json({ ok: true });
     }
 
     default:

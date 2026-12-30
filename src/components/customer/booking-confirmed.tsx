@@ -5,6 +5,8 @@ import { CalendarPlus, Coins, Flag, MapPin, Navigation, Receipt, Timer } from "l
 import { Button } from "@/components/ui/button";
 import { CheckmarkDraw } from "@/components/ui/checkmark-draw";
 import { NotifyAsk } from "@/components/customer/notify-ask";
+import { InviteButton } from "@/components/customer/invite-players";
+import type { InviteBooking } from "@/lib/invites";
 import { COIN_RATE } from "@/lib/wallet";
 
 const IST = "Asia/Kolkata";
@@ -50,6 +52,7 @@ export function BookingConfirmed({
   end,
   paid,
   saved,
+  invite,
   onBookAnother,
 }: {
   pendingApproval: boolean;
@@ -63,6 +66,8 @@ export function BookingConfirmed({
   end: Date;
   paid: number;
   saved: number;
+  /** This booking, when it has room for more players. */
+  invite: InviteBooking | null;
   onBookAnother: () => void;
 }) {
   const coins = Math.round(paid * COIN_RATE);
@@ -94,12 +99,12 @@ export function BookingConfirmed({
         </p>
       </div>
 
-      <div className="mt-5 rounded-2xl border border-black/10 p-4">
+      <div className="mt-6 rounded-2xl border border-black/10 p-4">
         <p className="text-xs font-bold text-zinc-600">What happens next</p>
         <ol className="mt-3 space-y-3">
           {next.map((n, i) => (
             <li key={i} className="flex gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-700">
                 <n.icon className="h-4 w-4" />
               </span>
               <div className="min-w-0">
@@ -111,21 +116,33 @@ export function BookingConfirmed({
         </ol>
       </div>
 
-      <div className="mt-4">
+      {invite && (
+        <div className="mt-3 rounded-2xl border border-black/10 p-4">
+          <p className="text-sm font-bold text-black">Need more players?</p>
+          <p className="mt-1 text-sm text-zinc-700">
+            {pendingApproval
+              ? "Once the arena accepts, you can invite players from My bookings."
+              : "Publish an invite so others can join and share the cost. You can also do this later from My bookings."}
+          </p>
+          {!pendingApproval && <InviteButton bookings={[invite]} className="mt-3 w-full" />}
+        </div>
+      )}
+
+      <div className="mt-3 empty:hidden">
         <NotifyAsk />
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
+      <div className="mt-4 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
         <a
           href={calendarHref({ title: `${venueName} · ${court}`, where: venueAddress, start, end, ref: bookingRef })}
           download={`playport-${bookingRef}.ics`}
         >
-          <Button type="button" variant="outline" className="w-full">
+          <Button type="button" variant="outline" className="w-full px-3">
             <CalendarPlus className="h-4 w-4" /> Add to calendar
           </Button>
         </a>
         <a href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`} target="_blank" rel="noreferrer">
-          <Button type="button" variant="outline" className="w-full">
+          <Button type="button" variant="outline" className="w-full px-3">
             <Navigation className="h-4 w-4" /> Get directions
           </Button>
         </a>

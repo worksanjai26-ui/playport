@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bookmark } from "lucide-react";
+import { SaveIcon } from "@/components/ui/toggle-icon";
 import { toggleSavedVenue, useSavedVenueIds } from "@/lib/saved-venues";
 
 /**
@@ -36,16 +36,13 @@ export function SaveVenueButton({
       }}
       aria-pressed={saved}
       aria-label={saved ? `Remove ${venueName} from saved` : `Save ${venueName}`}
-      className={`tactile relative flex items-center justify-center rounded-xl cursor-pointer ${
+      className={`relative flex items-center justify-center rounded-xl active:scale-100 cursor-pointer ${
         variant === "overlay"
           ? "h-9 w-9 bg-white text-black shadow-sm hover:bg-zinc-50"
-          : "h-11 w-11 border border-black/10 bg-white text-black hover:bg-zinc-50"
+          : "h-11 w-11 bg-zinc-200/70 text-black hover:bg-zinc-200"
       } ${className}`}
     >
-      <Bookmark
-        key={`h${pops}`}
-        className={`h-4.5 w-4.5 ${saved ? "fill-brand text-brand" : ""} ${saved && pops > 0 ? "animate-heart-pop" : ""}`}
-      />
+      <SaveIcon active={saved} taps={pops} className="h-4.5 w-4.5" />
     </button>
   );
 }

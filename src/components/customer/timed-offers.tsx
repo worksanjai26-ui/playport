@@ -75,7 +75,7 @@ export function TimedOffers({ venues }: { venues: VenueSummary[] }) {
     : deals;
 
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:overflow-visible md:px-0">
+    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:overflow-visible md:px-0">
       {sorted.map((deal, slot) => {
         const left = now ? nextIstHour(now, deal.endsAtHour) - now : null;
         const urgent = left !== null && left < 60 * 60 * 1000;
@@ -85,7 +85,7 @@ export function TimedOffers({ venues }: { venues: VenueSummary[] }) {
           <Link
             key={slot}
             href={`/venues/${deal.venue.slug}`}
-            className="flex w-[88%] shrink-0 snap-start items-stretch overflow-hidden rounded-2xl border border-black/10 bg-white hover:border-black/25 sm:w-[48%] md:w-auto"
+            className="peek-card flex shrink-0 snap-start items-stretch overflow-hidden rounded-2xl border border-black/10 bg-white hover:border-black/25 sm:w-[48%] md:w-auto"
           >
             <div className="relative w-28 shrink-0 bg-zinc-200">
               <Image src={deal.venue.primary_image_url} alt={deal.venue.name} fill sizes="112px" className="object-cover" />

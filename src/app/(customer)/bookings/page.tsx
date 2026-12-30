@@ -7,6 +7,9 @@ import { SignInPrompt } from "@/components/common/sign-in-prompt";
 import { Button } from "@/components/ui/button";
 import { getViewer } from "@/services/viewer.service";
 import { DEMO_BOOKINGS } from "@/lib/demo/demo-data";
+import { InviteRow } from "@/components/customer/invite-players";
+import { inviteFor, type BookingRow } from "@/lib/invites";
+import { getGames } from "@/services/game.service";
 import { getCustomerBookings } from "@/services/booking.service";
 import { formatDateIST, formatINR, formatTimeIST } from "@/lib/utils";
 
@@ -33,7 +36,11 @@ export default async function CustomerBookingsPage({
     );
   }
 
-  const bookings = realUserId ? await getCustomerBookings(realUserId) : demo ? DEMO_BOOKINGS : [];
+  const [bookings, games] = await Promise.all([
+    realUserId ? getCustomerBookings(realUserId) : demo ? DEMO_BOOKINGS : [],
+    getGames(realUserId),
+  ]);
+  const hosted = games.filter((g) => g.host_id === realUserId);
   const tabs = [
     { key: "upcoming", label: "Upcoming", statuses: ["CONFIRMED"] },
     { key: "pending", label: "Pending", statuses: ["PENDING_PAYMENT", "PENDING_APPROVAL"] },
@@ -47,10 +54,10 @@ export default async function CustomerBookingsPage({
   );
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-6 pb-10 sm:px-6">
+    <div className="mx-auto max-w-5xl px-4 pt-2 pb-10 lg:pt-6 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-black sm:text-3xl">
+          <h1 className="sr-only text-2xl font-extrabold tracking-tight text-black sm:text-3xl lg:not-sr-only">
             My bookings
           </h1>
           <p className="text-sm text-zinc-500">
@@ -62,12 +69,12 @@ export default async function CustomerBookingsPage({
         </Link>
       </div>
 
-      <div className="mt-6 no-scrollbar flex gap-2 overflow-x-auto border-b border-black/10">
+      <div className="-mx-4 mt-2 no-scrollbar flex gap-6 overflow-x-auto border-b border-black/10 px-4 sm:-mx-6 sm:px-6">
         {tabs.map((tab) => (
           <Link
             key={tab.key}
             href={`/bookings?tab=${tab.key}`}
-            className={`inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm font-semibold transition-colors ${
+            className={`inline-flex min-h-11 shrink-0 items-center border-b-2 text-sm font-semibold transition-colors ${
               currentTab.key === tab.key
                 ? "border-brand text-black"
                 : "border-transparent text-zinc-600 hover:text-black"
@@ -78,7 +85,7 @@ export default async function CustomerBookingsPage({
         ))}
       </div>
 
-      <div className="mt-6 space-y-4">
+      <div className="mt-4 space-y-3">
         {filtered.length === 0 ? (
           <EmptyState
             icon={CalendarCheck}
@@ -87,7 +94,7 @@ export default async function CustomerBookingsPage({
             action={{ label: "Find an arena", href: "/explore" }}
           />
         ) : (
-          filtered.map((b: {
+          filtered.map((b: BookingRow & {
             id: string;
             booking_reference: string;
             status: string;
@@ -100,10 +107,11 @@ export default async function CustomerBookingsPage({
             }>;
           }) => {
             const firstItem = b.booking_items?.[0];
+            const invite = inviteFor(b, hosted);
             return (
               <div
                 key={b.id}
-                className="relative flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-black/10 bg-white p-5 transition-colors has-[a:hover]:border-black/25"
+                className="relative flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-black/10 bg-white p-4 transition-colors has-[a:hover]:border-black/25"
               >
                 <div>
                   <div className="flex items-center gap-2">
@@ -130,12 +138,13 @@ export default async function CustomerBookingsPage({
                       : ""}
                   </p>
                 </div>
-                <div className="text-right">
+                <div className="sm:text-right">
                   <p className="font-mono-tech text-lg font-bold text-black">
                     {formatINR(b.total_amount)}
                   </p>
                   <p className="text-[11px] text-zinc-500">Booking total</p>
                 </div>
+                {invite && <InviteRow invite={invite} className="w-full border-t border-black/10 pt-3" />}
               </div>
             );
           })

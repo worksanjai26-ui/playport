@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { Squash } from "@/components/ui/squash";
 import Link from "next/link";
-import { ArrowUpRight, Bookmark, Heart, Megaphone, Share } from "lucide-react";
+import { ArrowUpRight, Megaphone, Share } from "lucide-react";
+import { LikeIcon, SaveIcon } from "@/components/ui/toggle-icon";
 import { Button } from "@/components/ui/button";
 import type { FeedItem } from "@/types";
 import { feedHref, feedLabel } from "@/lib/feed-link";
@@ -69,28 +69,28 @@ export function AdvertisementCard({
               type="button"
               onClick={() => onToggleLike(item.id)}
               aria-label="Like sponsored post"
-              className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                liked ? "text-brand bg-white/10" : "text-zinc-400 hover:text-white hover:bg-white/5"
+              aria-pressed={liked}
+              className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold active:scale-100 cursor-pointer ${
+                liked ? "text-white" : "text-zinc-400 hover:text-white"
               }`}
             >
-              <Squash active={liked}><Heart className={`h-4 w-4 ${liked ? "fill-brand" : ""}`} /></Squash>
+              <LikeIcon active={liked} />
               <span className="tabular-nums">{displayLikes}</span>
             </button>
             <button
               type="button"
               onClick={() => onToggleSave(item.id)}
               aria-label="Save sponsored post"
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-xl transition-colors cursor-pointer ${
-                saved ? "text-brand bg-white/10" : "text-zinc-400 hover:text-white hover:bg-white/5"
-              }`}
+              aria-pressed={saved}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-zinc-400 hover:text-white active:scale-100 cursor-pointer"
             >
-              <Bookmark className={`h-4 w-4 ${saved ? "fill-brand" : ""}`} />
+              <SaveIcon active={saved} />
             </button>
             <button
               type="button"
               onClick={() => onShare(item)}
               aria-label="Share promotion"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
             >
               <Share className="h-4 w-4" />
             </button>

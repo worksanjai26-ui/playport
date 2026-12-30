@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { SearchDrop } from "@/components/ui/search-drop";
 import { useLeaveSearch } from "@/hooks/use-leave-search";
+import { useKeptText } from "@/hooks/use-kept-text";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Clock, MapPin, Search, Star, TrendingUp, Trophy, X } from "lucide-react";
+import { ChevronLeft, ArrowUpRight, Clock, MapPin, Search, Star, TrendingUp, Trophy, X } from "lucide-react";
 import { forgivingScore, suggestCorrection } from "@/lib/search/forgiving";
 import { formatINR } from "@/lib/utils";
 import { CHENNAI_LOCALITIES } from "@/lib/location/chennai";
@@ -33,8 +35,8 @@ export function SearchScreen({
   venues: VenueSummary[];
 }) {
   const router = useRouter();
-  const { leaving, leave } = useLeaveSearch("/explore");
-  const [query, setQuery] = useState(initialQuery);
+  const leave = useLeaveSearch("/explore");
+  const [query, setQuery] = useKeptText(initialQuery);
   const recent = useRecentSearches();
   const q = query.trim();
 
@@ -98,7 +100,7 @@ export function SearchScreen({
     "flex min-h-12 w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[15px] font-medium text-black hover:bg-zinc-100 active:bg-zinc-100 cursor-pointer";
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 pt-3 pb-10 sm:px-6">
+    <div className="mx-auto w-full max-w-2xl px-4 pt-1 pb-10 sm:px-6 sm:pt-[22px]">
       <form
         role="search"
         onSubmit={(e) => {
@@ -111,11 +113,11 @@ export function SearchScreen({
           type="button"
           onClick={leave}
           aria-label="Go back"
-          className={`${leaving ? "animate-back-out" : "animate-back-in"} flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-black/10 bg-white text-black active:scale-95 transition-transform cursor-pointer`}
+          className="animate-back-in flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-black/10 bg-white text-black active:scale-95 transition-transform cursor-pointer"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ChevronLeft className="-ml-0.5 h-6 w-6" />
         </button>
-        <label className={`${leaving ? "animate-search-unshift" : "animate-search-shift"} flex h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border border-black/15 bg-white px-3.5 focus-within:ring-2 focus-within:ring-brand`}>
+        <label className="animate-search-shift search-field min-w-0 flex-1">
           <Search className="h-5 w-5 shrink-0 text-zinc-600" />
           <span className="sr-only">Search arenas, sports or areas</span>
           <input
@@ -141,6 +143,7 @@ export function SearchScreen({
         </label>
       </form>
 
+      <SearchDrop>
       {q ? (
         <section aria-label="Suggestions" className="mt-4">
           {corrected && (
@@ -152,13 +155,13 @@ export function SearchScreen({
             </p>
           )}
           {previews.length > 0 && (
-            <ul aria-label="Arenas that match" className="mb-3 grid gap-2">
+            <ul aria-label="Arenas that match" className="mb-3 grid grid-cols-1 gap-3">
               {previews.map((v) => (
                 <li key={v.id} className="animate-fade-up">
                   <Link
                     href={`/venues/${v.slug}`}
                     onClick={() => addRecentSearch(v.name)}
-                    className="flex min-h-[72px] items-center gap-3 rounded-2xl border border-black/10 bg-white p-2 hover:bg-zinc-50 active:scale-[0.99] transition-transform"
+                    className="flex min-h-[72px] items-center gap-3 rounded-2xl border border-black/10 bg-white p-3 hover:bg-zinc-50 active:scale-[0.99] transition-transform"
                   >
                     <span className="relative h-14 w-16 shrink-0 overflow-hidden rounded-lg bg-zinc-100">
                       {v.primary_image_url && <Image src={v.primary_image_url} alt="" fill sizes="64px" className="object-cover" />}
@@ -184,11 +187,11 @@ export function SearchScreen({
               ))}
             </ul>
           )}
-          <ul>
+          <ul className="-mx-2">
             {suggestions.filter((s) => s.kind !== "venue" || !previews.some((v) => v.name === s.label)).map((s) => (
               <li key={`${s.kind}-${s.label}`}>
                 <button type="button" onClick={() => openSuggestion(s)} className={rowClass}>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-700">
                     {s.kind === "sport" ? <Trophy className="h-4 w-4" /> : s.kind === "area" ? <MapPin className="h-4 w-4" /> : <Search className="h-4 w-4" />}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -203,13 +206,13 @@ export function SearchScreen({
           <button
             type="button"
             onClick={() => searchFor(query)}
-            className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white active:scale-[0.98] transition-transform cursor-pointer"
+            className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-bold text-white active:scale-[0.98] transition-transform cursor-pointer"
           >
             <Search className="h-4 w-4" /> See all results for &ldquo;{q}&rdquo;
           </button>
         </section>
       ) : (
-        <div className="mt-6 space-y-6">
+        <div className="mt-5 space-y-8">
           <RecentlyViewed />
           {recent.length > 0 && (
             <section aria-labelledby="recent-heading">
@@ -223,7 +226,7 @@ export function SearchScreen({
                   Clear recent
                 </button>
               </div>
-              <ul className="mt-1">
+              <ul className="-mx-2 mt-1">
                 {recent.map((term) => (
                   <li key={term} className="flex items-center">
                     <button type="button" onClick={() => searchFor(term)} className={rowClass}>
@@ -252,7 +255,7 @@ export function SearchScreen({
                   key={term}
                   type="button"
                   onClick={() => searchFor(term)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-black/10 bg-white px-3.5 text-sm font-semibold text-black active:scale-95 transition-transform cursor-pointer"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-black/10 bg-white px-3.5 text-sm font-semibold text-black active:scale-95 transition-transform cursor-pointer"
                 >
                   <TrendingUp className="h-4 w-4 text-zinc-500" /> {term}
                 </button>
@@ -267,6 +270,7 @@ export function SearchScreen({
           )}
         </div>
       )}
+      </SearchDrop>
     </div>
   );
 }

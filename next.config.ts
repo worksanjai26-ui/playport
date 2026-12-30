@@ -11,6 +11,8 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  // The dev badge would sit on the floating tab bar.
+  devIndicators: false,
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },

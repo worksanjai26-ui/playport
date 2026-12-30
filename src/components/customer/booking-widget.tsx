@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Select } from "@/components/ui/select";
 import { PriceTag } from "@/components/ui/price-tag";
 import { StepProgress } from "@/components/ui/step-progress";
 import { BookingOffers } from "@/components/customer/booking-offers";
+import { placesPaidFor } from "@/lib/invites";
 import { BookingConfirmed } from "@/components/customer/booking-confirmed";
 import {
   PayMethodPicker,
@@ -67,6 +69,7 @@ function getCurrentHourIST(): number {
 }
 
 export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary; coinBalance?: number }) {
+  const router = useRouter();
   const defaultDate = getTodayIST();
   const currentHourIST = getCurrentHourIST();
   const hasSlotToday = TIME_SLOTS.some((s) => s.startHour > currentHourIST);
@@ -92,7 +95,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
   const busyRef = useRef(false);
   const [alert, setAlert] = useState<BookingAlert | null>(null);
   const [problem, setProblem] = useState<{ kind: PaymentProblemKind; detail?: string } | null>(null);
-  const [confirmed, setConfirmed] = useState<{ ref: string; pendingApproval: boolean; paid: number; saved: number } | null>(null);
+  const [confirmed, setConfirmed] = useState<{ bookingId: string; ref: string; pendingApproval: boolean; paid: number; saved: number } | null>(null);
   const [coupon, setCoupon] = useState<string | null>(null);
   const [useCoins, setUseCoins] = useState(false);
   const [claimedNote, setClaimedNote] = useState<string | null>(null);
@@ -252,6 +255,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
       clearDraftCoupon(venue.id);
       setCoupon(null);
       setConfirmed({
+        bookingId: hold.bookingId,
         ref: hold.ref,
         pendingApproval: payData.payment?.bookingStatus === "PENDING_APPROVAL",
         paid: hold.total,
@@ -259,6 +263,8 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
       });
       setPhase(3);
       clearClaimedCode();
+      // So My bookings, Wallet and Home know about it straight away.
+      router.refresh();
     } catch {
       setPhase(0);
       setProblem({ kind: "lost" });
@@ -357,13 +363,14 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
     }
   }
 
+  const places = placesPaidFor(selectedRule?.pricing_model, selectedResource?.capacity ?? 1, participantCount);
   const savedNow = fullPrice && breakdown ? Math.max(0, fullPrice.total_amount - payable) : 0;
 
   return (
-    <div className="sticky top-24 rounded-2xl border border-black/10 bg-white p-4 min-[360px]:p-5 sm:p-6">
+    <div className="sticky top-24 rounded-2xl border border-black/10 bg-white p-4 sm:p-6">
       <div className="flex items-center justify-between border-b border-black/5 pb-4">
         <div>
-          <span className="text-xs font-medium text-zinc-600">Starts at</span>
+          <span className="mb-1 block text-xs font-medium text-zinc-600">Starts at</span>
           <PriceTag
             price={venue.starting_price}
             original={venue.original_price}
@@ -371,7 +378,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
             unit={selectedRule?.pricing_model.toLowerCase().replace(/^(court_)?hourly$/, "hr").replace("_", " ") ?? "slot"}
           />
         </div>
-        <span className="text-xs text-zinc-600">Times in IST</span>
+        <span className="shrink-0 text-xs text-zinc-600">Times in IST</span>
       </div>
 
       <div className="mt-4">
@@ -391,13 +398,28 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
           end={endAt}
           paid={confirmed.paid}
           saved={confirmed.saved}
+          invite={
+            places >= 2
+              ? {
+                  id: confirmed.bookingId,
+                  venueId: venue.id,
+                  venueName: venue.name,
+                  categorySlug: venue.category_slug,
+                  court: selectedResource?.name ?? "Court",
+                  start_at: startAt.toISOString(),
+                  end_at: endAt.toISOString(),
+                  paid: Math.round(confirmed.paid),
+                  places,
+                }
+              : null
+          }
           onBookAnother={() => {
             setPhase(0);
             setConfirmed(null);
           }}
         />
       ) : submitting ? (
-        <div className="mt-5">
+        <div className="mt-4">
           <PaymentProgress stage={phase === 1 ? "hold" : "pay"} method={method} />
         </div>
       ) : (
@@ -461,7 +483,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
                   if (firstValid >= 0) setSelectedSlotIdx(firstValid);
                 }
               }}
-              className="h-11 w-full rounded-xl border border-black/15 px-3 text-sm font-medium"
+              className="h-11 w-full rounded-full border border-black/15 px-3 text-sm font-medium"
             />
           </div>
           <div>
@@ -474,7 +496,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
               max={selectedResource?.capacity ?? 30}
               value={participantCount}
               onChange={(e) => setParticipantCount(Math.max(1, Number(e.target.value)))}
-              className="h-11 w-full rounded-xl border border-black/15 px-3 text-sm font-medium"
+              className="h-11 w-full rounded-full border border-black/15 px-3 text-sm font-medium"
             />
           </div>
         </div>
@@ -495,7 +517,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
                   title={isPastSlot ? "This time has already passed today. Pick a later slot or another date." : undefined}
                   aria-label={isPastSlot ? `${s.label}, unavailable: already passed` : s.label}
                   onClick={() => setSelectedSlotIdx(idx)}
-                  className={`rounded-xl border min-h-11 px-2.5 py-2 text-[13px] font-semibold tabular-nums transition-colors ${
+                  className={`rounded-xl border min-h-11 px-1 py-2 text-[13px] font-semibold whitespace-nowrap tabular-nums max-[359px]:text-xs transition-colors ${
                     isPastSlot
                       ? "border-black/10 bg-zinc-100 text-zinc-500 cursor-not-allowed line-through"
                       : selectedSlotIdx === idx
@@ -572,8 +594,8 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
         )}
 
         {breakdown && (
-          <div className="flex items-center gap-3 rounded-2xl border border-black/10 bg-white px-4 py-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
+          <div className="flex items-center gap-3 rounded-2xl border border-black/10 bg-zinc-50 p-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white max-[359px]:hidden text-zinc-700">
               <Coins className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1">
@@ -592,7 +614,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
 
         <PayMethodPicker value={method} onChange={setMethod} />
 
-        <div className="flex items-start gap-2 rounded-2xl border border-black/10 bg-zinc-50 p-3 text-xs text-zinc-600">
+        <div className="flex items-start gap-2 rounded-2xl border border-black/10 bg-zinc-50 p-4 text-xs text-zinc-600">
           <ShieldCheck className="h-4 w-4 shrink-0 text-zinc-500 mt-0.5" />
           <span>
             <strong className="text-black">Your slot is held for 10 minutes</strong> while you pay. No one else
@@ -616,7 +638,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
             type="button"
             variant="accent"
             size="lg"
-            className="w-full"
+            className="w-full px-3 max-[359px]:text-sm"
             onClick={heldWithoutOffer ? payWithoutOffer : handleConfirmBooking}
           >
             {heldWithoutOffer
@@ -640,7 +662,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
         )}
 
         {alert && (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-900" role="alert">
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert">
             <p className="flex items-start gap-2">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{alert.text}</span>
@@ -648,7 +670,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
             {alert.kind === "signin" ? (
               <Link
                 href={`/login?next=/venues/${venue.slug}`}
-                className="mt-2.5 inline-flex h-9 items-center rounded-xl bg-brand px-4 text-xs font-bold text-white"
+                className="mt-3 inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-bold text-white"
               >
                 Sign in to book
               </Link>
@@ -656,7 +678,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
               <button
                 type="button"
                 onClick={() => runAlertAction(alert.kind)}
-                className="mt-2.5 inline-flex h-9 items-center rounded-xl bg-brand px-4 text-xs font-bold text-white active:scale-95 transition-transform cursor-pointer"
+                className="mt-3 inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-bold text-white active:scale-95 transition-transform cursor-pointer"
               >
                 {alert.kind === "slot" || alert.kind === "past"
                   ? "Pick another time"

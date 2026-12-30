@@ -14,13 +14,13 @@ export default function Error({ retry }: { error: Error & { digest?: string }; r
         <button
           type="button"
           onClick={() => retry()}
-          className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover cursor-pointer"
+          className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover cursor-pointer"
         >
           <RotateCw className="h-4 w-4" /> Try again
         </button>
         <Link
           href="/"
-          className="inline-flex h-11 items-center rounded-xl border border-black/10 bg-white px-5 text-sm font-bold text-black hover:bg-zinc-50"
+          className="inline-flex h-11 items-center rounded-full border border-black/10 bg-white px-5 text-sm font-bold text-black hover:bg-zinc-50"
         >
           Go home
         </Link>

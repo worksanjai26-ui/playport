@@ -74,7 +74,7 @@ function CourtForm({ venueId, court, onClose }: { venueId: string; court: OwnerC
         </div>
       </div>
 
-      <label className="flex min-h-11 cursor-pointer items-center gap-3">
+      <label className="-mt-3 mb-1 flex min-h-11 cursor-pointer items-center gap-3">
         <input type="checkbox" checked={busy} onChange={(e) => setBusy(e.target.checked)} className="h-5 w-5 accent-[#FF5500]" />
         <span className="text-sm font-semibold text-black">Charge more in busy hours</span>
       </label>
@@ -140,6 +140,7 @@ function CourtCard({ venueId, court, onEdit }: { venueId: string; court: OwnerCo
           )}
           {r?.weekend_price != null && <p className="text-xs text-zinc-600">{formatINR(r.weekend_price)} on weekends</p>}
         </div>
+        <div className="-mt-2.5 -mr-3 flex shrink-0">
         <button type="button" onClick={onEdit} aria-label={`Edit ${court.name}`} className="flex h-11 w-11 items-center justify-center rounded-full text-brand hover:bg-brand-tint cursor-pointer">
           <Pencil className="h-5 w-5" />
         </button>
@@ -154,6 +155,7 @@ function CourtCard({ venueId, court, onEdit }: { venueId: string; court: OwnerCo
         >
           <Trash2 className="h-5 w-5" />
         </button>
+        </div>
       </div>
       {result && !result.ok && <div className="mt-2"><ResultNote result={result} /></div>}
     </li>
@@ -167,7 +169,7 @@ export function CourtsEditor({ details }: { details: OwnerVenueDetails[] }) {
   if (!current) return null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <VenueChips venues={details.map((d) => d.venue)} value={current.venue.id} onChange={(id) => { setVenueId(id); setEditing(null); }} />
       <p className="text-sm text-zinc-600">
         Add each court, turf or lane players can book, and what it costs. Arena cards show your lowest price.
@@ -194,7 +196,7 @@ export function CourtsEditor({ details }: { details: OwnerVenueDetails[] }) {
         <button
           type="button"
           onClick={() => setEditing("new")}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-brand/50 text-base font-semibold text-brand hover:bg-brand-tint cursor-pointer"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-full border-2 border-dashed border-brand/50 text-base font-semibold text-brand hover:bg-brand-tint cursor-pointer"
         >
           <Plus className="h-5 w-5" /> Add a court
         </button>

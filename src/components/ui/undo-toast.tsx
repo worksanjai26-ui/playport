@@ -36,7 +36,7 @@ export function UndoToast({
       <button
         type="button"
         onClick={onUndo}
-        className="min-h-11 rounded-lg bg-white px-3 text-sm font-bold text-brand hover:bg-brand-tint cursor-pointer"
+        className="min-h-11 rounded-full bg-white px-3 text-sm font-bold text-brand hover:bg-brand-tint cursor-pointer"
       >
         Undo
       </button>

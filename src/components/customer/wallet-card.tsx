@@ -24,7 +24,7 @@ export function WalletCard({ wallet }: { wallet: WalletSummary }) {
         href="/wallet"
         className="flex items-center gap-4 rounded-2xl border border-black/10 bg-white p-4 hover:border-black/25"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-700">
           <Coins className="h-5 w-5" />
         </span>
         <span className="min-w-0 flex-1">

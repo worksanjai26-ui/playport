@@ -51,7 +51,7 @@ export function BookingRow({ booking: b }: { booking: OwnerBooking }) {
   const tag = STATUS[b.status] ?? { text: b.status, tone: "bg-zinc-100 text-zinc-700" };
   return (
     <li className="px-4 py-3">
-      <div className="flex items-center gap-3">
+      <div className="flex items-start gap-3">
       <span className="min-w-0 flex-1">
         <span className="block break-words text-sm font-semibold text-black">{b.venue_name}</span>
         <span className="block text-xs text-zinc-700">{whenLabel(b.start_at)}</span>
@@ -63,7 +63,7 @@ export function BookingRow({ booking: b }: { booking: OwnerBooking }) {
       </span>
       </div>
       {b.status === "PENDING_APPROVAL" && (
-        <div className="mt-2.5">
+        <div className="mt-3">
           <BookingDecision bookingId={b.id} />
         </div>
       )}

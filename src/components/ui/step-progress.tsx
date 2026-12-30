@@ -12,7 +12,8 @@ export function StepProgress({ steps, current }: { steps: string[]; current: num
         return (
           <li
             key={label}
-            className={`flex items-center gap-1.5 ${active ? "min-w-0 flex-[2_1_auto]" : "flex-1 @md:min-w-0"}`}
+            // The lines share the spare room equally, and the last step sits at the right edge.
+            className={`flex items-center gap-1.5 ${i === steps.length - 1 ? "shrink-0" : "flex-auto"}`}
             aria-current={active ? "step" : undefined}
           >
             <span

@@ -14,8 +14,8 @@ export default async function OwnerEarningsPage() {
   const net = paid.reduce((n, b) => n + b.owner_earnings_amount, 0);
 
   return (
-    <div className="space-y-4">
-      <section className="rounded-2xl border border-black/10 bg-white p-5">
+    <div className="space-y-3">
+      <section className="rounded-2xl border border-black/10 bg-white p-4">
         <p className="text-sm text-zinc-600">You&apos;ve earned</p>
         <p className="mt-1 text-3xl font-bold tracking-tight text-black tabular-nums">{formatINR(net)}</p>
         <p className="mt-1 text-sm text-zinc-600">{formatINR(monthEarnings)} this month</p>

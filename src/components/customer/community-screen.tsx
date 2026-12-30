@@ -4,36 +4,62 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { VerifiedTick } from "@/components/ui/verified-tick";
-import { Camera, Search, X } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Camera, Images, Search, Users } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { noteMark, withMyPosts } from "@/lib/my-changes";
 import { communityRecent } from "@/lib/recent-searches";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CommunityPost as CommunityPostCard } from "@/components/customer/community-post";
 import { forgivingFilter, suggestCorrection } from "@/lib/search/forgiving";
-import { CreatePost } from "@/components/customer/create-post";
-import type { CommunityPost, SocialUserProfile, VenueSummary } from "@/types";
+import type { CommunityPost, Game, SocialUserProfile } from "@/types";
+import type { InviteBooking } from "@/lib/invites";
+import { PostComments } from "@/components/customer/post-comments";
+import { useCommentActions } from "@/hooks/use-comment-actions";
+import { usePostMenu } from "@/hooks/use-post-menu";
+import { useOpenComments } from "@/hooks/use-open-comments";
+import { GamesTab } from "@/components/customer/games-tab";
+import { GlideTabs } from "@/components/ui/glide-tabs";
+import { SearchButton } from "@/components/ui/search-bar";
+import { useTabHome } from "@/lib/tab-home";
 import { ShareSheet, type ShareItem } from "@/components/customer/share-sheet";
 
 interface CommunityScreenProps {
   initialPosts: CommunityPost[];
   profiles: SocialUserProfile[];
-  venues: VenueSummary[];
-  currentUserName: string;
-  currentUsername: string;
   /** From /community?q=, set by the Community search screen. */
   initialQuery?: string;
+  games: Game[];
+  inviteBookings: InviteBooking[];
+  userId: string;
 }
 
 export function CommunityScreen({
   initialPosts,
   profiles,
-  venues,
-  currentUserName,
-  currentUsername,
   initialQuery = "",
+  games,
+  inviteBookings,
+  userId,
 }: CommunityScreenProps) {
   const router = useRouter();
-  const [posts, setPosts] = useState<CommunityPost[]>(initialPosts);
+  // Games is first; links to a post or a search open Posts. Read from the address, not the server's
+  // copy of the page, which Back may bring back from before you switched.
+  const params = useSearchParams();
+  const [tab, setTab] = useState<"games" | "posts">(() =>
+    params.get("tab") === "posts" || params.get("q") || params.get("post") ? "posts" : "games"
+  );
+  // Kept in the address, so Back returns to the tab you were on.
+  function switchTab(next: "games" | "posts") {
+    setTab(next);
+    window.scrollTo(0, 0);
+    window.history.replaceState(null, "", next === "posts" ? "/community?tab=posts" : "/community");
+  }
+  useTabHome(() => {
+    if (tab !== "games") switchTab("games");
+  });
+  const [posts, setPosts] = useState<CommunityPost[]>(() => withMyPosts(initialPosts));
+  const comments = useCommentActions(setPosts);
+  const openComments = useOpenComments();
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [shareItem, setShareItem] = useState<ShareItem | null>(null);
   // One search for both athletes and moments; empty shows the whole feed.
@@ -41,7 +67,7 @@ export function CommunityScreen({
   // Clearing the search also clears ?q= from the address.
   function setQuery(next: string) {
     setQueryState(next);
-    if (!next && initialQuery) router.replace("/community", { scroll: false });
+    if (!next && initialQuery) router.replace("/community?tab=posts", { scroll: false });
   }
   // The filter chips were removed: search covers athletes, sports and #tags.
   const show = "all" as "all" | "athletes" | "moments";
@@ -93,14 +119,17 @@ export function CommunityScreen({
   );
   const shownPlayers = show === "moments" ? [] : sport ? searchedPlayers.filter((p) => p.favorite_sports.includes(sport)) : searchedPlayers;
   const feedPosts = show === "athletes" ? [] : sport ? searchedPosts.filter((p) => p.sport_category === sport) : searchedPosts;
+  const openPost = feedPosts.find((p) => p.id === openComments.openId);
   const filtering = Boolean(q) || show !== "all" || sport !== null;
 
   async function toggleLike(postId: string) {
-    let nextActive = true;
+    const post = posts.find((p) => p.id === postId);
+    if (!post) return;
+    const nextActive = !post.liked_by_me;
+    noteMark("LIKE", post, nextActive);
     setPosts((prev) =>
       prev.map((p) => {
         if (p.id !== postId) return p;
-        nextActive = !p.liked_by_me;
         return {
           ...p,
           liked_by_me: nextActive,
@@ -122,11 +151,13 @@ export function CommunityScreen({
   }
 
   async function toggleSave(postId: string) {
-    let nextActive = true;
+    const post = posts.find((p) => p.id === postId);
+    if (!post) return;
+    const nextActive = !post.saved_by_me;
+    noteMark("SAVE", post, nextActive);
     setPosts((prev) =>
       prev.map((p) => {
         if (p.id !== postId) return p;
-        nextActive = !p.saved_by_me;
         return { ...p, saved_by_me: nextActive };
       })
     );
@@ -143,37 +174,6 @@ export function CommunityScreen({
     }).catch(() => {});
   }
 
-  async function handleAddComment(postId: string, body: string) {
-    await fetch("/api/community", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "COMMENT", postId, body }),
-    }).catch(() => {});
-
-    setPosts((prev) =>
-      prev.map((p) => {
-        if (p.id !== postId) return p;
-        return {
-          ...p,
-          comments_count: p.comments_count + 1,
-          comments: [
-            ...p.comments,
-            {
-              id: `cmt-${Date.now()}`,
-              post_id: postId,
-              author_id: "self",
-              author_name: currentUserName,
-              author_username: currentUsername,
-              author_avatar: "/images/athletes/football-kick.jpg",
-              body,
-              created_at: new Date().toISOString(),
-            },
-          ],
-        };
-      })
-    );
-  }
-
   function handleShare(post: CommunityPost) {
     setShareItem({ title: "Share post", text: `${post.author_name} on PlayPort`, path: `/community?post=${post.id}` });
   }
@@ -183,51 +183,33 @@ export function CommunityScreen({
     setTimeout(() => setShareNote(null), 2200);
   }
 
-  return (
-    <div className="mx-auto max-w-5xl px-4 pt-3 pb-6 sm:px-6 sm:pt-5 sm:pb-8 space-y-5">
-      <ShareSheet item={shareItem} onClose={() => setShareItem(null)} onNote={showShareNote} />
-      <h1 className="sr-only">Community</h1>
-      {/* Search (athletes and moments) with the round + New moment button beside it */}
-      <div className="flex items-center gap-3">
-        {/* On the search screen this same spot turns into the back button. */}
-        <span className="animate-morph-in flex shrink-0">
-          <CreatePost
-            iconOnly
-            venues={venues}
-            authorName={currentUserName}
-            authorUsername={currentUsername}
-            onCreated={(newPost) => {
-              setPosts((prev) => [newPost, ...prev]);
-              setQuery("");
-            }}
-          />
-        </span>
-        {/* Opens the Community search screen: recent, popular, athletes and #tags as you type. */}
-        <div className="relative min-w-0 flex-1">
-          <Link
-            href={`/community/search${query ? `?q=${encodeURIComponent(query)}` : ""}`}
-            className="flex h-12 items-center gap-2 rounded-xl border border-black/15 bg-white px-3.5 pr-12 text-sm font-medium"
-          >
-            <Search className="h-4 w-4 shrink-0 text-zinc-600" />
-            <span className={`truncate ${query ? "text-black" : "text-[13px] font-normal text-zinc-500"}`}>{query || "Search athletes, sports, #tags"}</span>
-          </Link>
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Clear search"
-              className="absolute top-1/2 right-2.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-300/70 text-black cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-      </div>
+  const postMenu = usePostMenu({ posts, actions: comments, onLike: toggleLike, onSave: toggleSave, onShare: handleShare, onNote: showShareNote });
 
+  return (
+    <div className="mx-auto max-w-5xl px-4 pt-1 pb-6 sm:px-6 sm:pt-5 sm:pb-8 space-y-4">
+      <ShareSheet item={shareItem} onClose={() => setShareItem(null)} onNote={showShareNote} />
+      {postMenu.menu}
+      <h1 className="sr-only">Community</h1>
+      <div className="mx-auto flex max-w-2xl items-center gap-2.5">
+        <GlideTabs
+          ariaLabel="Community sections"
+          className="min-w-0 flex-1"
+          value={tab}
+          onChange={switchTab}
+          items={[
+            { key: "games", label: "Games", icon: Users },
+            { key: "posts", label: "Posts", icon: Images },
+          ]}
+        />
+        {/* Opens the Community search: recent, popular, athletes and #tags as you type. */}
+        <SearchButton href={`/community/search${query ? `?q=${encodeURIComponent(query)}` : ""}`} label="Search Community" />
+      </div>
+      {tab === "games" ? <GamesTab initialGames={games} bookings={inviteBookings} userId={userId} /> : (
+      <>
       {shareNote && (
-        <div className="rounded-2xl border border-brand/30 bg-brand-tint px-4 py-2 text-xs font-semibold text-black">
+        <p role="status" className="animate-fade-in pointer-events-none fixed bottom-24 left-1/2 z-50 m-0! w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full bg-brand px-4 py-2.5 text-center text-sm font-semibold text-white shadow-lg">
           {shareNote}
-        </div>
+        </p>
       )}
 
       {filtering && (
@@ -298,7 +280,8 @@ export function CommunityScreen({
       )}
 
       {(show !== "athletes" || shownPlayers.length === 0) && (!filtering || feedPosts.length > 0 || shownPlayers.length === 0) && (
-        <div className="mx-auto max-w-2xl space-y-5">
+        <div className={openPost ? "lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-6" : undefined}>
+        <div className={`mx-auto max-w-2xl space-y-3 ${openPost ? "lg:mx-0 lg:max-w-none" : ""}`}>
           {filtering && feedPosts.length > 0 && shownPlayers.length > 0 && <h2 className="text-sm font-bold text-zinc-500">Moments</h2>}
           {feedPosts.length === 0 ? (
             filtering ? (
@@ -318,7 +301,8 @@ export function CommunityScreen({
               <EmptyState
                 icon={Camera}
                 title="No moments yet"
-                body="Photos players share from their games show up here. Tap + to post yours."
+                body="Photos players share from their games show up here. Post yours from your profile."
+                action={{ label: "Go to my profile", href: "/profile" }}
               />
             )
           ) : (
@@ -328,14 +312,28 @@ export function CommunityScreen({
                 post={post}
                 onToggleLike={toggleLike}
                 onToggleSave={toggleSave}
-                onAddComment={handleAddComment}
+                onLikeComment={comments.like}
+                onToggleComments={openComments.toggle}
+                commentsOpen={post.id === openPost?.id}
+                onMenu={postMenu.openMenu}
                 onShare={handleShare}
               />
             ))
           )}
         </div>
+        {openPost && (
+          <PostComments
+            key={openPost.id}
+            post={openPost}
+            actions={comments}
+            onClose={openComments.close}
+            panelClassName="top-[76px] h-[calc(100dvh-96px)]"
+          />
+        )}
+        </div>
       )}
-
+      </>
+      )}
     </div>
   );
 }

@@ -7,7 +7,6 @@ import { AlertCircle, ArrowLeft, Eye, EyeOff, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordRules, passwordRules } from "@/components/auth/password-rules";
-import { createClient } from "@/lib/supabase/client";
 import { forgotPasswordSchema } from "@/lib/validations";
 
 type Step = "email" | "code" | "done";
@@ -19,6 +18,9 @@ const RESEND_SECONDS = 30;
  * offer to fill it in) and a new password → signed in. The link in the same
  * email lands back here and skips the code.
  */
+/** Fetched only when it is needed: the login page loads this page ahead, and shouldn't carry it. */
+const loadClient = async () => (await import("@/lib/supabase/client")).createClient();
+
 export default function ForgotPasswordPage() {
   const router = useRouter();
   const [step, setStep] = useState<Step>("email");
@@ -35,14 +37,14 @@ export default function ForgotPasswordPage() {
   // Opened from the email's link: the session is already there, so go straight to the new password.
   useEffect(() => {
     if (!new URLSearchParams(window.location.search).has("via")) return;
-    const supabase = createClient();
-    supabase?.auth.getSession().then(({ data }) => {
-      if (data.session) {
+    void loadClient()
+      .then((supabase) => supabase?.auth.getSession())
+      .then((res) => {
+        if (!res?.data.session) return;
         setFromLink(true);
-        setEmail(data.session.user.email ?? "");
+        setEmail(res.data.session.user.email ?? "");
         setStep("code");
-      }
-    });
+      });
   }, []);
 
   useEffect(() => {
@@ -59,13 +61,13 @@ export default function ForgotPasswordPage() {
       setError(parsed.error.issues[0]?.message ?? "Enter the email you signed up with, like name@gmail.com.");
       return;
     }
-    const supabase = createClient();
-    if (!supabase) {
-      setError("Password reset isn't available right now. Please try again in a little while.");
-      return;
-    }
     setLoading("Sending your code…");
     try {
+      const supabase = await loadClient();
+      if (!supabase) {
+        setError("Password reset isn't available right now. Please try again in a little while.");
+        return;
+      }
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
         redirectTo: `${window.location.origin}/forgot-password?via=link`,
       });
@@ -94,11 +96,11 @@ export default function ForgotPasswordPage() {
       setError("Pick a password with at least 8 characters, a letter and a number.");
       return;
     }
-    const supabase = createClient();
-    if (!supabase) return;
+    setLoading(fromLink ? "Saving your new password…" : "Checking the code…");
     try {
+      const supabase = await loadClient();
+      if (!supabase) return;
       if (!fromLink) {
-        setLoading("Checking the code…");
         const { error: otpError } = await supabase.auth.verifyOtp({ email, token: code, type: "recovery" });
         if (otpError) {
           setError("That code didn't match or has expired. Check the latest email, or send a new code.");

@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { setPlace, useRestorePlace } from "@/lib/place";
 import Link from "next/link";
 import { CalendarCheck, ArrowRight } from "lucide-react";
 import { Badge, formatStatus } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { InviteRow } from "@/components/customer/invite-players";
+import type { BookingInvite } from "@/lib/invites";
 import { BOOKING_EMPTY } from "@/lib/booking-empty";
 import { formatDateIST, formatINR, formatTimeIST } from "@/lib/utils";
 
@@ -32,11 +35,22 @@ const TABS = [
 export function BookingHistory({
   bookings,
   authenticated,
+  invites,
 }: {
   bookings: RawProfileBooking[];
   authenticated: boolean;
+  /** By booking id: its published invite, or the booking to invite with. */
+  invites: Record<string, BookingInvite>;
 }) {
-  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]["key"]>("upcoming");
+  type Tab = (typeof TABS)[number]["key"];
+  const [activeTab, setTabState] = useState<Tab>("upcoming");
+  useRestorePlace((place) => {
+    if (place.filter) setTabState(place.filter as Tab);
+  });
+  function setActiveTab(next: Tab) {
+    setTabState(next);
+    setPlace({ filter: next }, "replace");
+  }
   const current = TABS.find((t) => t.key === activeTab) ?? TABS[0];
   const filtered = bookings.filter((b) =>
     (current.statuses as readonly string[]).includes(b.status)
@@ -44,7 +58,7 @@ export function BookingHistory({
 
   if (!authenticated) {
     return (
-      <div className="rounded-2xl border border-dashed border-black/15 bg-white p-8 text-center">
+      <div className="rounded-2xl bg-white p-8 text-center">
         <CalendarCheck className="mx-auto h-9 w-9 text-brand" />
         <h3 className="mt-3 font-display text-xl font-extrabold text-black">
           Sign in to sync your live bookings
@@ -70,14 +84,14 @@ export function BookingHistory({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 sm:-mx-6 sm:px-6">
         <div className="flex gap-2">
           {TABS.map((t) => (
             <button
               key={t.key}
               type="button"
               onClick={() => setActiveTab(t.key)}
-              className={`whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer transition-colors ${
+              className={`h-10 whitespace-nowrap rounded-xl px-4 text-[13px] font-bold cursor-pointer transition-colors ${
                 activeTab === t.key
                   ? "bg-brand text-white"
                   : "border border-black/10 bg-white text-zinc-600 hover:border-brand"
@@ -141,6 +155,7 @@ export function BookingHistory({
                 <p className="text-base font-extrabold text-black tabular-nums">
                   {formatINR(b.total_amount)}
                 </p>
+                {invites[b.id] && <InviteRow invite={invites[b.id]} className="w-full border-t border-black/10 pt-3" />}
               </div>
             );
           })}

@@ -17,8 +17,8 @@ export default async function OwnerBookingsPage() {
 
   if (groups.length === 0) {
     return (
-      <div className="flex flex-col items-center rounded-2xl border border-black/10 bg-white px-6 py-10 text-center">
-        <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
+      <div className="flex flex-col items-center rounded-2xl border border-black/10 bg-white p-8 text-center">
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-zinc-100 text-zinc-700">
           <CalendarX className="h-7 w-7" />
         </span>
         <p className="mt-3 text-base font-bold text-black">No bookings yet</p>
@@ -30,14 +30,14 @@ export default async function OwnerBookingsPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {groups.map((g) => (
         <section key={g.title} className="rounded-2xl border border-black/10 bg-white">
-          <div className="px-4 pt-3.5">
+          <div className="px-4 pt-4">
             <p className="text-sm font-bold text-black">
               {g.title} <span className="font-semibold text-zinc-500">· {g.items.length}</span>
             </p>
-            {g.hint && <p className="text-xs text-zinc-600">{g.hint}</p>}
+            {g.hint && <p className="mt-0.5 text-xs text-zinc-600">{g.hint}</p>}
           </div>
           <ul className="divide-y divide-black/5">
             {g.items.map((b) => (

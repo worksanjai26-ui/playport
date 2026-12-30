@@ -11,11 +11,11 @@ export default async function OwnerVenuesPage({ searchParams }: { searchParams: 
   const details = user ? await getOwnerVenueDetails(user.userId) : [];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <AddVenue startOpen={add === "1" || details.length === 0} />
 
       {details.length === 0 ? (
-        <section className="rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
+        <section className="rounded-2xl border border-black/10 bg-white p-4">
           <p className="mb-3 text-sm font-bold text-black">How approval works</p>
           <ApprovalSteps />
         </section>

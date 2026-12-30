@@ -41,13 +41,13 @@ export function SignInPrompt({ icon: Icon, title, body, perks = [], next, childr
         <div className="mt-6 flex flex-col gap-2.5">
           <Link
             href={`/login${q}`}
-            className="tactile flex h-12 items-center justify-center rounded-xl bg-brand text-sm font-bold text-white hover:bg-brand-hover"
+            className="tactile flex h-12 items-center justify-center rounded-full bg-brand text-sm font-bold text-white hover:bg-brand-hover"
           >
             Log in
           </Link>
           <Link
             href={`/register${q}`}
-            className="tactile flex h-12 items-center justify-center rounded-xl border border-black/10 text-sm font-bold text-black hover:bg-zinc-50"
+            className="tactile flex h-12 items-center justify-center rounded-full border border-black/10 text-sm font-bold text-black hover:bg-zinc-50"
           >
             Create a free account
           </Link>

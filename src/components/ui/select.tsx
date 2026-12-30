@@ -146,8 +146,8 @@ export function Select<T extends string | number>({
 
   const trigger =
     variant === "field"
-      ? "h-11 w-full rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-black hover:border-black/30 focus-visible:border-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/10"
-      : "h-9 rounded-lg px-1 text-sm font-semibold text-black hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20";
+      ? "h-11 w-full rounded-full border border-black/10 bg-white px-3 text-sm font-semibold text-black hover:border-black/30 focus-visible:border-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/10"
+      : "h-9 rounded-full px-1 text-sm font-semibold text-black hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20";
 
   return (
     <div ref={wrapRef} className={`relative ${variant === "field" ? "w-full" : ""} ${className}`}>

@@ -30,7 +30,7 @@ function toDays(hours: DayHours[]): Day[] {
   });
 }
 
-const timeInput = `${fieldInput} h-11! px-2!`;
+const timeInput = `${fieldInput} mt-1 h-11! px-3!`;
 
 function WeekEditor({ details }: { details: OwnerVenueDetails }) {
   const [days, setDays] = useState(() => toDays(details.hours));
@@ -44,15 +44,15 @@ function WeekEditor({ details }: { details: OwnerVenueDetails }) {
         <button
           type="button"
           onClick={() => setDays((all) => all.map((d) => ({ ...all[0], day: d.day })))}
-          className="flex h-11 items-center gap-1.5 text-sm font-semibold text-brand cursor-pointer"
+          className="-my-3 flex h-11 items-center gap-1.5 text-sm whitespace-nowrap font-semibold text-brand cursor-pointer"
         >
-          <Copy className="h-4 w-4" /> Copy Monday to all
+          <Copy className="h-4 w-4 shrink-0 max-[359px]:hidden" /> Copy Monday to all
         </button>
       </div>
       {details.hours.length === 0 && (
-        <p className="text-xs text-zinc-600">Not set yet. We&apos;ve filled in 6 AM to 11 PM every day; change it and save.</p>
+        <p className="mt-1 text-xs text-zinc-600">Not set yet. We&apos;ve filled in 6 AM to 11 PM every day; change it and save.</p>
       )}
-      <ul className="mt-2 divide-y divide-black/5">
+      <ul className="mt-1 divide-y divide-black/5">
         {days.map((d, i) => (
           <li key={d.day} className="py-3">
             <div className="flex items-center justify-between gap-3">
@@ -63,8 +63,8 @@ function WeekEditor({ details }: { details: OwnerVenueDetails }) {
               </span>
             </div>
             {!d.closed && (
-              <div className="mt-2 space-y-2">
-                <div className="grid grid-cols-2 gap-2">
+              <div className="mt-3">
+                <div className="grid grid-cols-2 gap-3">
                   <label className="text-xs text-zinc-600">
                     Opens
                     <input type="time" className={timeInput} value={d.open} onChange={(e) => set(i, { open: e.target.value })} />
@@ -74,12 +74,12 @@ function WeekEditor({ details }: { details: OwnerVenueDetails }) {
                     <input type="time" className={timeInput} value={d.close} onChange={(e) => set(i, { close: e.target.value })} />
                   </label>
                 </div>
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-black">
+                <label className={`flex min-h-11 cursor-pointer items-center gap-2 text-sm text-black ${d.hasBreak ? "" : "-mb-3"}`}>
                   <input type="checkbox" checked={d.hasBreak} onChange={(e) => set(i, { hasBreak: e.target.checked })} className="h-5 w-5 accent-[#FF5500]" />
                   Closed for a break
                 </label>
                 {d.hasBreak && (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-3">
                     <label className="text-xs text-zinc-600">
                       Break from
                       <input type="time" className={timeInput} value={d.breakStart} onChange={(e) => set(i, { breakStart: e.target.value })} />
@@ -95,7 +95,7 @@ function WeekEditor({ details }: { details: OwnerVenueDetails }) {
           </li>
         ))}
       </ul>
-      <div className="mt-2 space-y-2">
+      <div className="mt-1 space-y-3">
         <ResultNote result={result} />
         <Button
           type="button"
@@ -156,7 +156,7 @@ function BlockRow({ venueId, block }: { venueId: string; block: OwnerBlock }) {
           disabled={pending}
           onClick={() => run(() => removeBlock(venueId, block.id))}
           aria-label="Unblock this time"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
+          className="-mr-3 flex h-11 w-11 items-center justify-center rounded-full text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
         >
           <Trash2 className="h-5 w-5" />
         </button>
@@ -178,7 +178,7 @@ function Blocks({ details }: { details: OwnerVenueDetails }) {
   return (
     <section className="rounded-2xl border border-black/10 bg-white p-4">
       <p className="text-sm font-bold text-black">Block a day or time</p>
-      <p className="text-xs text-zinc-600">For holidays, repairs or private events. Players can&apos;t book a blocked time.</p>
+      <p className="mt-0.5 text-xs text-zinc-600">For holidays, repairs or private events. Players can&apos;t book a blocked time.</p>
 
       {details.blocks.length > 0 && (
         <ul className="mt-2 divide-y divide-black/5">
@@ -189,7 +189,7 @@ function Blocks({ details }: { details: OwnerVenueDetails }) {
       )}
 
       <form
-        className="mt-3 space-y-3 border-t border-black/10 pt-3"
+        className="mt-4 space-y-4 border-t border-black/10 pt-4"
         onSubmit={(e) => {
           e.preventDefault();
           // India has no daylight saving, so a day is always 24 hours.
@@ -212,12 +212,12 @@ function Blocks({ details }: { details: OwnerVenueDetails }) {
           <label htmlFor="b-date" className={fieldLabel}>Date</label>
           <input id="b-date" type="date" min={todayIst()} className={fieldInput} value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-black">
+        <label className="-mt-3 mb-1 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-black">
           <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="h-5 w-5 accent-[#FF5500]" />
           The whole day
         </label>
         {!allDay && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-3">
             <label className="text-xs text-zinc-600">
               From
               <input type="time" className={timeInput} value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -242,7 +242,7 @@ export function HoursEditor({ details }: { details: OwnerVenueDetails[] }) {
   const current = details.find((d) => d.venue.id === venueId) ?? details[0];
   if (!current) return null;
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <VenueChips venues={details.map((d) => d.venue)} value={current.venue.id} onChange={setVenueId} />
       {/* key: a fresh editor for each venue */}
       <WeekEditor key={`w-${current.venue.id}`} details={current} />

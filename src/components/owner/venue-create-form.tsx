@@ -144,7 +144,7 @@ export function VenueCreateForm({ onDone, editing }: { onDone?: () => void; edit
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <FormField id="vc-name" label="Venue name" hint={HINTS.name} error={errorFor("name")} valid={isValid("name")}>
         <Input
           {...fieldA11y("vc-name", HINTS.name, errorFor("name"))}
@@ -252,7 +252,7 @@ export function VenueCreateForm({ onDone, editing }: { onDone?: () => void; edit
             onChange={(e) => setDescription(e.target.value)}
             onBlur={touch("description")}
             rows={3}
-            className="w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-black focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 aria-invalid:border-red-600"
+            className="block w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-black focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 aria-invalid:border-red-600"
             placeholder="7-a-side turf, floodlights, parking for 20 cars…"
           />
         </FormField>
@@ -266,7 +266,7 @@ export function VenueCreateForm({ onDone, editing }: { onDone?: () => void; edit
       )}
 
       {/* The main button stays in one place: stuck to the bottom of the screen while you fill the form. */}
-      <div className="sticky bottom-0 z-20 -mx-4 border-t border-black/10 bg-white/95 px-4 pt-3 backdrop-blur-md sm:col-span-2 sm:-mx-5 sm:px-5" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+      <div className={`sticky bottom-0 z-20 -mx-4 border-t border-black/10 bg-white/95 px-4 pt-3 backdrop-blur-md sm:col-span-2 ${editing ? "" : "-mb-4 rounded-b-2xl"}`} style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
         <Button type="submit" variant="accent" loading={submitting} className="h-12 w-full text-base">
           {submitting ? "Sending…" : editing ? "Send again for approval" : "Send for approval"}
         </Button>

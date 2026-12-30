@@ -1,8 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { noteBlock } from "@/lib/my-changes";
 
-/** Players (or chats) the visitor blocked, kept on this device. */
+/** Players (or chats) the visitor blocked, kept on this device. Players are also saved on the server. */
 const KEY = "pp-blocked";
 const EVENT = "pp-blocked-change";
 const EMPTY: string[] = [];
@@ -52,4 +53,11 @@ export function useBlockedKeys(): string[] {
 export function setBlocked(key: string, on: boolean) {
   const keys = read().filter((k) => k !== key);
   write(on ? [key, ...keys] : keys);
+  noteBlock(key, on);
+  // So their posts and comments are hidden too. An arena's chat isn't a person: the server ignores it.
+  void fetch("/api/community", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "BLOCK", username: key, active: on }),
+  }).catch(() => {});
 }

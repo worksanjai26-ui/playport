@@ -2,10 +2,11 @@ import { redirect } from "next/navigation";
 import { CustomerNavbar } from "@/components/customer/customer-navbar";
 import { MainBottomNavigation } from "@/components/customer/main-bottom-navigation";
 import { MotionHelpers } from "@/components/common/motion-helpers";
+import { PageTransition } from "@/components/common/page-transition";
 import { OfflineGate } from "@/components/common/offline-gate";
 import { getAdminSession, hasRole } from "@/services/auth.service";
 import { getViewer } from "@/services/viewer.service";
-import { getConversationsForUser } from "@/services/social.service";
+import { getUnreadChats } from "@/services/social.service";
 
 export default async function CustomerLayout({
   children,
@@ -31,25 +32,23 @@ export default async function CustomerLayout({
     redirect("/owner/dashboard");
   }
 
-  const { conversations } = await getConversationsForUser(realUserId);
-  const unreadMessagesCount = conversations.reduce(
-    (sum, c) => sum + (c.unread_count ?? 0),
-    0
-  );
+  const unreadChats = await getUnreadChats(realUserId);
 
   return (
-    <div className="flex min-h-screen flex-col pb-20 lg:pb-0">
+    <div className="flex min-h-screen flex-col pb-24 lg:pb-0">
       <CustomerNavbar
         userEmail={authUser.email}
         userName={authUser.fullName}
         roles={authUser.roles}
-        unreadMessagesCount={unreadMessagesCount}
+        unreadChats={unreadChats}
         isDemo={demo}
       />
-      <main className="flex-1">
-        <OfflineGate>{children}</OfflineGate>
+      <main className="flex flex-1 flex-col">
+        <PageTransition>
+          <OfflineGate>{children}</OfflineGate>
+        </PageTransition>
       </main>
-      <MainBottomNavigation unreadMessagesCount={unreadMessagesCount} />
+      <MainBottomNavigation unreadChats={unreadChats} />
       <MotionHelpers />
     </div>
   );

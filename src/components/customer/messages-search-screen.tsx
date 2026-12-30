@@ -4,11 +4,17 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { SearchBar } from "@/components/ui/search-bar";
+import { SearchDrop } from "@/components/ui/search-drop";
 import { useLeaveSearch } from "@/hooks/use-leave-search";
-import { ArrowLeft, Building2, Clock, MessageCircle, Search, X } from "lucide-react";
+import { useKeptText } from "@/hooks/use-kept-text";
+import { Building2, Clock, MessageCircle, X } from "lucide-react";
 import { VerifiedTick } from "@/components/ui/verified-tick";
 import { forgivingScore } from "@/lib/search/forgiving";
 import { messagesRecent } from "@/lib/recent-searches";
+import { isDeleted, useClearedChats, withoutCleared } from "@/lib/cleared-chats";
+import { messagePreview, useHiddenMessages, withoutMessages } from "@/lib/hidden-messages";
+import { withMyChats } from "@/lib/my-changes";
 import type { ConversationSummary, SocialUserProfile } from "@/types";
 
 /**
@@ -17,16 +23,23 @@ import type { ConversationSummary, SocialUserProfile } from "@/types";
  * messages that contain your words.
  */
 export function MessagesSearchScreen({
-  conversations,
+  conversations: saved,
   profiles,
 }: {
   conversations: ConversationSummary[];
   profiles: SocialUserProfile[];
 }) {
   const router = useRouter();
-  const { leaving, leave } = useLeaveSearch("/messages");
-  const [query, setQuery] = useState("");
+  const leave = useLeaveSearch("/messages");
+  const [query, setQuery] = useKeptText();
   const recent = messagesRecent.use();
+  const [all] = useState(() => withMyChats(saved, messagePreview));
+  const cleared = useClearedChats();
+  const hidden = useHiddenMessages();
+  const conversations = useMemo(
+    () => all.map((c) => withoutMessages(withoutCleared(c, cleared), hidden)).filter((c) => !isDeleted(c, cleared)),
+    [all, cleared, hidden]
+  );
   const q = query.trim().replace(/^@/, "");
   const lower = q.toLowerCase();
 
@@ -89,59 +102,27 @@ export function MessagesSearchScreen({
 
   const row =
     "flex min-h-12 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-zinc-100 active:bg-zinc-100 cursor-pointer";
-  const heading = "px-2 text-xs font-bold text-zinc-500";
+  const heading = "text-base font-bold text-black";
   const nothing = q && chatHits.length === 0 && peopleHits.length === 0 && messageHits.length === 0;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 pt-3 pb-8 sm:px-6">
-      <form
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          remember();
-        }}
-        className="flex items-center gap-3"
-      >
-        <button
-          type="button"
-          onClick={leave}
-          aria-label="Go back"
-          className={`${leaving ? "animate-back-out" : "animate-back-in"} flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-black/10 bg-white text-black active:scale-95 transition-transform cursor-pointer`}
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <label className={`${leaving ? "animate-search-unshift" : "animate-search-shift"} flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-black/15 bg-white px-3.5 focus-within:ring-2 focus-within:ring-brand`}>
-          <Search className="h-4 w-4 shrink-0 text-zinc-600" />
-          <span className="sr-only">Search messages</span>
-          <input
-            autoFocus
-            type="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search chats, players, arenas"
-            className="w-full min-w-0 bg-transparent text-[15px] font-medium text-black placeholder:text-[13px] placeholder:font-normal placeholder:text-zinc-500 outline-none [&::-webkit-search-cancel-button]:hidden"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Clear search text"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-300/70 text-black cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </label>
-      </form>
+    <div className="mx-auto w-full max-w-2xl px-4 pt-1.5 pb-8 sm:px-6 sm:pt-[22px]">
+      <SearchBar
+        label="Search messages"
+        placeholder="Search chats, players, arenas"
+        value={query}
+        onChange={setQuery}
+        onSubmit={remember}
+        onBack={leave}
+      />
 
+      <SearchDrop>
       {q ? (
-        <div className="animate-fade-up mt-4 space-y-5">
+        <div className="mt-5 space-y-8">
           {chatHits.length > 0 && (
             <section aria-label="Chats">
               <h2 className={heading}>Chats</h2>
-              <ul className="mt-1">
+              <ul className="-mx-2 mt-1">
                 {chatHits.map((c) => (
                   <li key={c.id}>
                     <button type="button" onClick={() => openChat(c)} className={row}>
@@ -165,7 +146,7 @@ export function MessagesSearchScreen({
           {peopleHits.length > 0 && (
             <section aria-label="Players">
               <h2 className={heading}>Players</h2>
-              <ul className="mt-1">
+              <ul className="-mx-2 mt-1">
                 {peopleHits.map((p) => (
                   <li key={p.id}>
                     <button type="button" onClick={() => messagePlayer(p)} className={row}>
@@ -178,7 +159,7 @@ export function MessagesSearchScreen({
                           {[p.full_name, p.favorite_sports.slice(0, 2).join(", ")].filter(Boolean).join(" • ")}
                         </span>
                       </span>
-                      <span className="inline-flex h-8 items-center gap-1 rounded-xl bg-brand px-3 text-xs font-bold text-white">
+                      <span className="inline-flex h-8 items-center gap-1 rounded-full bg-brand px-3 text-xs font-bold text-white">
                         <MessageCircle className="h-3.5 w-3.5" /> Message
                       </span>
                     </button>
@@ -191,7 +172,7 @@ export function MessagesSearchScreen({
           {messageHits.length > 0 && (
             <section aria-label="Messages">
               <h2 className={heading}>Messages</h2>
-              <ul className="mt-1">
+              <ul className="-mx-2 mt-1">
                 {messageHits.map(({ c, m }) => (
                   <li key={m.id}>
                     <button type="button" onClick={() => openChat(c)} className={row}>
@@ -219,7 +200,7 @@ export function MessagesSearchScreen({
           )}
         </div>
       ) : (
-        <div className="animate-fade-up mt-4 space-y-5">
+        <div className="mt-5 space-y-8">
           {recent.length > 0 && (
             <section aria-labelledby="m-recent">
               <div className="flex items-center justify-between">
@@ -228,7 +209,7 @@ export function MessagesSearchScreen({
                   Clear recent
                 </button>
               </div>
-              <ul>
+              <ul className="-mx-2">
                 {recent.slice(0, 4).map((term) => (
                   <li key={term} className="flex items-center">
                     <button type="button" onClick={() => setQuery(term)} className={`${row} min-h-10 text-sm text-black`}>
@@ -252,7 +233,7 @@ export function MessagesSearchScreen({
           {latest.length > 0 && (
             <section aria-labelledby="m-latest">
               <h2 id="m-latest" className={heading}>Your chats</h2>
-              <ul className="-mx-4 mt-1 flex gap-3 overflow-x-auto no-scrollbar px-4 pt-1.5 pb-1 sm:-mx-6 sm:px-6">
+              <ul className="-mx-4 mt-1.5 flex gap-3 overflow-x-auto no-scrollbar px-3 pt-1.5 sm:-mx-6 sm:px-5">
                 {latest.map((c) => (
                   <li key={c.id} className="w-16 shrink-0">
                     <button type="button" onClick={() => openChat(c)} className="flex w-full flex-col items-center gap-1 cursor-pointer">
@@ -275,7 +256,7 @@ export function MessagesSearchScreen({
           {newPeople.length > 0 && (
             <section aria-labelledby="m-people">
               <h2 id="m-people" className={heading}>Players to message</h2>
-              <ul className="mt-1">
+              <ul className="-mx-2 mt-1">
                 {newPeople.slice(0, 4).map((p) => (
                   <li key={p.id}>
                     <button type="button" onClick={() => messagePlayer(p)} className={row}>
@@ -294,12 +275,13 @@ export function MessagesSearchScreen({
             </section>
           )}
 
-          <p className="px-2 text-xs text-zinc-500">
+          <p className="text-sm text-zinc-600">
             Search by name or @username, or by a word from a message. Arena chats show up by the arena&apos;s name.{" "}
             <Link href="/community/search" className="font-semibold text-brand">Find more players</Link>
           </p>
         </div>
       )}
+      </SearchDrop>
     </div>
   );
 }

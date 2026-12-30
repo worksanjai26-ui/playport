@@ -16,7 +16,7 @@ const methodName = (m: PayMethod) => PAY_METHODS.find((p) => p.id === m)?.label 
 export function PayMethodPicker({ value, onChange }: { value: PayMethod; onChange: (m: PayMethod) => void }) {
   return (
     <div>
-      <p id="bw-pay" className="mb-1.5 text-xs font-bold text-zinc-600">
+      <p id="bw-pay" className="mb-1.5 text-[13px] font-semibold text-black">
         Pay with
       </p>
       <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="bw-pay">
@@ -27,7 +27,7 @@ export function PayMethodPicker({ value, onChange }: { value: PayMethod; onChang
             role="radio"
             aria-checked={value === m.id}
             onClick={() => onChange(m.id)}
-            className={`flex flex-col items-center gap-0.5 rounded-xl border px-2 py-2.5 text-center transition-colors cursor-pointer ${
+            className={`flex flex-col items-center gap-0.5 rounded-xl border px-2 py-3 text-center transition-colors cursor-pointer ${
               value === m.id ? "border-brand bg-brand-tint" : "border-black/10 bg-white"
             }`}
           >
@@ -89,7 +89,7 @@ export function PaymentProgress({ stage, method }: { stage: "hold" | "pay"; meth
           </li>
         ))}
       </ol>
-      <p className="mt-3 flex items-start gap-1.5 border-t border-brand/20 pt-3 text-xs font-medium text-black">
+      <p className="mt-4 flex items-start gap-2 border-t border-brand/20 pt-4 text-xs font-medium text-black">
         <ShieldCheck className="mt-px h-4 w-4 shrink-0 text-zinc-500" />
         {elapsed >= 15
           ? "Still working. Slow networks can take up to a minute. Don't pay again: you won't be charged twice."
@@ -165,8 +165,8 @@ export function PaymentProblem({
       <p className="flex items-start gap-2 text-sm font-bold text-red-800">
         <AlertCircle className="mt-px h-4 w-4 shrink-0" /> {copy.title}
       </p>
-      <p className="mt-1.5 text-sm text-red-900">{copy.body}</p>
-      <p className="mt-2 rounded-xl bg-white px-3 py-2 text-sm font-bold text-black">{copy.money}</p>
+      <p className="mt-1 text-sm text-red-900">{copy.body}</p>
+      <p className="mt-3 rounded-xl bg-white p-3 text-sm font-bold text-black">{copy.money}</p>
       <div className="mt-3 grid gap-2">
         {kind === "lost" ? (
           <>

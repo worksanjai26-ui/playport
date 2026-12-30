@@ -1,12 +1,14 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import {
   isGoogleDriveConfigured,
   readDriveJson,
   writeDriveJson,
 } from "@/lib/gdrive-store";
+import { adminSiteEmail, isAdminSite } from "@/lib/admin-site";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
@@ -20,6 +22,7 @@ const RUNTIME_ADMIN_STORE = path.join(
 function getSessionSecret(): string {
   const configured = process.env.ADMIN_SESSION_SECRET;
   if (configured && configured.length >= 16) return configured;
+  if (isAdminSite()) throw new Error("ADMIN_SESSION_SECRET is missing.");
   // Ephemeral deterministic fallback per process if env secret isn't set yet
   return crypto
     .createHash("sha256")
@@ -65,12 +68,18 @@ function writeLocalExtraEmails(emails: string[]) {
 /**
  * Returns every authorized Admin email across server environment variables,
  * Supabase platform_settings (when configured), and runtime local storage.
+ * Read once per page load.
  */
-export async function getAdminAllowlistEmails(): Promise<{
+export const getAdminAllowlistEmails = cache(async (): Promise<{
   primaryEmails: string[];
   extraEmails: string[];
   allEmails: string[];
-}> {
+}> => {
+  // The admin link has one account, whatever the shared database lists.
+  if (isAdminSite()) {
+    const only = [adminSiteEmail()].filter(Boolean);
+    return { primaryEmails: only, extraEmails: [], allEmails: only };
+  }
   const primaryEmails = getEnvAllowlist();
   let extraEmails = readLocalExtraEmails();
 
@@ -105,7 +114,7 @@ export async function getAdminAllowlistEmails(): Promise<{
 
   const allEmails = [...new Set([...primaryEmails, ...extraEmails])];
   return { primaryEmails, extraEmails, allEmails };
-}
+});
 
 export async function isAllowlistedAdminEmail(email: string): Promise<boolean> {
   const normalized = email.trim().toLowerCase();

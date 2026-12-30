@@ -2,8 +2,9 @@
 
 import { uploadWithProgress, type UploadProgress } from "@/lib/upload";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { PhotoCropper } from "@/components/ui/photo-cropper";
+import { PhotoPicker, type PickedPhoto } from "@/components/ui/photo-picker";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -12,23 +13,29 @@ import {
   ImageMinus,
   MapPin,
   MoreHorizontal,
-  Settings,
   Share,
   User,
   X,
 } from "lucide-react";
 import { ProfileTabs, type ProfileTabKey } from "@/components/customer/profile-tabs";
-import { MenuPopover, menuItemClass } from "@/components/ui/menu-popover";
+import { ExpandMenu, anchorOf, menuRowClass, type MenuAnchor } from "@/components/ui/expand-menu";
 import type { RawProfileBooking } from "@/components/customer/booking-history";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { setPlace, useRestorePlace } from "@/lib/place";
+import { takeCountsOld } from "@/lib/my-changes";
+import { useRouter } from "next/navigation";
+import { useTabHome } from "@/lib/tab-home";
+import { FollowStats } from "@/components/customer/follow-stats";
 import { ExpandableText } from "@/components/ui/expandable-text";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 import type {
   CommunityPost,
   ExtendedProfileSettings,
+  Game,
   VenueSummary,
 } from "@/types";
+import type { BookingInvite } from "@/lib/invites";
 import { ShareSheet, type ShareItem } from "@/components/customer/share-sheet";
 
 interface ProfileScreenProps {
@@ -40,6 +47,8 @@ interface ProfileScreenProps {
   roles: string[];
   initialSettings: ExtendedProfileSettings;
   bookings: RawProfileBooking[];
+  invites: Record<string, BookingInvite>;
+  games: Game[];
   userPosts: CommunityPost[];
   savedPosts: CommunityPost[];
   likedPosts: CommunityPost[];
@@ -59,6 +68,8 @@ export function ProfileScreen({
   avatarUrl,
   initialSettings,
   bookings,
+  invites,
+  games,
   userPosts,
   savedPosts,
   likedPosts,
@@ -66,7 +77,21 @@ export function ProfileScreen({
   followers,
   following,
 }: ProfileScreenProps) {
+  const router = useRouter();
   const [tab, setTab] = useState<ProfileTabKey>("bookings");
+  useRestorePlace((place) => {
+    if (place.tab) setTab(place.tab as ProfileTabKey);
+  });
+  function switchTab(next: ProfileTabKey) {
+    setTab(next);
+    setPlace({ tab: next }, "replace");
+  }
+  useTabHome(() => {
+    if (tab !== "bookings") switchTab("bookings");
+  });
+  useEffect(() => {
+    if (takeCountsOld()) router.refresh();
+  }, [router]);
   const hash = useSyncExternalStore(subscribeHash, () => window.location.hash, () => "");
   const [seenHash, setSeenHash] = useState("");
   if (hash !== seenHash) {
@@ -85,9 +110,8 @@ export function ProfileScreen({
     window.dispatchEvent(new Event("hashchange"));
     document.getElementById("profile-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [hash]);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
+  const closeMenu = useCallback(() => setMenuAnchor(null), []);
   const [fullName, setFullName] = useState(initialFullName);
   // New moments posted from the profile show up here straight away.
   const [myPosts, setMyPosts] = useState(userPosts);
@@ -103,7 +127,7 @@ export function ProfileScreen({
   const [photo, setPhoto] = useState<string | null>(initialSettings.avatar_url ?? avatarUrl);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [picking, setPicking] = useState(false);
 
   const [cropSrc, setCropSrc] = useState<string | null>(null);
 
@@ -115,14 +139,8 @@ export function ProfileScreen({
   }, [statusMsg]);
 
   /** Picking a photo opens the adjuster first; the upload happens after "Use photo". */
-  function onPickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+  function onPickPhoto({ file }: PickedPhoto) {
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setStatusMsg("Choose a photo (JPG, PNG or WebP).");
-      return;
-    }
     setStatusMsg(null);
     setCropSrc(URL.createObjectURL(file));
   }
@@ -197,6 +215,8 @@ export function ProfileScreen({
     setSettings(next);
     if (updatedName) setFullName(updatedName);
     setStatusMsg("Profile saved.");
+    // Other pages show it too: drop their older copies.
+    router.refresh();
     return true;
   }
 
@@ -220,82 +240,74 @@ export function ProfileScreen({
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 sm:py-8 space-y-4">
+    <div className="mx-auto max-w-3xl px-4 pt-1 pb-5 sm:px-6 sm:pb-8 lg:pt-6 space-y-4">
       <ShareSheet item={shareItem} onClose={() => setShareItem(null)} onNote={setStatusMsg} />
       {/* Profile header (centred): photo on top, then name, @username, location,
           bio, sports and counts. Edit / photo / share live in the ••• menu. */}
       <section className="relative rounded-2xl border border-black/10 bg-white px-4 pt-4 pb-4 text-center shadow-2xs sm:px-8">
-        <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={onPickPhoto} />
+        {picking && <PhotoPicker title="Profile photo" onClose={() => setPicking(false)} onPick={onPickPhoto} />}
         <div className="absolute top-2 right-2">
           <button
-            ref={menuButtonRef}
             type="button"
-            onClick={() => setMenuOpen((v) => !v)}
+            onClick={(e) => setMenuAnchor(anchorOf(e.currentTarget))}
             aria-label="Profile options"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
+            aria-haspopup="dialog"
+            aria-expanded={menuAnchor !== null}
             className="flex h-11 w-11 items-center justify-center rounded-full text-black hover:bg-zinc-100 cursor-pointer"
           >
             <MoreHorizontal className="h-5 w-5" />
           </button>
-          <MenuPopover open={menuOpen} onClose={closeMenu} anchorRef={menuButtonRef} label="Profile options">
+          <ExpandMenu anchor={menuAnchor} onClose={closeMenu} label="Profile options">
             <button
               type="button"
-              role="menuitem"
-              className={menuItemClass}
+              className={menuRowClass}
               onClick={() => {
                 setEditOpen(true);
                 closeMenu();
               }}
             >
-              <Edit3 className="h-4.5 w-4.5" /> Edit profile
+              <Edit3 className="h-5 w-5" /> Edit profile
             </button>
             <button
               type="button"
-              role="menuitem"
-              className={menuItemClass}
+              className={menuRowClass}
               onClick={() => {
                 closeMenu();
-                fileRef.current?.click();
+                setPicking(true);
               }}
             >
-              <Camera className="h-4.5 w-4.5" /> {photo ? "Change photo" : "Add photo"}
+              <Camera className="h-5 w-5" /> {photo ? "Change photo" : "Add photo"}
             </button>
             {photo && (
               <button
                 type="button"
-                role="menuitem"
-                className={menuItemClass}
+                className={menuRowClass}
                 onClick={() => {
                   closeMenu();
                   void removePhoto();
                 }}
               >
-                <ImageMinus className="h-4.5 w-4.5" /> Remove photo
+                <ImageMinus className="h-5 w-5" /> Remove photo
               </button>
             )}
             {authenticated && (
               <button
                 type="button"
-                role="menuitem"
-                className={menuItemClass}
+                className={menuRowClass}
                 onClick={() => {
                   closeMenu();
                   void shareProfile();
                 }}
               >
-                <Share className="h-4.5 w-4.5" /> Share profile
+                <Share className="h-5 w-5" /> Share profile
               </button>
             )}
-            <Link href="/settings" role="menuitem" className={menuItemClass} onClick={closeMenu}>
-              <Settings className="h-4.5 w-4.5" /> Settings
-            </Link>
-          </MenuPopover>
+          </ExpandMenu>
         </div>
 
         <button
           type="button"
-          onClick={() => fileRef.current?.click()}
+          onClick={() => setPicking(true)}
           disabled={photoBusy}
           aria-label={photo ? "Change profile photo" : "Add profile photo"}
           className="relative mx-auto block h-20 w-20 cursor-pointer rounded-full"
@@ -344,18 +356,7 @@ export function ProfileScreen({
           </ul>
         )}
 
-        <dl className="mx-auto mt-3 grid max-w-sm grid-cols-3 border-t border-black/5 pt-3">
-          {[
-            { label: "Moments", value: myPosts.length },
-            { label: "Followers", value: followers },
-            { label: "Following", value: following },
-          ].map((stat) => (
-            <div key={stat.label} className="flex flex-col-reverse">
-              <dt className="text-xs font-medium text-zinc-500">{stat.label}</dt>
-              <dd className="text-lg font-bold text-black tabular-nums">{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
+        <FollowStats username={settings.username} moments={myPosts.length} followers={followers} following={following} />
 
         {!authenticated && (
           <Link href="/login" className="mx-auto mt-3 block max-w-sm">
@@ -382,12 +383,17 @@ export function ProfileScreen({
       <div id="profile-tabs" className="scroll-mt-20" />
       <ProfileTabs
         tab={tab}
-        onTabChange={setTab}
+        onTabChange={switchTab}
         authenticated={authenticated}
         bookings={bookings}
+        invites={invites}
+        games={games}
         userPosts={myPosts}
         authorName={fullName}
-        onPostCreated={(post) => setMyPosts((prev) => [post, ...prev])}
+        onPostCreated={(post) => {
+          setMyPosts((prev) => [post, ...prev]);
+          router.refresh();
+        }}
         savedPosts={savedPosts}
         likedPosts={likedPosts}
         savedVenues={savedVenues}
@@ -400,8 +406,8 @@ export function ProfileScreen({
         <div className="sheet-backdrop m-0! fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center p-0 sm:p-4">
           <div className="sheet-panel relative w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white p-6 text-black shadow-2xl">
             <div className="flex items-center justify-between border-b border-black/10 pb-3">
-              <h2 className="font-display text-2xl font-extrabold">
-                Edit Profile
+              <h2 className="text-lg font-bold">
+                Edit profile
               </h2>
               <button
                 type="button"

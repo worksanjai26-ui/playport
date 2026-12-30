@@ -1,5 +1,1 @@
-import { ExploreSkeleton } from "@/components/ui/skeletons";
-
-export default function Loading() {
-  return <ExploreSkeleton />;
-}
+export { PageLoading as default } from "@/components/common/page-loading";

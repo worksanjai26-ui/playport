@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { clearExploreMemory } from "@/lib/explore-filters";
+import { forgetMyChanges } from "@/lib/my-changes";
 import { clearOfflinePages } from "@/lib/outbox";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,6 +10,7 @@ import { AlertCircle, Building2, Eye, EyeOff, User } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { GlideTabs } from "@/components/ui/glide-tabs";
 import { FormField, fieldA11y } from "@/components/ui/form-field";
+import { MovingLabel } from "@/components/ui/moving-label";
 import { ProgressButton, type ProgressState } from "@/components/ui/progress-button";
 import { OtpField } from "@/components/auth/otp-field";
 import { loginSchema } from "@/lib/validations";
@@ -95,6 +97,7 @@ export default function LoginPage() {
       setState("success");
       // Signing in starts Explore fresh (no filters left from before).
       clearExploreMemory();
+      forgetMyChanges();
       clearOfflinePages();
       setTimeout(() => {
         const nextParam = new URLSearchParams(window.location.search).get("next");
@@ -129,8 +132,8 @@ export default function LoginPage() {
       {/* Only two public portals: User & Arena Owner */}
       <GlideTabs
         ariaLabel="Account type"
-        brand
-        className="mt-4"
+        compact
+        className="mt-5"
         value={portal}
         onChange={(v) => {
           setPortal(v);
@@ -143,7 +146,7 @@ export default function LoginPage() {
         ]}
       />
 
-      <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-3.5">
+      <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
         {otpSent && (
           <OtpField
             email={email}
@@ -160,7 +163,7 @@ export default function LoginPage() {
           />
         )}
 
-        <div hidden={otpSent} className="space-y-3.5">
+        <div hidden={otpSent} className="space-y-4">
         <FormField id="email" label="Email" hint={hints.email} error={errorFor("email")} valid={Boolean(touched.email && email && !errorFor("email"))}>
           <Input
             {...fieldA11y("email", hints.email, errorFor("email"))}
@@ -204,7 +207,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-600 hover:text-black cursor-pointer"
+              className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-zinc-600 hover:text-black cursor-pointer"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -232,13 +235,13 @@ export default function LoginPage() {
 
         <ProgressButton
           state={state}
-          idleLabel={otpSent ? "Verify and sign in" : portal === "OWNER" ? "Sign in as Arena Owner" : "Sign in"}
+          idleLabel={otpSent ? "Verify and sign in" : <MovingLabel before="Sign in" extra=" as arena owner" show={portal === "OWNER"} />}
           loadingLabel="Signing you in…"
           successLabel="Signed in"
         />
       </form>
 
-      <p className="mt-4 text-center text-sm text-zinc-600">
+      <p className="mt-5 text-center text-sm text-zinc-600">
         New to PlayPort?{" "}
         <Link
           href={portal === "OWNER" ? "/register?role=owner" : "/register"}

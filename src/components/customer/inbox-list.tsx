@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BellOff, Building2, MoreHorizontal, Pin } from "lucide-react";
 import type { ConversationSummary } from "@/types";
+import { chatLink } from "@/lib/chat-link";
 import { usePressHold } from "@/hooks/use-press-hold";
 import { bookingStatusStyle } from "@/lib/utils/booking-status";
 
@@ -34,7 +35,8 @@ export function InboxList({
   muted: Set<string>;
   collapsingId: string | null;
   onSelect: (id: string) => void;
-  onOptions: (conv: ConversationSummary) => void;
+  /** `button` is the ••• that was pressed; none when the row was held. */
+  onOptions: (conv: ConversationSummary, button?: HTMLElement) => void;
 }) {
   if (conversations.length === 0) {
     return (
@@ -54,7 +56,7 @@ export function InboxList({
               isPinned={pinned.has(c.id)}
               isMuted={muted.has(c.id)}
               onSelect={() => onSelect(c.id)}
-              onOptions={() => onOptions(c)}
+              onOptions={(button) => onOptions(c, button)}
             />
           </div>
         </li>
@@ -76,17 +78,12 @@ function InboxRow({
   isPinned: boolean;
   isMuted: boolean;
   onSelect: () => void;
-  onOptions: () => void;
+  onOptions: (button?: HTMLElement) => void;
 }) {
-  const { holding, bind } = usePressHold(onOptions);
+  const { holding, bind } = usePressHold(() => onOptions());
   const unread = conv.unread_count > 0;
   const status = conv.kind === "ARENA" && conv.booking_status ? bookingStatusStyle(conv.booking_status) : null;
-  const profileHref =
-    conv.kind === "DIRECT" && conv.participant_username
-      ? `/community/users/${encodeURIComponent(conv.participant_username)}`
-      : conv.venue_slug
-        ? `/venues/${conv.venue_slug}`
-        : null;
+  const link = chatLink(conv);
 
   return (
     <div
@@ -94,13 +91,14 @@ function InboxRow({
         active ? "md:bg-brand-tint" : "hover:bg-zinc-100"
       }`}
       data-holding={holding}
+      data-chat-row={conv.id}
       {...bind}
     >
-      {/* Tapping the photo opens their profile (or the arena page); the rest of the row opens the chat. */}
-      {profileHref && (
+      {/* Tapping the photo opens their profile (or the game or arena page); the rest of the row opens the chat. */}
+      {link && (
         <Link
-          href={profileHref}
-          aria-label={`Open ${conv.title}'s ${conv.kind === "ARENA" ? "arena page" : "profile"}`}
+          href={link.href}
+          aria-label={`Open ${conv.title}'s ${link.label}`}
           className="absolute top-1/2 left-2 z-[1] h-14 w-14 -translate-y-1/2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
         />
       )}
@@ -156,7 +154,7 @@ function InboxRow({
       {/* Mouse and keyboard users get a visible way in; on phones, hold the row. */}
       <button
         type="button"
-        onClick={onOptions}
+        onClick={(e) => onOptions(e.currentTarget)}
         aria-label={`Options for chat with ${conv.title}`}
         className="mr-1 hidden h-11 w-11 shrink-0 items-center justify-center rounded-full text-zinc-700 opacity-0 hover:bg-zinc-200 focus-visible:opacity-100 group-hover:opacity-100 md:flex cursor-pointer"
       >

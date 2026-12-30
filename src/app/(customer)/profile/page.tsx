@@ -2,11 +2,14 @@ import { UserRound } from "lucide-react";
 import { ProfileScreen } from "@/components/customer/profile-screen";
 import { SignInPrompt } from "@/components/common/sign-in-prompt";
 import type { RawProfileBooking } from "@/components/customer/booking-history";
+import { inviteFor, type BookingRow } from "@/lib/invites";
+import { getGames } from "@/services/game.service";
 import { getCustomerBookings } from "@/services/booking.service";
 import {
   getCommunityFeed,
   getExtendedProfileSettings,
 } from "@/services/social.service";
+import { getFollowCounts } from "@/services/follow.service";
 import { searchVenues } from "@/services/venue.service";
 import { getViewer } from "@/services/viewer.service";
 import {
@@ -31,7 +34,7 @@ export default async function CustomerProfilePage() {
       />
     );
   }
-  const [bookings, settings, { posts }, { venues }] = await Promise.all([
+  const [bookings, settings, { posts }, { venues }, follows, allGames] = await Promise.all([
     realUserId
       ? getCustomerBookings(realUserId)
       : Promise.resolve(demo ? DEMO_BOOKINGS : []),
@@ -40,8 +43,18 @@ export default async function CustomerProfilePage() {
       : getExtendedProfileSettings(realUserId, authUser?.fullName),
     getCommunityFeed({ userId: realUserId }),
     searchVenues({ sort: "popular" }),
+    realUserId ? getFollowCounts(realUserId) : Promise.resolve(demo ? DEMO_STATS : { followers: 0, following: 0 }),
+    getGames(realUserId),
   ]);
 
+  const games = allGames.filter((g) => g.players.some((p) => p.id === realUserId));
+  const hosted = games.filter((g) => g.host_id === realUserId);
+  const invites = Object.fromEntries(
+    (bookings as BookingRow[]).flatMap((b) => {
+      const invite = inviteFor(b, hosted);
+      return invite ? [[b.id, invite]] : [];
+    })
+  );
   const userPosts = authUser ? posts.filter((p) => p.author_id === authUser.userId) : [];
 
   return (
@@ -53,12 +66,14 @@ export default async function CustomerProfilePage() {
       roles={authUser.roles}
       initialSettings={settings}
       bookings={bookings as RawProfileBooking[]}
+      invites={invites}
+      games={games}
       userPosts={userPosts}
       savedPosts={demo ? posts.filter((p) => p.author_id !== authUser?.userId).slice(0, 4) : posts.filter((p) => p.saved_by_me)}
       likedPosts={demo ? posts.filter((p) => p.author_id !== authUser?.userId).slice(2, 6) : posts.filter((p) => p.liked_by_me)}
       savedVenues={venues}
-      followers={demo ? DEMO_STATS.followers : 0}
-      following={demo ? DEMO_STATS.following : 0}
+      followers={follows.followers}
+      following={follows.following}
     />
   );
 }

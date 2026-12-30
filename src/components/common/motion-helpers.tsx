@@ -2,19 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { usePresence } from "@/hooks/use-presence";
 
 /**
  * Site-wide motion helpers, mounted once:
  * - Scroll memory: coming back to a page puts you where you left it.
+ * - Presence: says you're here, for "Active now" and "Last seen" in chats.
  * - Doherty threshold: a navigation that takes longer than 400 ms shows a progress bar.
  */
 export function MotionHelpers() {
   useScrollMemory();
+  usePresence();
   return <NavigationProgress />;
 }
 
-/** Pages you move between with the bottom tabs: always reopen where you left them. */
-const TAB_PAGES = new Set(["/", "/explore", "/community", "/messages", "/profile", "/bookings"]);
 const STORE_KEY = "pp-scroll";
 
 function readScrollStore(): Record<string, number> {
@@ -27,37 +28,52 @@ function readScrollStore(): Record<string, number> {
 
 /**
  * Remembers how far down each page you were (for this visit). Going Back, or
- * returning to a bottom-tab page, scrolls you straight back there; any other
- * new page still opens at the top.
+ * refreshing, returns you there. Everything else, the bottom buttons included,
+ * opens a page at the top.
  */
 function useScrollMemory() {
   const pathname = usePathname();
   const viaBack = useRef(false);
+  const shown = useRef(pathname);
 
   useEffect(() => {
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-    const onPop = () => (viaBack.current = true);
+    // Closing a post or chat is a step back too, but not to another page.
+    const onPop = () => (viaBack.current = window.location.pathname !== shown.current);
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
   useEffect(() => {
+    // The first page of this visit: refreshed, or returned to from another site.
+    const arrival = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const reloaded = shown.current === pathname && (arrival?.type === "reload" || arrival?.type === "back_forward");
+    shown.current = pathname;
     const key = pathname + window.location.search;
     const store = readScrollStore();
     const target = store[key];
-    const restore = typeof target === "number" && target > 0 && (viaBack.current || TAB_PAGES.has(pathname));
+    const restore = typeof target === "number" && target > 0 && (viaBack.current || reloaded);
     viaBack.current = false;
+    // Opened at the top, so forget the old spot, or Back would return to it later.
+    if (!restore && target) {
+      store[key] = 0;
+      try {
+        sessionStorage.setItem(STORE_KEY, JSON.stringify(store));
+      } catch {
+        // Storage full or blocked: just don't remember.
+      }
+    }
 
-    let tries = 0;
+    const giveUp = performance.now() + 5000;
     let raf = 0;
     let settled = !restore;
-    // The page may still be filling in: keep trying for a moment until it is tall enough.
+    // The page may still be filling in: wait until it is tall enough to go back down to that spot.
     const tryRestore = () => {
       if (settled) return;
       const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (max < target! && performance.now() < giveUp) return void (raf = requestAnimationFrame(tryRestore));
       window.scrollTo({ top: Math.min(target!, max), behavior: "instant" as ScrollBehavior });
-      if (max >= target! || ++tries > 40) settled = true;
-      else raf = requestAnimationFrame(tryRestore);
+      settled = true;
     };
     if (restore) raf = requestAnimationFrame(tryRestore);
 
@@ -71,8 +87,11 @@ function useScrollMemory() {
       if (pending || !settled) return;
       pending = requestAnimationFrame(() => {
         pending = 0;
+        // The next page is already here and starts at the top: that isn't where you left this one.
+        if (window.location.pathname !== pathname) return;
         const next = readScrollStore();
-        next[key] = Math.round(window.scrollY);
+        // Filters can change the address while you're on the page.
+        next[pathname + window.location.search] = Math.round(window.scrollY);
         try {
           sessionStorage.setItem(STORE_KEY, JSON.stringify(next));
         } catch {

@@ -223,7 +223,7 @@ export function ShareSheet({
         </div>
       }
     >
-      <label className="flex h-11 items-center gap-2 rounded-xl bg-zinc-100 px-3.5 focus-within:ring-2 focus-within:ring-brand">
+      <label className="flex h-11 items-center gap-2 rounded-full bg-zinc-100 px-3.5 focus-within:ring-2 focus-within:ring-brand">
         <Search className="h-4.5 w-4.5 shrink-0 text-zinc-500" />
         <span className="sr-only">Search people you follow</span>
         <input
@@ -282,7 +282,7 @@ export function ShareSheet({
         <button
           type="button"
           onClick={shareElsewhere}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-black hover:bg-brand-tint cursor-pointer"
+          className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-black/10 bg-white px-3 text-sm font-semibold text-black hover:bg-brand-tint cursor-pointer"
         >
           <Share2 className="h-4.5 w-4.5 text-zinc-500" />
           Share to other apps
@@ -290,7 +290,7 @@ export function ShareSheet({
         <button
           type="button"
           onClick={copyLink}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-black hover:bg-brand-tint cursor-pointer"
+          className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-black/10 bg-white px-3 text-sm font-semibold text-black hover:bg-brand-tint cursor-pointer"
         >
           <Link2 className="h-4.5 w-4.5 text-zinc-500" />
           Copy link

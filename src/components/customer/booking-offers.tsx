@@ -50,27 +50,30 @@ export function BookingOffers({
       <p id="bw-offers" className="mb-1.5 text-[13px] font-semibold text-black">
         Offers for this booking
       </p>
-      <ul className="space-y-1.5">
+      <ul className="space-y-2">
         {rows.slice(0, visibleCount).map(({ c, r }) => {
           const isApplied = applied === c.code && r.ok;
           return (
             <li
               key={c.code}
-              className={`animate-fade-up rounded-xl border px-3 py-2 ${
+              className={`animate-fade-up rounded-xl border p-3 ${
                 isApplied ? "border-brand bg-brand-tint" : r.ok ? "border-black/10 bg-white" : "border-black/10 bg-zinc-50"
               }`}
             >
               <div className="flex items-center gap-2">
-                <span className="shrink-0 rounded-md bg-zinc-100 px-1.5 py-0.5 text-xs font-bold text-black">
-                  {c.code}
-                </span>
-                <p className="line-clamp-2 min-w-0 flex-1 text-[13px] font-semibold leading-snug text-black">{c.title}</p>
+                {/* On very narrow phones the code sits above the title, so the title keeps its room. */}
+                <div className="flex min-w-0 flex-1 items-center gap-2 max-[359px]:flex-col max-[359px]:items-start max-[359px]:gap-1">
+                  <span className="shrink-0 rounded-md bg-zinc-100 px-1.5 py-0.5 text-xs font-bold text-black">
+                    {c.code}
+                  </span>
+                  <p className="min-w-0 text-[13px] font-semibold leading-snug text-black">{c.title}</p>
+                </div>
                 {isApplied ? (
                   <button
                     type="button"
                     onClick={onRemove}
                     aria-label={`Remove offer ${c.code}`}
-                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border border-black/15 bg-white px-2.5 text-xs font-bold text-black active:scale-95 transition-transform cursor-pointer"
+                    className="relative after:absolute after:inset-x-0 after:-inset-y-1 inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-black/15 bg-white px-3 text-xs font-bold text-black active:scale-95 transition-transform cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" /> Remove
                   </button>
@@ -79,7 +82,7 @@ export function BookingOffers({
                     type="button"
                     onClick={() => onApply(c.code)}
                     aria-label={`Apply ${c.code}`}
-                    className="inline-flex h-9 shrink-0 items-center rounded-xl border border-black/15 bg-white px-3 text-xs font-bold text-black hover:bg-zinc-50 cursor-pointer"
+                    className="relative after:absolute after:inset-x-0 after:-inset-y-1 inline-flex h-9 shrink-0 items-center rounded-full border border-black/15 bg-white px-3 text-xs font-bold text-black hover:bg-zinc-50 cursor-pointer"
                   >
                     Apply
                   </button>
@@ -119,11 +122,11 @@ export function BookingOffers({
                       </span>
                     </div>
                   )}
-                  <details className="group mt-0.5">
-                    <summary className="inline-flex h-7 cursor-pointer list-none items-center font-semibold text-brand [&::-webkit-details-marker]:hidden">
+                  <details className="group -mt-2 -mb-3">
+                    <summary className="inline-flex h-11 cursor-pointer list-none items-center font-semibold text-brand [&::-webkit-details-marker]:hidden">
                       How to use it
                     </summary>
-                    <p className="pb-1 text-zinc-600">{r.fix}</p>
+                    <p className="-mt-2 pb-3 text-zinc-600">{r.fix}</p>
                   </details>
                 </div>
               )}

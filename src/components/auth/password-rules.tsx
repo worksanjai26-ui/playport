@@ -11,7 +11,7 @@ export function passwordRules(pw: string) {
 /** Password rules shown before typing; each turns into a green circle with a white tick when met. */
 export function PasswordRules({ password, id = "password-hint" }: { password: string; id?: string }) {
   return (
-    <ul id={id} className="mb-1.5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs" aria-label="Password rules">
+    <ul id={id} className="mb-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs" aria-label="Password rules">
       {passwordRules(password).map((r) => (
         <li key={r.label} className={`flex items-center gap-1.5 ${r.ok ? "font-semibold text-emerald-700" : "text-zinc-600"}`}>
           <span

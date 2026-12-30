@@ -10,7 +10,7 @@ export interface GlideTabItem<T extends string> {
 }
 
 /**
- * Segmented tabs with a pill that glides to the selected tab.
+ * Segmented tabs with an orange pill that glides to the selected tab.
  * Equal-width tabs, so the pill moves with a pure transform (smooth, no layout work).
  */
 export function GlideTabs<T extends string>({
@@ -19,7 +19,7 @@ export function GlideTabs<T extends string>({
   onChange,
   ariaLabel,
   iconOnly = false,
-  brand = false,
+  compact = false,
   className = "",
 }: {
   items: GlideTabItem<T>[];
@@ -27,8 +27,8 @@ export function GlideTabs<T extends string>({
   onChange: (key: T) => void;
   ariaLabel: string;
   iconOnly?: boolean;
-  /** An orange pill and white text on the picked tab. */
-  brand?: boolean;
+  /** Smaller text and icons, for long labels that must not be cut. */
+  compact?: boolean;
   className?: string;
 }) {
   const index = Math.max(
@@ -40,12 +40,12 @@ export function GlideTabs<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`relative grid rounded-xl bg-zinc-200/60 p-1 ${className}`}
+      className={`relative grid rounded-full bg-zinc-200/70 p-1 ${className}`}
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       <span
         aria-hidden
-        className={`absolute top-1 bottom-1 left-1 shadow-layered transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${brand ? "rounded-md bg-brand" : "rounded-md bg-white"}`}
+        className="absolute top-1 bottom-1 left-1 rounded-full bg-brand transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         style={{
           width: `calc((100% - 0.5rem) / ${items.length})`,
           transform: `translateX(${index * 100}%)`,
@@ -63,12 +63,12 @@ export function GlideTabs<T extends string>({
             aria-label={iconOnly ? item.label : undefined}
             title={iconOnly ? item.label : undefined}
             onClick={() => onChange(item.key)}
-            className={`relative z-10 flex h-10 min-w-0 items-center justify-center px-2 font-semibold ${brand ? "gap-1 text-[13px]" : "gap-1.5 text-sm"} transition-colors duration-300 cursor-pointer rounded-md ${active ? (brand ? "text-white" : "text-black") : "text-zinc-600 hover:text-black"}`}
+            className={`relative z-10 flex h-10 min-w-0 items-center justify-center px-2 font-semibold ${compact ? "gap-1 text-[13px]" : "gap-1.5 text-sm max-[374px]:gap-1 max-[374px]:px-1 max-[374px]:text-[13px]"} transition-colors duration-300 cursor-pointer rounded-full ${active ? "text-[#fff]" : "text-zinc-600 hover:text-black"}`}
           >
-            {Icon && <Icon className={`${brand ? "h-4 w-4" : "h-[18px] w-[18px]"} shrink-0 ${active ? (brand ? "text-white" : "text-black") : ""}`} />}
-            {!iconOnly && <span className={brand ? "whitespace-nowrap" : "truncate"}>{item.label}</span>}
+            {Icon && <Icon className={`${compact ? "h-4 w-4" : "h-[18px] w-[18px]"} shrink-0 ${item.badge ? "max-[374px]:hidden" : ""}`} />}
+            {!iconOnly && <span className={compact ? "whitespace-nowrap" : "truncate"}>{item.label}</span>}
             {item.badge ? (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[10px] font-bold text-white tabular-nums">
+              <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold tabular-nums transition-colors duration-300 ${active ? "bg-[#fff] text-brand" : "bg-brand text-[#fff]"}`}>
                 {item.badge}
               </span>
             ) : null}

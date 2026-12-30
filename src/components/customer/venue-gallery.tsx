@@ -115,7 +115,7 @@ export function VenueGallery({
               type="button"
               onClick={() => setAllOpen(true)}
               aria-label={`See all ${photos.length} photos`}
-              className="flex h-14 w-20 items-center justify-center rounded-xl border border-black/10 bg-white text-sm font-semibold text-black hover:bg-zinc-50 cursor-pointer sm:h-16 sm:w-24"
+              className="flex h-14 w-20 items-center justify-center rounded-full border border-black/10 bg-white text-sm font-semibold text-black hover:bg-zinc-50 cursor-pointer sm:h-16 sm:w-24"
             >
               +{extra}
             </button>

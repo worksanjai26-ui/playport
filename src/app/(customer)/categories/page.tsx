@@ -1,6 +1,5 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft } from "lucide-react";
 import { getCategories } from "@/services/venue.service";
 
 export const metadata = { title: "Sports" };
@@ -9,17 +8,8 @@ export default async function CategoriesPage() {
   const { categories } = await getCategories();
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 px-4 pt-5 pb-8 sm:px-6">
-      <div className="flex items-center gap-2">
-        <Link
-          href="/explore"
-          aria-label="Back to Explore"
-          className="-ml-2 flex h-10 w-10 items-center justify-center rounded-full hover:bg-zinc-100"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <h1 className="text-2xl font-bold text-black">All categories</h1>
-      </div>
+    <div className="mx-auto max-w-7xl space-y-4 px-4 pt-2 pb-8 lg:pt-6 sm:px-6">
+      <h1 className="sr-only text-2xl font-bold text-black lg:not-sr-only">All sports</h1>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
         <CategoryBox

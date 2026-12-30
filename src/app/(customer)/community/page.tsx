@@ -1,31 +1,31 @@
 import { CommunityScreen } from "@/components/customer/community-screen";
-import { getCommunityFeed, getExtendedProfileSettings } from "@/services/social.service";
-import { searchVenues } from "@/services/venue.service";
+import { getCommunityFeed } from "@/services/social.service";
+import { toInviteBooking, type BookingRow } from "@/lib/invites";
+import { getCustomerBookings } from "@/services/booking.service";
+import { getGames } from "@/services/game.service";
 import { getViewer } from "@/services/viewer.service";
 
 export const metadata = { title: "Community" };
 
-export default async function CommunityPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const [{ q = "" }, { user: authUser, realUserId }] = await Promise.all([searchParams, getViewer()]);
-  const [{ posts, profiles }, { venues }, settings] = await Promise.all([
+export default async function CommunityPage({ searchParams }: { searchParams: Promise<{ q?: string; tab?: string; post?: string }> }) {
+  const [{ q = "", tab, post }, { realUserId }] = await Promise.all([searchParams, getViewer()]);
+  const [{ posts, profiles }, games, bookings] = await Promise.all([
     getCommunityFeed({ postType: "POST", userId: realUserId }),
-    searchVenues({ sort: "popular" }),
-    getExtendedProfileSettings(realUserId, authUser?.fullName),
+    getGames(realUserId),
+    realUserId ? getCustomerBookings(realUserId) : [],
   ]);
 
-  const currentUserName = authUser?.fullName ?? "PlayPort Player";
-  // The @username the player chose at sign-up.
-  const currentUsername = settings.username;
+  const initialTab = q || post || tab === "posts" ? "posts" : "games";
 
   return (
     <CommunityScreen
       initialPosts={posts}
       profiles={profiles}
-      venues={venues}
-      currentUserName={currentUserName}
-      currentUsername={currentUsername}
       initialQuery={q}
-      key={q}
+      games={games}
+      inviteBookings={(bookings as BookingRow[]).flatMap((b) => toInviteBooking(b) ?? [])}
+      userId={realUserId ?? ""}
+      key={`${initialTab}-${q}`}
     />
   );
 }

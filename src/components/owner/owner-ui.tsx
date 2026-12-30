@@ -16,7 +16,7 @@ export function VenueChips({
 }) {
   if (venues.length < 2) return null;
   return (
-    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="tablist" aria-label="Pick a venue">
+    <div className="-mx-4 flex gap-2 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:px-6" role="tablist" aria-label="Pick a venue">
       {venues.map((v) => (
         <button
           key={v.id}

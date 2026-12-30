@@ -16,13 +16,13 @@ export default async function OwnerAvailabilityPage() {
   const details = user ? await getOwnerVenueDetails(user.userId) : [];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <section className="rounded-2xl border border-black/10 bg-white p-4">
         <p className="text-sm font-bold text-black">When players can book you</p>
         <ul className="mt-3 space-y-2.5">
           {POINTS.map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-start gap-3 text-sm text-zinc-700">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-700">
                 <Icon className="h-4 w-4" />
               </span>
               <span className="pt-1.5">{text}</span>

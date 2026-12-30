@@ -45,7 +45,7 @@ export function ApprovalSteps({ status, reason }: { status?: ApprovalStatus; rea
             <span
               className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
                 failed
-                  ? "bg-rose-600 text-white"
+                  ? "bg-rose-600 text-[#fff]"
                   : finished
                     ? "bg-brand text-white"
                     : current

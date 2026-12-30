@@ -12,6 +12,14 @@ const ALLOWED_IMAGE_TYPES = new Set([
 
 const MAX_BYTES = 10 * 1024 * 1024; // 10 MB per upload
 
+/** Voice messages, by the format a phone records in and the bytes such a file starts with. */
+const VOICE_TYPES: Record<string, (b: Buffer) => boolean> = {
+  "audio/webm": (b) => b.subarray(0, 4).toString("hex") === "1a45dfa3",
+  "audio/ogg": (b) => b.subarray(0, 4).toString("latin1") === "OggS",
+  "audio/mp4": (b) => b.subarray(4, 8).toString("latin1") === "ftyp",
+};
+const MAX_VOICE_BYTES = 2 * 1024 * 1024;
+
 export async function POST(request: Request) {
   const [authUser, adminSession] = await Promise.all([
     getAuthenticatedUser(),
@@ -37,7 +45,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No file provided." }, { status: 400 });
   }
 
-  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+  const looksRight = VOICE_TYPES[file.type.split(";")[0]];
+  const isVoice = looksRight !== undefined;
+  if (isVoice && file.size > MAX_VOICE_BYTES) {
+    return NextResponse.json({ error: "That voice message is too long. Keep it under 2 minutes." }, { status: 400 });
+  }
+  if (!isVoice && !ALLOWED_IMAGE_TYPES.has(file.type)) {
     return NextResponse.json(
       { error: "Only JPG, PNG, WebP, or GIF image files are allowed." },
       { status: 400 }
@@ -55,9 +68,11 @@ export async function POST(request: Request) {
   // Every still photo is stored as WebP, at most 2000px: small to load, sharp on any phone.
   // (The phone usually did this already; this catches the ones that couldn't.) GIFs stay as sent.
   let bytes: Buffer = Buffer.from(arrayBuffer);
-  let type = file.type;
+  let type = isVoice ? file.type.split(";")[0] : file.type;
   let fileName = file.name;
-  if (type !== "image/gif") {
+  if (isVoice) {
+    if (!looksRight(bytes)) return NextResponse.json({ error: "That isn't a voice recording. Record it again." }, { status: 400 });
+  } else if (type !== "image/gif") {
     try {
       const webp = await sharp(bytes)
         .rotate()

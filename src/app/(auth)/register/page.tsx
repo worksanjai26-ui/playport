@@ -2,6 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import { clearExploreMemory } from "@/lib/explore-filters";
+import { forgetMyChanges } from "@/lib/my-changes";
 import { clearOfflinePages } from "@/lib/outbox";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,8 +12,9 @@ import { PasswordRules } from "@/components/auth/password-rules";
 import { Input } from "@/components/ui/input";
 import { FormField, fieldA11y } from "@/components/ui/form-field";
 import { GlideTabs } from "@/components/ui/glide-tabs";
+import { MovingLabel } from "@/components/ui/moving-label";
 import { ProgressButton, type ProgressState } from "@/components/ui/progress-button";
-import { customerRegisterSchema, ownerRegisterSchema } from "@/lib/validations";
+import { customerRegisterSchema, forgotPasswordSchema, ownerRegisterSchema } from "@/lib/validations";
 import { SPORT_CHOICES, USERNAME_MAX, normalizeUsername, usernameProblem } from "@/lib/username";
 
 type Field = "fullName" | "username" | "businessName" | "email" | "phone" | "password" | "confirmPassword";
@@ -22,10 +24,13 @@ const HINTS: Record<Field, string> = {
   username: "Your unique name on PlayPort. Letters, numbers, . and _",
   businessName: "As it should appear to players",
   email: "We'll send a verification link here",
-  phone: "10 digits, starts with 6–9. No +91 or spaces.",
+  phone: "",
   password: "",
   confirmPassword: "Type the same password again",
 };
+
+type ContactField = "email" | "phone";
+type ContactCheck = { state: "idle" | "checking" | "free" | "taken"; msg?: string; for?: string };
 
 const noopSubscribe = () => () => {};
 
@@ -90,15 +95,51 @@ export default function RegisterPage() {
       }
     }, 400);
   }
+  // Live "does an account already use this?" check for email and mobile.
+  const [contactCheck, setContactCheck] = useState<Record<ContactField, ContactCheck>>({
+    email: { state: "idle" },
+    phone: { state: "idle" },
+  });
+  const contactTimers = useRef<Partial<Record<ContactField, number>>>({});
+  function checkContact(f: ContactField, raw: string) {
+    window.clearTimeout(contactTimers.current[f]);
+    const v = raw.trim().toLowerCase();
+    const complete = f === "email" ? forgotPasswordSchema.safeParse({ email: v }).success : /^[6-9]\d{9}$/.test(v);
+    // Every update names the value it is for, so a slow answer about older text is dropped.
+    const update = (next: ContactCheck) =>
+      setContactCheck((cur) => (cur[f].for === v ? { ...cur, [f]: { ...next, for: v } } : cur));
+    setContactCheck((cur) => ({ ...cur, [f]: { state: complete ? "checking" : "idle", for: v } }));
+    if (!complete) return;
+    contactTimers.current[f] = window.setTimeout(async () => {
+      try {
+        const res = await fetch("/api/auth/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ field: f, value: v }),
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        update(data.taken ? { state: "taken", msg: data.reason } : { state: "free" });
+      } catch {
+        // Can't check right now: sign-up checks again when the form is sent.
+        update({ state: "idle" });
+      }
+    }, 400);
+  }
   function toggleSport(sport: string) {
     setSports((cur) => (cur.includes(sport) ? cur.filter((s) => s !== sport) : [...cur, sport]));
   }
 
   const set = (f: Field) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Forgiving phone input: keep digits only, drop a leading +91 / 91.
-    const v = f === "phone" ? e.target.value.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "").slice(0, 10) : e.target.value;
+    const v = e.target.value;
     setValues((prev) => ({ ...prev, [f]: v }));
   };
+  function onContactChange(f: ContactField, raw: string) {
+    // Forgiving phone input: keep digits only, drop a leading +91 / 91.
+    const v = f === "phone" ? raw.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "").slice(0, 10) : raw;
+    setValues((prev) => ({ ...prev, [f]: v }));
+    checkContact(f, v);
+  }
   const touch = (f: Field) => () => setTouched((t) => ({ ...t, [f]: true }));
 
   const schema = accountType === "CUSTOMER" ? customerRegisterSchema : ownerRegisterSchema;
@@ -110,14 +151,35 @@ export default function RegisterPage() {
     : Object.fromEntries(
         Object.entries(parsed.error.flatten().fieldErrors).map(([k, v]) => [k, v?.[0]])
       );
+  /** The "already used" message for a field, when its live check found an account. */
+  const takenMsg = (f: Field) => {
+    const check = f === "username" ? nameCheck : f === "email" || f === "phone" ? contactCheck[f] : undefined;
+    return check?.state === "taken" ? check.msg : undefined;
+  };
   const errorFor = (f: Field) => {
-    if (f === "username" && nameCheck.state === "taken") return nameCheck.msg;
+    const taken = takenMsg(f);
+    if (taken) return taken;
     return touched[f] || submitted ? allErrors[f] : undefined;
   };
+  /** Email and mobile errors: an existing account also gets a way to sign in. */
+  const contactError = (f: ContactField) =>
+    takenMsg(f) ? (
+      <>
+        {takenMsg(f)}{" "}
+        <Link href="/login" className="font-bold underline underline-offset-2">
+          Sign in instead
+        </Link>
+      </>
+    ) : (
+      errorFor(f)
+    );
+  const contactAside = (f: ContactField) =>
+    contactCheck[f].state === "checking" ? <span className="text-xs text-zinc-600">Checking…</span> : null;
   // Green tick once a field you've left passes every check.
   const isValid = (f: Field) =>
     Boolean(touched[f] && (values as Record<string, string>)[f] && !allErrors[f]) &&
-    (f !== "username" || nameCheck.state === "free");
+    (f !== "username" || nameCheck.state === "free") &&
+    ((f !== "email" && f !== "phone") || (contactCheck[f].state !== "checking" && contactCheck[f].state !== "taken"));
   const sportsError = submitted ? (allErrors as Record<string, string | undefined>).favoriteSports : undefined;
 
   async function handleSubmit(e: React.FormEvent) {
@@ -134,10 +196,11 @@ export default function RegisterPage() {
     setError(null);
     setSuccessMsg(null);
     if (!agreed) return;
-    if (!parsed.success || (accountType === "CUSTOMER" && nameCheck.state === "taken")) {
+    const isTaken = (f: string) => (f !== "username" || accountType === "CUSTOMER") && Boolean(takenMsg(f as Field));
+    if (!parsed.success || ["username", "email", "phone"].some(isTaken)) {
       // Jump to the first field that needs fixing, in on-screen order.
       const order = ["fullName", "username", "favoriteSports", "businessName", "email", "phone", "password", "confirmPassword"];
-      const bad = order.find((f) => (allErrors as Record<string, string | undefined>)[f] || (f === "username" && nameCheck.state === "taken"));
+      const bad = order.find((f) => (allErrors as Record<string, string | undefined>)[f] || isTaken(f));
       (bad === "favoriteSports"
         ? document.querySelector<HTMLElement>("#sports button")
         : bad
@@ -175,6 +238,13 @@ export default function RegisterPage() {
           document.getElementById("username")?.focus();
           return;
         }
+        if (data.field === "email" || data.field === "phone") {
+          const f: ContactField = data.field;
+          setOtpSent(false);
+          setContactCheck((cur) => ({ ...cur, [f]: { state: "taken", msg: data.error, for: values[f].trim().toLowerCase() } }));
+          window.setTimeout(() => document.getElementById(f)?.focus(), 0);
+          return;
+        }
         setError(data.error ?? "Unable to create account.");
         return;
       }
@@ -182,6 +252,7 @@ export default function RegisterPage() {
       setState("success");
       // Signing in starts Explore fresh (no filters left from before).
       clearExploreMemory();
+      forgetMyChanges();
       clearOfflinePages();
       if (!data.requiresVerification) {
         setTimeout(() => {
@@ -217,7 +288,7 @@ export default function RegisterPage() {
 
       <GlideTabs
         ariaLabel="Account type"
-        brand
+        compact
         className="mt-5"
         value={accountType}
         onChange={(v) => {
@@ -345,7 +416,7 @@ export default function RegisterPage() {
         )}
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField id="email" label="Email" hint={HINTS.email} error={errorFor("email")} valid={isValid("email")}>
+          <FormField id="email" label="Email" hint={HINTS.email} error={contactError("email")} aside={contactAside("email")} valid={isValid("email")}>
             <Input
               {...fieldA11y("email", HINTS.email, errorFor("email"))}
               type="email"
@@ -353,21 +424,21 @@ export default function RegisterPage() {
               autoComplete="email"
               autoCapitalize="none"
               value={values.email}
-              onChange={set("email")}
+              onChange={(e) => onContactChange("email", e.target.value)}
               onBlur={touch("email")}
               placeholder="name@gmail.com"
             />
           </FormField>
-          <FormField id="phone" label="Mobile number" hint={HINTS.phone} error={errorFor("phone")} valid={isValid("phone")}>
+          <FormField id="phone" label="Mobile number" hint={HINTS.phone} error={contactError("phone")} aside={contactAside("phone")} valid={isValid("phone")}>
             <Input
               {...fieldA11y("phone", HINTS.phone, errorFor("phone"))}
               type="tel"
               inputMode="numeric"
               autoComplete="tel-national"
               value={values.phone}
-              onChange={set("phone")}
+              onChange={(e) => onContactChange("phone", e.target.value)}
               onBlur={touch("phone")}
-              placeholder="98401 11223"
+              placeholder=" "
             />
           </FormField>
         </div>
@@ -391,7 +462,7 @@ export default function RegisterPage() {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-600 hover:text-black cursor-pointer"
+              className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-zinc-600 hover:text-black cursor-pointer"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -455,7 +526,7 @@ export default function RegisterPage() {
           <ProgressButton
             state={state}
             disabled={!agreed}
-            idleLabel={otpSent ? "Verify and create account" : accountType === "OWNER" ? "Create owner account" : "Create account"}
+            idleLabel={otpSent ? "Verify and create account" : <MovingLabel before="Create " extra="owner " after="account" show={accountType === "OWNER"} />}
             loadingLabel="Creating your account…"
             successLabel="Account created"
           />

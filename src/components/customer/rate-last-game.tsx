@@ -3,7 +3,8 @@
 import { uploadWithProgress, type UploadProgress } from "@/lib/upload";
 import { UploadProgressBar } from "@/components/ui/progress-bar";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { PhotoPicker } from "@/components/ui/photo-picker";
 import Image from "next/image";
 import { Camera, EyeOff, Star, Trash2, UserRound } from "lucide-react";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -61,7 +62,7 @@ export function RateLastGame({ booking, authorName }: { booking: RateableBooking
   const [anonymous, setAnonymous] = useState(false);
   const [status, setStatus] = useState<"idle" | "saving" | "done" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [picking, setPicking] = useState(false);
   const name = publicName(authorName);
 
   useEffect(() => {
@@ -93,7 +94,6 @@ export function RateLastGame({ booking, authorName }: { booking: RateableBooking
     } finally {
       setUploading(false);
       setUploadProgress(null);
-      if (fileRef.current) fileRef.current.value = "";
     }
   }
 
@@ -211,14 +211,7 @@ export function RateLastGame({ booking, authorName }: { booking: RateableBooking
 
               {/* Photo: one tap to add; a clear Remove button sits above the picture. */}
               <div>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  tabIndex={-1}
-                  onChange={(e) => addPhoto(e.target.files?.[0])}
-                />
+                {picking && <PhotoPicker onClose={() => setPicking(false)} onPick={(p) => addPhoto(p.file ?? undefined)} />}
                 {photo ? (
                   <div>
                     <div className="mb-2 flex items-center justify-between">
@@ -226,7 +219,7 @@ export function RateLastGame({ booking, authorName }: { booking: RateableBooking
                       <button
                         type="button"
                         onClick={() => setPhoto(null)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 text-sm font-semibold text-red-700 active:scale-95 transition-transform cursor-pointer"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 text-sm font-semibold text-red-700 active:scale-95 transition-transform cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" /> Remove photo
                       </button>
@@ -240,9 +233,9 @@ export function RateLastGame({ booking, authorName }: { booking: RateableBooking
                 ) : (
                   <button
                     type="button"
-                    onClick={() => fileRef.current?.click()}
+                    onClick={() => setPicking(true)}
                     disabled={uploading}
-                    className="flex h-14 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-black/20 bg-white text-sm font-semibold text-black active:scale-[0.99] transition-transform disabled:opacity-60 cursor-pointer"
+                    className="flex h-14 w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-dashed border-black/20 bg-white text-sm font-semibold text-black active:scale-[0.99] transition-transform disabled:opacity-60 cursor-pointer"
                   >
                     <Camera className={`h-5 w-5 text-zinc-500 ${uploading ? "animate-pulse" : ""}`} />
                     {uploading ? "Uploading photo… a few seconds" : "Add a photo (optional)"}

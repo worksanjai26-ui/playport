@@ -16,7 +16,9 @@ import {
   UserX,
   Users,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { PlayerReports } from "@/components/admin/player-reports";
+import type { PlayerReport } from "@/lib/reports";
+import { Badge, formatStatus } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -44,6 +46,7 @@ interface AdminConsoleClientProps {
   initialOwners: AdminOwnerRecord[];
   initialBookings: AdminBookingRecord[];
   initialVenues: AdminVenueRecord[];
+  initialReports: PlayerReport[];
   initialAudits: AdminAuditEntry[];
   initialAdminEmails: string[];
   primaryAdminEmails: string[];
@@ -55,7 +58,14 @@ interface AdminConsoleClientProps {
     folderId: string | null;
   };
   source: "database" | "prototype";
+  /** The admin link has a single account: hide adding others and the storage setup. */
+  oneAdmin?: boolean;
+  /** Shown above the section, under the title. */
+  children?: React.ReactNode;
 }
+
+/** Filter buttons: one row that scrolls sideways to the edge of the card on phones. */
+const filterRow = "no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4";
 
 export function AdminConsoleClient({
   section,
@@ -64,16 +74,20 @@ export function AdminConsoleClient({
   initialOwners,
   initialBookings,
   initialVenues,
+  initialReports,
   initialAudits,
   initialAdminEmails,
   primaryAdminEmails,
   gdriveStatus,
   source,
+  oneAdmin = false,
+  children,
 }: AdminConsoleClientProps) {
   const [users, setUsers] = useState(initialUsers);
   const [owners, setOwners] = useState(initialOwners);
   const [bookings] = useState(initialBookings);
   const [venues, setVenues] = useState(initialVenues);
+  const [reports, setReports] = useState(initialReports);
   const [audits, setAudits] = useState(initialAudits);
   const [adminEmails, setAdminEmails] = useState(initialAdminEmails);
 
@@ -100,6 +114,7 @@ export function AdminConsoleClient({
       if (data.users) setUsers(data.users);
       if (data.owners) setOwners(data.owners);
       if (data.venues) setVenues(data.venues);
+      if (data.reports) setReports(data.reports);
       if (data.audits) setAudits(data.audits);
       if (data.adminEmails) setAdminEmails(data.adminEmails);
     } catch {
@@ -227,29 +242,27 @@ export function AdminConsoleClient({
   const totalCommission = bookings.reduce((sum, b) => sum + b.platform_commission, 0);
 
   return (
-    <div className="space-y-6 max-w-6xl">
+    <div className="max-w-6xl space-y-3">
       {/* Top Status Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-black">
-            {section === "overview" && "Platform Overview"}
-            {section === "users" && "User Management"}
-            {section === "owners" && "Arena Owner Management"}
-            {section === "bookings" && "Booking Lookup & Inspector"}
-            {section === "venues" && "Venue Approvals"}
-            {section === "reports" && "Reports & Audit Trail"}
+            {section === "overview" && "Overview"}
+            {section === "users" && "Users"}
+            {section === "owners" && "Owners"}
+            {section === "bookings" && "Bookings"}
+            {section === "venues" && "Venue approvals"}
+            {section === "reports" && "Reports"}
           </h1>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Signed in as <span className="font-semibold text-black">{adminEmail}</span> · Mode:{" "}
-            <span className="font-semibold text-black">
-              {source === "database" ? "Live Supabase Database" : "Local Admin Runtime"}
-            </span>
+          <p className="mt-1 text-xs text-zinc-600">
+            <span className="font-semibold text-black [overflow-wrap:anywhere]">{adminEmail}</span> ·{" "}
+            {source === "database" ? "Live data" : "Local data"}
           </p>
         </div>
 
         <Badge variant="accent">
           <ShieldCheck className="h-3.5 w-3.5" />
-          {adminEmails.length} Authorized Admin{adminEmails.length === 1 ? "" : "s"}
+          {adminEmails.length} admin{adminEmails.length === 1 ? "" : "s"}
         </Badge>
       </div>
 
@@ -271,17 +284,19 @@ export function AdminConsoleClient({
         </div>
       )}
 
+      {children}
+
       {/* OVERVIEW SECTION */}
       {section === "overview" && (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
             {[
               { label: "Users", value: String(users.length) },
-              { label: "Arena Owners", value: String(owners.length) },
-              { label: "Live Venues", value: String(venues.filter((v) => v.approval_status === "APPROVED").length) },
+              { label: "Arena owners", value: String(owners.length) },
+              { label: "Live venues", value: String(venues.filter((v) => v.approval_status === "APPROVED").length) },
               { label: "Bookings", value: String(bookings.length) },
-              { label: "Gross Value", value: formatINR(totalBookingValue) },
-              { label: "Platform Fee", value: formatINR(totalCommission) },
+              { label: "Gross value", value: formatINR(totalBookingValue) },
+              { label: "Platform fee", value: formatINR(totalCommission) },
             ].map((kpi) => (
               <Card key={kpi.label}>
                 <CardHeader className="pb-1">
@@ -299,13 +314,13 @@ export function AdminConsoleClient({
           </div>
 
           {/* 5 TB Google Drive Cloud Storage Card */}
-          <Card>
+          {!oneAdmin && <Card>
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="flex items-center gap-2 text-base font-bold text-black">
-                    <HardDrive className="h-5 w-5 text-zinc-500" />
-                    5 TB Google Drive Prototype Storage
+                    <HardDrive className="h-4 w-4 shrink-0 text-zinc-500" />
+                    Google Drive storage
                   </h2>
                   <p className="mt-0.5 text-xs text-zinc-500">
                     Connect your 5 TB Google account via OAuth2 so uploaded post photos, accounts, and prototype records save directly in Google Drive.
@@ -315,14 +330,14 @@ export function AdminConsoleClient({
                   {gdriveStatus?.connected
                     ? "Connected (5 TB Drive)"
                     : gdriveStatus?.hasOAuthClient
-                      ? "Sign-In Needed"
-                      : "Env Vars Needed"}
+                      ? "Sign-in needed"
+                      : "Setup needed"}
                 </Badge>
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
               {gdriveStatus?.hasOAuthClient ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/10 bg-zinc-50 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/10 bg-zinc-50 p-3">
                   <div className="text-xs text-zinc-700 space-y-0.5">
                     <p className="font-bold text-black">
                       {gdriveStatus.connected
@@ -336,20 +351,20 @@ export function AdminConsoleClient({
                     )}
                     {gdriveStatus.connected && !gdriveStatus.hasEnvRefreshToken && (
                       <p className="text-[11px] text-amber-700 font-semibold">
-                        Tip: Add GOOGLE_REFRESH_TOKEN to Vercel Environment Variables for cross-instance deploys.
+                        Tip: Add GOOGLE_REFRESH_TOKEN to Vercel environment variables for cross-instance deploys.
                       </p>
                     )}
                   </div>
                   <a
                     href="/api/storage/gdrive/connect"
-                    className="inline-flex h-10 items-center justify-center rounded-xl bg-brand px-4 text-xs font-bold text-white hover:opacity-90 transition-opacity"
+                    className="inline-flex h-11 w-full items-center justify-center rounded-full bg-brand px-5 text-sm sm:w-auto font-bold text-white hover:opacity-90 transition-opacity"
                   >
-                    {gdriveStatus.connected ? "Switch Google Account" : "Connect 5 TB Google Account"}
+                    {gdriveStatus.connected ? "Switch Google account" : "Connect Google account"}
                   </a>
                 </div>
               ) : (
                 <div className="rounded-xl border border-dashed border-black/15 bg-zinc-50 p-4 text-xs text-zinc-600 space-y-1.5">
-                  <p className="font-bold text-black">Step 1: Add Google OAuth Credentials to .env.local (and Vercel)</p>
+                  <p className="font-bold text-black">Step 1: Add Google OAuth credentials to .env.local (and Vercel)</p>
                   <p>
                     Set <code className="font-mono text-black">GOOGLE_CLIENT_ID</code> and{" "}
                     <code className="font-mono text-black">GOOGLE_CLIENT_SECRET</code> in server environment variables, then return here to sign into your 5 TB Google account with one click.
@@ -357,16 +372,16 @@ export function AdminConsoleClient({
                 </div>
               )}
             </CardContent>
-          </Card>
+          </Card>}
 
           {/* Admin Email Allowlist ("Add Mail ID") */}
-          <Card>
+          {!oneAdmin && <Card>
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="flex items-center gap-2 text-base font-bold text-black">
-                    <KeyRound className="h-5 w-5 text-zinc-500" />
-                    Authorized Admin Emails
+                    <KeyRound className="h-4 w-4 shrink-0 text-zinc-500" />
+                    Admin emails
                   </h2>
                   <p className="mt-0.5 text-xs text-zinc-500">
                     Emails listed here open the Admin Console when signing in under the Arena Owner portal. Player/User login never opens Admin.
@@ -375,18 +390,19 @@ export function AdminConsoleClient({
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <form onSubmit={handleAddAdminEmail} className="flex flex-wrap gap-2.5">
+              <form onSubmit={handleAddAdminEmail} className="flex flex-wrap gap-2">
                 <Input
                   type="email"
                   required
                   value={newAdminEmail}
                   onChange={(e) => setNewAdminEmail(e.target.value)}
-                  placeholder="Enter new admin email ID (e.g. dev@playport.in)"
-                  className="max-w-md flex-1"
+                  placeholder="name@gmail.com"
+                  aria-label="New admin email"
+                  className="h-11 sm:max-w-md sm:flex-1"
                 />
-                <Button type="submit" variant="accent" disabled={busy}>
+                <Button type="submit" variant="accent" disabled={busy} className="w-full sm:w-auto">
                   <MailPlus className="h-4 w-4" />
-                  Add Mail ID
+                  Add admin
                 </Button>
               </form>
 
@@ -400,7 +416,7 @@ export function AdminConsoleClient({
                     >
                       <span>{em}</span>
                       {isRoot ? (
-                        <Badge variant="accent">Root Admin</Badge>
+                        <Badge variant="accent">Root admin</Badge>
                       ) : (
                         <button
                           type="button"
@@ -412,7 +428,7 @@ export function AdminConsoleClient({
                             )
                           }
                           aria-label={`Remove ${em}`}
-                          className="rounded-md p-1 text-zinc-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+                          className="-my-3 -mr-3 flex h-11 w-11 items-center justify-center rounded-full text-zinc-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -422,18 +438,18 @@ export function AdminConsoleClient({
                 })}
               </div>
             </CardContent>
-          </Card>
+          </Card>}
 
           {/* Developer Quick Lookup & Action Grid */}
-          <div className="grid gap-5 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
             {/* 1. Remove User by ID */}
             <Card>
               <CardHeader>
                 <h2 className="flex items-center gap-2 text-base font-bold text-black">
-                  <Users className="h-4 w-4 text-zinc-500" />
-                  Remove User by ID
+                  <Users className="h-4 w-4 shrink-0 text-zinc-500" />
+                  Remove a user
                 </h2>
-                <p className="text-xs text-zinc-500">
+                <p className="mt-0.5 text-xs text-zinc-500">
                   Type a User ID or email (e.g. <code>demo-player</code> or <code>user-arjun</code>).
                 </p>
               </CardHeader>
@@ -441,7 +457,8 @@ export function AdminConsoleClient({
                 <Input
                   value={userIdInput}
                   onChange={(e) => setUserIdInput(e.target.value)}
-                  placeholder="Enter User ID or email..."
+                  placeholder="User ID or email"
+                  className="h-11"
                 />
                 {userIdInput.trim() && (
                   exactLookupUser ? (
@@ -451,7 +468,7 @@ export function AdminConsoleClient({
                           {exactLookupUser.full_name}
                         </span>
                         <Badge variant={exactLookupUser.account_status === "ACTIVE" ? "success" : "danger"}>
-                          {exactLookupUser.account_status}
+                          {formatStatus(exactLookupUser.account_status)}
                         </Badge>
                       </div>
                       <p className="font-mono-tech text-[11px] text-zinc-600 truncate">
@@ -461,10 +478,9 @@ export function AdminConsoleClient({
                       <div className="flex gap-2 pt-1">
                         <Button
                           type="button"
-                          size="sm"
                           variant="outline"
                           disabled={busy}
-                          className="flex-1 text-xs"
+                          className="flex-1 px-3"
                           onClick={() =>
                             postAdminAction(
                               {
@@ -483,10 +499,9 @@ export function AdminConsoleClient({
                         </Button>
                         <Button
                           type="button"
-                          size="sm"
                           variant="destructive"
                           disabled={busy}
-                          className="flex-1 text-xs"
+                          className="flex-1 px-3"
                           onClick={() => {
                             postAdminAction(
                               { action: "REMOVE_USER", idOrEmail: exactLookupUser.id },
@@ -511,10 +526,10 @@ export function AdminConsoleClient({
             <Card>
               <CardHeader>
                 <h2 className="flex items-center gap-2 text-base font-bold text-black">
-                  <Building2 className="h-4 w-4 text-zinc-500" />
-                  Remove Arena Owner by ID
+                  <Building2 className="h-4 w-4 shrink-0 text-zinc-500" />
+                  Remove an arena owner
                 </h2>
-                <p className="text-xs text-zinc-500">
+                <p className="mt-0.5 text-xs text-zinc-500">
                   Type an Owner ID or business email (e.g. <code>own-marina-1</code>).
                 </p>
               </CardHeader>
@@ -522,7 +537,8 @@ export function AdminConsoleClient({
                 <Input
                   value={ownerIdInput}
                   onChange={(e) => setOwnerIdInput(e.target.value)}
-                  placeholder="Enter Owner ID or email..."
+                  placeholder="Owner ID or email"
+                  className="h-11"
                 />
                 {ownerIdInput.trim() && (
                   exactLookupOwner ? (
@@ -532,7 +548,7 @@ export function AdminConsoleClient({
                           {exactLookupOwner.business_name}
                         </span>
                         <Badge variant={exactLookupOwner.verification_status === "APPROVED" ? "success" : "warning"}>
-                          {exactLookupOwner.verification_status}
+                          {formatStatus(exactLookupOwner.verification_status)}
                         </Badge>
                       </div>
                       <p className="font-mono-tech text-[11px] text-zinc-600 truncate">
@@ -544,10 +560,9 @@ export function AdminConsoleClient({
                       <div className="flex gap-2 pt-1">
                         <Button
                           type="button"
-                          size="sm"
                           variant="outline"
                           disabled={busy}
-                          className="flex-1 text-xs"
+                          className="flex-1 px-3"
                           onClick={() =>
                             postAdminAction(
                               {
@@ -566,10 +581,9 @@ export function AdminConsoleClient({
                         </Button>
                         <Button
                           type="button"
-                          size="sm"
                           variant="destructive"
                           disabled={busy}
-                          className="flex-1 text-xs"
+                          className="flex-1 px-3"
                           onClick={() => {
                             postAdminAction(
                               { action: "REMOVE_OWNER", idOrEmail: exactLookupOwner.id },
@@ -594,10 +608,10 @@ export function AdminConsoleClient({
             <Card>
               <CardHeader>
                 <h2 className="flex items-center gap-2 text-base font-bold text-black">
-                  <CalendarCheck className="h-4 w-4 text-zinc-500" />
-                  Inspect Bookings by ID
+                  <CalendarCheck className="h-4 w-4 shrink-0 text-zinc-500" />
+                  Find a booking
                 </h2>
-                <p className="text-xs text-zinc-500">
+                <p className="mt-0.5 text-xs text-zinc-500">
                   Type Booking Ref (e.g. <code>PP-24A9M</code>), User ID, or Venue ID.
                 </p>
               </CardHeader>
@@ -605,7 +619,8 @@ export function AdminConsoleClient({
                 <Input
                   value={bookingQueryInput}
                   onChange={(e) => setBookingQueryInput(e.target.value)}
-                  placeholder="Enter Booking, User, or Venue ID..."
+                  placeholder="Booking, user or venue ID"
+                  className="h-11"
                 />
                 {bookingQueryInput.trim() ? (
                   matchedBookings.length > 0 ? (
@@ -613,14 +628,14 @@ export function AdminConsoleClient({
                       {matchedBookings.map((b) => (
                         <div
                           key={b.id}
-                          className="rounded-xl border border-black/10 bg-zinc-50 p-2.5 text-xs space-y-0.5"
+                          className="rounded-xl border border-black/10 bg-zinc-50 p-3 text-xs space-y-0.5"
                         >
                           <div className="flex items-center justify-between">
                             <span className="font-mono-tech font-bold text-brand">
                               {b.booking_reference}
                             </span>
                             <Badge variant={b.status === "CONFIRMED" ? "success" : "default"}>
-                              {b.status}
+                              {formatStatus(b.status)}
                             </Badge>
                           </div>
                           <p className="font-semibold text-black">{b.venue_name}</p>
@@ -652,27 +667,27 @@ export function AdminConsoleClient({
           <CardHeader className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="relative w-full max-w-md">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                 <Input
                   value={userIdInput}
                   onChange={(e) => setUserIdInput(e.target.value)}
-                  placeholder="Type User ID, name, or email..."
-                  className="pl-9"
+                  placeholder="Name, email or user ID"
+                  className="h-11 pl-10"
                 />
               </div>
-              <div className="flex gap-2">
+              <div className={filterRow}>
                 {(["ALL", "CUSTOMER", "OWNER"] as const).map((r) => (
                   <button
                     key={r}
                     type="button"
                     onClick={() => setRoleFilter(r)}
-                    className={`rounded-md px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
+                    className={`h-11 shrink-0 rounded-full px-4 text-[13px] font-semibold cursor-pointer ${
                       roleFilter === r
                         ? "bg-brand text-white"
                         : "bg-zinc-100 text-zinc-700"
                     }`}
                   >
-                    {r}
+                    {formatStatus(r)}
                   </button>
                 ))}
               </div>
@@ -680,24 +695,24 @@ export function AdminConsoleClient({
           </CardHeader>
           <CardContent className="divide-y divide-black/5">
             {matchedUsers.length === 0 ? (
-              <p className="py-8 text-center text-sm text-zinc-500">
+              <p className="py-4 text-center text-sm text-zinc-500">
                 No users match your search.
               </p>
             ) : (
               matchedUsers.map((u) => (
                 <div
                   key={u.id}
-                  className="flex flex-wrap items-center justify-between gap-4 py-3.5"
+                  className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-1 last:pb-0"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-black">{u.full_name}</span>
-                      <Badge variant="default">{u.role}</Badge>
+                      <Badge variant="default">{formatStatus(u.role)}</Badge>
                       <Badge variant={u.account_status === "ACTIVE" ? "success" : "danger"}>
-                        {u.account_status}
+                        {formatStatus(u.account_status)}
                       </Badge>
                     </div>
-                    <p className="mt-0.5 text-xs text-zinc-600">
+                    <p className="mt-1 text-xs text-zinc-600">
                       {u.email} {u.phone ? `· ${u.phone}` : ""}
                     </p>
                     <p className="mt-0.5 font-mono-tech text-[11px] text-zinc-500">
@@ -708,9 +723,9 @@ export function AdminConsoleClient({
                   <div className="flex items-center gap-2">
                     <Button
                       type="button"
-                      size="sm"
                       variant="outline"
                       disabled={busy}
+                      className="px-4"
                       onClick={() =>
                         postAdminAction(
                           {
@@ -734,9 +749,9 @@ export function AdminConsoleClient({
                     </Button>
                     <Button
                       type="button"
-                      size="sm"
                       variant="destructive"
                       disabled={busy}
+                      className="px-4"
                       onClick={() =>
                         postAdminAction(
                           { action: "REMOVE_USER", idOrEmail: u.id },
@@ -760,25 +775,25 @@ export function AdminConsoleClient({
         <Card>
           <CardHeader>
             <div className="relative w-full max-w-md">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               <Input
                 value={ownerIdInput}
                 onChange={(e) => setOwnerIdInput(e.target.value)}
-                placeholder="Type Owner ID, User ID, business name, or email..."
-                className="pl-9"
+                placeholder="Business, email or ID"
+                className="h-11 pl-10"
               />
             </div>
           </CardHeader>
           <CardContent className="divide-y divide-black/5">
             {matchedOwners.length === 0 ? (
-              <p className="py-8 text-center text-sm text-zinc-500">
+              <p className="py-4 text-center text-sm text-zinc-500">
                 No arena owners found.
               </p>
             ) : (
               matchedOwners.map((o) => (
                 <div
                   key={o.id}
-                  className="flex flex-wrap items-center justify-between gap-4 py-3.5"
+                  className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-1 last:pb-0"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -792,10 +807,10 @@ export function AdminConsoleClient({
                             : "warning"
                         }
                       >
-                        {o.verification_status}
+                        {formatStatus(o.verification_status)}
                       </Badge>
                     </div>
-                    <p className="mt-0.5 text-xs text-zinc-600">
+                    <p className="mt-1 text-xs text-zinc-600">
                       {o.owner_name} · {o.business_email} · {o.city}
                     </p>
                     <p className="mt-0.5 font-mono-tech text-[11px] text-zinc-500">
@@ -806,9 +821,9 @@ export function AdminConsoleClient({
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
-                      size="sm"
                       variant="outline"
                       disabled={busy}
+                      className="px-4"
                       onClick={() =>
                         postAdminAction(
                           {
@@ -825,9 +840,9 @@ export function AdminConsoleClient({
                     </Button>
                     <Button
                       type="button"
-                      size="sm"
                       variant="destructive"
                       disabled={busy}
+                      className="px-4"
                       onClick={() =>
                         postAdminAction(
                           { action: "REMOVE_OWNER", idOrEmail: o.id },
@@ -836,7 +851,7 @@ export function AdminConsoleClient({
                       }
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      Remove Owner
+                      Remove
                     </Button>
                   </div>
                 </div>
@@ -852,27 +867,27 @@ export function AdminConsoleClient({
           <CardHeader className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="relative w-full max-w-md">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                 <Input
                   value={bookingQueryInput}
                   onChange={(e) => setBookingQueryInput(e.target.value)}
-                  placeholder="Type Booking ID, Ref (PP-...), User ID, or Venue ID..."
-                  className="pl-9"
+                  placeholder="Booking ref, player or venue"
+                  className="h-11 pl-10"
                 />
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className={filterRow}>
                 {["ALL", "CONFIRMED", "PENDING_PAYMENT", "COMPLETED", "CANCELLED"].map((st) => (
                   <button
                     key={st}
                     type="button"
                     onClick={() => setBookingStatusFilter(st)}
-                    className={`rounded-md px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                    className={`h-11 shrink-0 rounded-full px-4 text-[13px] font-semibold cursor-pointer ${
                       bookingStatusFilter === st
                         ? "bg-brand text-white"
                         : "bg-zinc-100 text-zinc-700"
                     }`}
                   >
-                    {st}
+                    {formatStatus(st)}
                   </button>
                 ))}
               </div>
@@ -880,28 +895,28 @@ export function AdminConsoleClient({
           </CardHeader>
           <CardContent className="divide-y divide-black/5">
             {matchedBookings.length === 0 ? (
-              <p className="py-8 text-center text-sm text-zinc-500">
+              <p className="py-4 text-center text-sm text-zinc-500">
                 No bookings match &ldquo;{bookingQueryInput}&rdquo;.
               </p>
             ) : (
               matchedBookings.map((b) => (
                 <div
                   key={b.id}
-                  className="flex flex-wrap items-center justify-between gap-4 py-3.5"
+                  className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-1 last:pb-0 sm:flex-nowrap sm:gap-6"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono-tech text-xs font-extrabold text-brand">
                         {b.booking_reference}
                       </span>
                       <Badge variant={b.status === "CONFIRMED" ? "success" : "default"}>
-                        {b.status}
+                        {formatStatus(b.status)}
                       </Badge>
                     </div>
                     <p className="mt-1 text-sm font-bold text-black">
                       {b.venue_name} · {b.resource_name}
                     </p>
-                    <p className="text-xs text-zinc-600">
+                    <p className="mt-0.5 text-xs text-zinc-600">
                       Customer: {b.customer_name} ({b.customer_email})
                     </p>
                     <p className="mt-0.5 font-mono-tech text-[11px] text-zinc-500">
@@ -912,7 +927,7 @@ export function AdminConsoleClient({
                     </p>
                   </div>
 
-                  <div className="text-right">
+                  <div className="flex w-full items-baseline justify-between gap-3 sm:block sm:w-auto sm:shrink-0 sm:text-right">
                     <p className="text-base font-extrabold text-black tabular-nums">
                       {formatINR(b.total_amount)}
                     </p>
@@ -931,19 +946,19 @@ export function AdminConsoleClient({
       {section === "venues" && (
         <Card>
           <CardHeader>
-            <div className="flex flex-wrap gap-2">
+            <div className={filterRow}>
               {["ALL", "APPROVED", "PENDING", "REJECTED", "SUSPENDED"].map((st) => (
                 <button
                   key={st}
                   type="button"
                   onClick={() => setVenueStatusFilter(st)}
-                  className={`rounded-md px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
+                  className={`h-11 shrink-0 rounded-full px-4 text-[13px] font-semibold cursor-pointer ${
                     venueStatusFilter === st
                       ? "bg-brand text-white"
                       : "bg-zinc-100 text-zinc-700"
                   }`}
                 >
-                  {st}
+                  {formatStatus(st)}
                 </button>
               ))}
             </div>
@@ -952,7 +967,7 @@ export function AdminConsoleClient({
             {filteredVenues.map((v) => (
               <div
                 key={v.id}
-                className="flex flex-wrap items-center justify-between gap-4 py-3.5"
+                className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-1 last:pb-0"
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -966,13 +981,13 @@ export function AdminConsoleClient({
                           : "danger"
                       }
                     >
-                      {v.approval_status}
+                      {formatStatus(v.approval_status)}
                     </Badge>
                   </div>
-                  <p className="text-xs text-zinc-600">
+                  <p className="mt-1 text-xs text-zinc-600">
                     {v.category_name} · {v.locality}, {v.city} · {formatINR(v.starting_price)}
                   </p>
-                  <p className="font-mono-tech text-[11px] text-zinc-500">
+                  <p className="mt-0.5 font-mono-tech text-[11px] text-zinc-500">
                     Venue ID: {v.id}
                   </p>
                 </div>
@@ -981,9 +996,9 @@ export function AdminConsoleClient({
                   {v.approval_status !== "APPROVED" && (
                     <Button
                       type="button"
-                      size="sm"
                       variant="accent"
                       disabled={busy}
+                      className="px-4"
                       onClick={() =>
                         postAdminAction(
                           { action: "SET_VENUE_STATUS", venueId: v.id, status: "APPROVED" },
@@ -997,9 +1012,9 @@ export function AdminConsoleClient({
                   {v.approval_status !== "SUSPENDED" && (
                     <Button
                       type="button"
-                      size="sm"
                       variant="outline"
                       disabled={busy}
+                      className="px-4"
                       onClick={() =>
                         postAdminAction(
                           { action: "SET_VENUE_STATUS", venueId: v.id, status: "SUSPENDED" },
@@ -1019,15 +1034,24 @@ export function AdminConsoleClient({
 
       {/* REPORTS & AUDIT TRAIL */}
       {section === "reports" && (
+        <PlayerReports
+          reports={reports}
+          busy={busy}
+          onSetStatus={(id, status) =>
+            postAdminAction({ action: "SET_REPORT_STATUS", id, status }, status === "DONE" ? "Report marked as done." : "Report opened again.")
+          }
+        />
+      )}
+      {section === "reports" && (
         <Card>
           <CardHeader>
             <h2 className="text-base font-bold text-black">
-              Administrative Audit Trail
+              Admin activity
             </h2>
           </CardHeader>
           <CardContent>
             {audits.length === 0 ? (
-              <p className="py-6 text-sm text-zinc-500">
+              <p className="text-sm text-zinc-600">
                 No destructive or moderation actions logged yet in this session.
               </p>
             ) : (
@@ -1035,14 +1059,12 @@ export function AdminConsoleClient({
                 {audits.map((a) => (
                   <div
                     key={a.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-1 py-4 text-xs first:pt-1 last:pb-0"
                   >
-                    <div>
-                      <Badge variant="default" className="mr-2 font-mono-tech">
-                        {a.action}
-                      </Badge>
-                      <span className="font-semibold text-black">{a.target}</span>
-                      <span className="ml-2 text-zinc-500">by {a.actor_email}</span>
+                    <div className="min-w-0">
+                      <Badge variant="default">{formatStatus(a.action)}</Badge>
+                      <p className="mt-1 font-semibold text-black [overflow-wrap:anywhere]">{a.target}</p>
+                      <p className="mt-0.5 text-zinc-500">By {a.actor_email}</p>
                     </div>
                     <span className="text-zinc-500 tabular-nums">
                       {formatDateIST(a.created_at)} · {formatTimeIST(a.created_at)}

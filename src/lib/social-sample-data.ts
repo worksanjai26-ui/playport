@@ -1,3 +1,4 @@
+import { EARLIER_MESSAGES, MORE_CHATS, MORE_PROFILES } from "@/lib/sample-chats";
 import type {
   CommunityPost,
   ConversationSummary,
@@ -215,7 +216,6 @@ export const SAMPLE_SOCIAL_PROFILES: SocialUserProfile[] = [
     location: "Velachery, Chennai",
     favorite_sports: ["Football", "Cricket", "Fitness"],
     preferred_locations: ["Velachery", "Adyar", "OMR"],
-    posts_count: 14,
     followers_count: 428,
     following_count: 162,
     is_following: true,
@@ -230,7 +230,6 @@ export const SAMPLE_SOCIAL_PROFILES: SocialUserProfile[] = [
     location: "Anna Nagar, Chennai",
     favorite_sports: ["Badminton", "Tennis", "Swimming"],
     preferred_locations: ["Anna Nagar", "T. Nagar"],
-    posts_count: 21,
     followers_count: 685,
     following_count: 210,
     is_following: false,
@@ -245,7 +244,6 @@ export const SAMPLE_SOCIAL_PROFILES: SocialUserProfile[] = [
     location: "Adyar, Chennai",
     favorite_sports: ["Swimming", "Gym & Fitness", "Running"],
     preferred_locations: ["Adyar", "Guindy"],
-    posts_count: 9,
     followers_count: 312,
     following_count: 145,
     is_following: false,
@@ -260,12 +258,12 @@ export const SAMPLE_SOCIAL_PROFILES: SocialUserProfile[] = [
     location: "OMR, Chennai",
     favorite_sports: ["Esports", "Bowling", "Basketball"],
     preferred_locations: ["OMR", "Velachery"],
-    posts_count: 18,
     followers_count: 540,
     following_count: 198,
     is_following: true,
     is_verified: true,
   },
+  ...MORE_PROFILES,
 ];
 
 export const SAMPLE_COMMUNITY_POSTS: CommunityPost[] = [
@@ -302,6 +300,7 @@ export const SAMPLE_COMMUNITY_POSTS: CommunityPost[] = [
         author_username: "rohan.gg",
         author_avatar: "/images/athletes/gaming-arena.jpg",
         body: "That weak-foot strike was ridiculous. Booking next Tuesday!",
+        likes_count: 24,
         created_at: "2026-12-18T11:20:00Z",
       },
       {
@@ -514,7 +513,7 @@ export const SAMPLE_COMMUNITY_POSTS: CommunityPost[] = [
   },
 ];
 
-export const SAMPLE_CONVERSATIONS: ConversationSummary[] = [
+const RECENT_CONVERSATIONS: ConversationSummary[] = [
   // ARENA MESSAGES (Strictly separated from Personal DMs)
   {
     id: "conv-arena-1",
@@ -702,4 +701,10 @@ export const SAMPLE_CONVERSATIONS: ConversationSummary[] = [
       },
     ],
   },
+];
+
+/** Every sample chat, with its earlier messages in front, plus more people and arenas. */
+export const SAMPLE_CONVERSATIONS: ConversationSummary[] = [
+  ...RECENT_CONVERSATIONS.map((c) => ({ ...c, messages: [...(EARLIER_MESSAGES[c.id] ?? []), ...c.messages] })),
+  ...MORE_CHATS,
 ];

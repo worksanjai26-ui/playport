@@ -1,24 +1,14 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { goBack } from "@/lib/go-back";
 
-const LEAVE_MS = 150;
-
-/**
- * Back from a search screen with the opening animation played in reverse:
- * `leaving` flips the classes, then the page goes back once the motion ends.
- * With reduced motion it goes back straight away.
- */
+/** Closes a search screen: the page it was opened from rises back over it, from bottom to top. */
 export function useLeaveSearch(fallback = "/") {
   const router = useRouter();
-  const [leaving, setLeaving] = useState(false);
-  function leave() {
-    if (leaving) return;
-    const go = () => (window.history.length > 1 ? router.back() : router.push(fallback));
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
-    setLeaving(true);
-    window.setTimeout(go, LEAVE_MS);
-  }
-  return { leaving, leave };
+  return () => {
+    // Puts the keyboard away first, so it doesn't push the page around while it rises.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    goBack(router, fallback, "search");
+  };
 }

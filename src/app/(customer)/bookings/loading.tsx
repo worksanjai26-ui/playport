@@ -1,5 +1,1 @@
-import { ListSkeleton } from "@/components/ui/skeletons";
-
-export default function Loading() {
-  return <ListSkeleton />;
-}
+export { PageLoading as default } from "@/components/common/page-loading";

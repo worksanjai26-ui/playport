@@ -1,12 +1,11 @@
+import { HashLanding } from "@/components/common/hash-landing";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import {
   MapPin,
   Star,
   Phone,
   Mail,
   Check,
-  ArrowLeft,
 } from "lucide-react";
 import { BookingWidget } from "@/components/customer/booking-widget";
 import { TrackRecentlyViewed } from "@/components/customer/recently-viewed";
@@ -18,6 +17,8 @@ import { LikeVenueButton } from "@/components/customer/like-venue-button";
 import { MapView } from "@/components/common/map-view";
 import { getVenueByIdOrSlug } from "@/services/venue.service";
 import { getCustomerBookings } from "@/services/booking.service";
+import { GameCard } from "@/components/customer/game-card";
+import { getGames } from "@/services/game.service";
 import { getViewer } from "@/services/viewer.service";
 import { DEMO_BOOKINGS } from "@/lib/demo/demo-data";
 import { buildWallet } from "@/lib/wallet";
@@ -58,6 +59,9 @@ export default async function VenueDetailsPage({
     notFound();
   }
 
+  // Games other players have posted here.
+  const games = (await getGames(viewer.realUserId, venue.id)).filter((g) => g.status === "OPEN");
+
   // Coins the player can put towards this booking (the server checks again when booking).
   const myBookings = viewer.realUserId ? await getCustomerBookings(viewer.realUserId) : viewer.demo ? DEMO_BOOKINGS : [];
   const coinBalance = buildWallet(myBookings).balance;
@@ -85,7 +89,7 @@ export default async function VenueDetailsPage({
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-2 pb-28 sm:px-6 sm:pt-4 lg:pb-8">
+    <div className="mx-auto max-w-7xl px-4 pt-2 pb-28 sm:px-6 lg:pt-6 lg:pb-8">
       <VenueBookBar venueId={venue.id} startingPrice={venue.starting_price} originalPrice={venue.original_price} />
       <TrackRecentlyViewed
         venue={{
@@ -96,15 +100,8 @@ export default async function VenueDetailsPage({
           locality: venue.locality,
         }}
       />
-      <Link
-        href="/explore"
-        className="-ml-1 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-zinc-600 hover:text-black"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to Explore
-      </Link>
-
       {/* Header: sport and booking type, the arena's full name, then where it is. */}
-      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-zinc-600">
+      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-zinc-600">
         <span>{venue.category_name}</span>
         <span aria-hidden>·</span>
         {venue.booking_mode === "INSTANT" ? (
@@ -154,16 +151,16 @@ export default async function VenueDetailsPage({
       </p>
 
       {/* Laptops keep the booking box beside the photos; phones get it after the details. */}
-      <div className="mt-4 grid gap-8 lg:grid-cols-12">
-        <div className="min-w-0 space-y-8 lg:col-span-8">
-          <div>
-            <VenueGallery images={gallery} venueName={venue.name} />
-          </div>
+      <div className="mt-4 grid gap-10 lg:grid-cols-12 lg:gap-8">
+        <div className="min-w-0 space-y-10 lg:col-span-8">
           <section aria-label="About this arena">
-            <ExpandableText text={venue.description} className="text-[15px] leading-relaxed text-zinc-700" />
+            <VenueGallery images={gallery} venueName={venue.name} />
+            <div className="mt-4">
+              <ExpandableText text={venue.description} className="text-[15px] leading-relaxed text-zinc-700" />
+            </div>
 
             {venue.amenities.length > 0 && (
-              <div className="mt-8">
+              <div className="mt-10">
                 <h2 className="text-lg font-bold text-black">Facilities</h2>
                 <ul className="mt-3 grid gap-x-6 gap-y-2.5 min-[360px]:grid-cols-2 sm:grid-cols-3">
                   {venue.amenities.map((a) => (
@@ -176,6 +173,21 @@ export default async function VenueDetailsPage({
               </div>
             )}
           </section>
+
+          {games.length > 0 && (
+            <section aria-labelledby="games-heading">
+              <h2 id="games-heading" className="text-lg font-bold text-black">
+                Open games here
+              </h2>
+              <ul className="mt-3 space-y-3">
+                {games.map((g) => (
+                  <li key={g.id}>
+                    <GameCard game={g} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {[
             { id: "courts-heading", title: "Courts", rows: courts },
@@ -203,13 +215,14 @@ export default async function VenueDetailsPage({
         </div>
 
         <div id="book" className="min-w-0 scroll-mt-20 lg:col-span-4">
+          <HashLanding />
           <BookingWidget venue={venue} coinBalance={coinBalance} />
         </div>
       </div>
 
       {/* After booking: rating and reviews, then location, then contact. */}
-      <div className="mt-8 grid gap-6 lg:grid-cols-12">
-        <section className="min-w-0 rounded-2xl border border-black/10 bg-white p-5 lg:col-span-7" aria-labelledby="reviews-heading">
+      <div className="mt-10 grid gap-3 lg:gap-6 lg:grid-cols-12">
+        <section className="min-w-0 rounded-2xl border border-black/10 bg-white p-4 lg:col-span-7" aria-labelledby="reviews-heading">
           <div className="flex items-center justify-between gap-3">
             <h2 id="reviews-heading" className="scroll-mt-24 text-lg font-bold text-black">
               Player reviews
@@ -217,15 +230,22 @@ export default async function VenueDetailsPage({
             <p className="inline-flex shrink-0 items-center gap-1.5 text-sm">
               <Star className="h-4 w-4 fill-brand text-brand" />
               <span className="font-bold tabular-nums text-black">{venue.average_rating.toFixed(1)}</span>
-              <span className="text-zinc-600">({venue.review_count})</span>
+              <span className="text-zinc-600">
+                ({venue.review_count.toLocaleString("en-IN")} {venue.review_count === 1 ? "rating" : "ratings"})
+              </span>
             </p>
           </div>
           {venue.reviews.length === 0 ? (
             <p className="mt-2 text-sm text-zinc-600">
-              Reviews from players who booked here will show up here.
+              {venue.review_count > 0
+                ? "Players have only left stars so far. Written reviews will show up here."
+                : "Reviews from players who booked here will show up here."}
             </p>
           ) : (
             <div className="mt-4 space-y-4">
+              <p className="text-sm text-zinc-600">
+                {venue.reviews.length} written {venue.reviews.length === 1 ? "review" : "reviews"}
+              </p>
               {venue.reviews.map((rev) => (
                 <div key={rev.id} className="border-b border-black/5 pb-3 last:border-0">
                   <div className="flex items-center justify-between">
@@ -241,8 +261,8 @@ export default async function VenueDetailsPage({
           )}
         </section>
 
-        <div className="min-w-0 space-y-6 lg:col-span-5">
-          <section className="rounded-2xl border border-black/10 bg-white p-5" aria-labelledby="location-heading">
+        <div className="min-w-0 space-y-3 lg:col-span-5">
+          <section className="rounded-2xl border border-black/10 bg-white p-4" aria-labelledby="location-heading">
             <h2 id="location-heading" className="text-lg font-bold text-black">
               Location
             </h2>
@@ -266,7 +286,7 @@ export default async function VenueDetailsPage({
           </section>
 
           {(venue.contact_phone || venue.contact_email) && (
-            <section className="rounded-2xl border border-black/10 bg-white p-5" aria-labelledby="contact-heading">
+            <section className="rounded-2xl border border-black/10 bg-white p-4" aria-labelledby="contact-heading">
               <h2 id="contact-heading" className="text-lg font-bold text-black">
                 Arena contact
               </h2>

@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:pointer-events-none disabled:opacity-50 cursor-pointer [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -13,14 +13,14 @@ const buttonVariants = cva(
         accent:
           "tactile bg-brand text-white hover:bg-brand-hover",
         outline:
-          "tactile border border-black/15 bg-white text-black hover:border-black/30 hover:bg-zinc-50",
+          "tactile bg-zinc-200/70 text-black hover:bg-zinc-200",
         ghost: "transition-[scale,background-color] active:not-disabled:scale-[0.97] text-zinc-700 hover:bg-zinc-100 hover:text-black",
-        destructive: "tactile bg-rose-600 text-white hover:bg-rose-700",
+        destructive: "tactile bg-rose-600 text-[#fff] hover:bg-rose-700",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 px-3.5 text-[13px]",
-        lg: "h-12 rounded-xl px-6 text-base",
+        default: "h-11 px-5 py-2",
+        sm: "h-9 px-4 text-[13px]",
+        lg: "h-12 rounded-full px-7 text-base",
       },
     },
     defaultVariants: {

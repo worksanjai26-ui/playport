@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -85,9 +86,18 @@ export function ShellSidebarNav({ items }: { items: ShellNavItem[] }) {
 
 export function ShellMobileNav({ items }: { items: ShellNavItem[] }) {
   const pathname = usePathname();
+  const navRef = useRef<HTMLElement>(null);
+
+  // Bring the current section's tab into view, so you can always see where you are.
+  useEffect(() => {
+    const nav = navRef.current;
+    const tab = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav && tab) nav.scrollLeft = tab.offsetLeft - nav.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
+  }, [pathname]);
 
   return (
     <nav
+      ref={navRef}
       className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3 lg:hidden"
       aria-label="Sections"
     >
