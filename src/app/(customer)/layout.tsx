@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { HomepageIntro } from "@/components/customer/homepage-intro";
 import { CustomerNavbar } from "@/components/customer/customer-navbar";
 import { MainBottomNavigation } from "@/components/customer/main-bottom-navigation";
 import { MotionHelpers } from "@/components/common/motion-helpers";
@@ -36,6 +37,7 @@ export default async function CustomerLayout({
 
   return (
     <div className="flex min-h-screen flex-col pb-24 lg:pb-0">
+      <HomepageIntro />
       <CustomerNavbar
         userEmail={authUser.email}
         userName={authUser.fullName}

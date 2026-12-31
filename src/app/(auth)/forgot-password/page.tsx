@@ -13,14 +13,14 @@ type Step = "email" | "code" | "done";
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 30;
 
+/** Fetched only when it is needed: the login page loads this page ahead, and shouldn't carry it. */
+const loadClient = async () => (await import("@/lib/supabase/client")).createClient();
+
 /**
  * Quick reset on one page: email → the 6-digit code from the email (phones
  * offer to fill it in) and a new password → signed in. The link in the same
  * email lands back here and skips the code.
  */
-/** Fetched only when it is needed: the login page loads this page ahead, and shouldn't carry it. */
-const loadClient = async () => (await import("@/lib/supabase/client")).createClient();
-
 export default function ForgotPasswordPage() {
   const router = useRouter();
   const [step, setStep] = useState<Step>("email");

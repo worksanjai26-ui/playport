@@ -1,4 +1,3 @@
-import { HomepageIntro } from "@/components/customer/homepage-intro";
 import { HomeScreen } from "@/components/customer/home-screen";
 import { DEMO_BOOKINGS } from "@/lib/demo/demo-data";
 import { getCustomerBookings } from "@/services/booking.service";
@@ -58,20 +57,16 @@ export default async function CustomerHomePage() {
     : null;
 
   return (
-    <>
-      <HomepageIntro>
-        <HomeScreen
-          categories={categories}
-          items={feedItems}
-          bookAgainVenues={bookAgainVenues}
-          popularVenues={venues.slice(0, 8)}
-          venues={venues}
-          wallet={buildWallet(bookings)}
-          rateBooking={rateBooking}
-          playerName={user?.fullName ?? ""}
-          headline={homeHeadline()}
-        />
-      </HomepageIntro>
-    </>
+    <HomeScreen
+      categories={categories}
+      items={feedItems}
+      bookAgainVenues={bookAgainVenues}
+      popularVenues={venues.slice(0, 8)}
+      venues={venues}
+      wallet={buildWallet(bookings)}
+      rateBooking={rateBooking}
+      playerName={user?.fullName ?? ""}
+      headline={homeHeadline()}
+    />
   );
 }
