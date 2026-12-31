@@ -34,4 +34,14 @@ describe("files opened from Drive", () => {
   it.each(["application/json", "text/html", "image/svg+xml"])("never opens %s", async (type) => {
     expect(await open(type)).toBeNull();
   });
+
+  it.each([
+    ["the key alone", "1//0abc-DEF_9"],
+    ["its label too", "GOOGLE_REFRESH_TOKEN=1//0abc-DEF_9"],
+    ["both lines", "GOOGLE_REFRESH_TOKEN=1//0abc-DEF_9\nGOOGLE_DRIVE_FOLDER_ID=folder123"],
+  ])("reads the Drive key when the paste has %s", async (_, value) => {
+    vi.stubEnv("GOOGLE_REFRESH_TOKEN", value);
+    const { getGoogleRefreshToken } = await import("@/lib/gdrive-store");
+    expect(getGoogleRefreshToken()).toBe("1//0abc-DEF_9");
+  });
 });

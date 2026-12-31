@@ -100,9 +100,8 @@ export async function GET(request: Request) {
   <div class="card">
     <span class="badge">5 TB Google Drive Connected</span>
     <h1>Google Drive Storage Linked Successfully</h1>
-    <p>Your local server has saved the Drive connection. To make Vercel use this exact 5 TB Google account across all serverless deployments, copy these two lines into <strong>Vercel Project → Settings → Environment Variables</strong> (and your <code>.env.local</code>):</p>
-    <pre>GOOGLE_REFRESH_TOKEN=${tokenJson.refresh_token}
-${folderId ? `GOOGLE_DRIVE_FOLDER_ID=${folderId}` : ""}</pre>
+    <p>In Vercel, open <strong>Settings → Environment Variables</strong>, edit <code>GOOGLE_REFRESH_TOKEN</code>, paste this key as its value, save, then redeploy. Keep this key private.</p>
+    <pre>${tokenJson.refresh_token}</pre>
     <a class="btn" href="/admin/dashboard">Return to Admin Dashboard</a>
   </div>
 </body>

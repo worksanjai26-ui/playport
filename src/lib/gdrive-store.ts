@@ -59,7 +59,9 @@ export function getGoogleOAuthClientConfig() {
 }
 
 export function getGoogleRefreshToken(): string {
-  const envToken = process.env.GOOGLE_REFRESH_TOKEN?.trim();
+  // The label or the folder line often gets pasted along with the key, so take just the key.
+  const pasted = process.env.GOOGLE_REFRESH_TOKEN?.trim();
+  const envToken = pasted?.match(/1\/\/[\w-]+/)?.[0] ?? pasted;
   if (envToken) return envToken;
   return readStoredDriveConfig().refreshToken?.trim() ?? "";
 }
@@ -104,7 +106,12 @@ export async function getGoogleDriveAccessToken(): Promise<string | null> {
       cache: "no-store",
     });
 
-    if (!res.ok) return null;
+    if (!res.ok) {
+      // Google's short reason only, such as "invalid_grant". Never the key.
+      const { error } = (await res.json().catch(() => ({}))) as { error?: string };
+      console.error("Google Drive refused the saved permission:", res.status, error ?? "no reason given");
+      return null;
+    }
     const data = (await res.json()) as {
       access_token?: string;
       expires_in?: number;
