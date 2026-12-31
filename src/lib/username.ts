@@ -19,12 +19,12 @@ export function normalizeUsername(raw: string): string {
 /** Plain-language reason a username can't be used, or null when it's fine. */
 export function usernameProblem(raw: string): string | null {
   const u = normalizeUsername(raw);
-  if (u.length < USERNAME_MIN) return `Use at least ${USERNAME_MIN} characters.`;
-  if (u.length > USERNAME_MAX) return `Use ${USERNAME_MAX} characters or fewer.`;
-  if (!/^[a-z0-9._]+$/.test(u)) return "Use only letters, numbers, dots (.) and underscores (_).";
-  if (/^[._]|[._]$/.test(u)) return "Start and end with a letter or number.";
-  if (/\.\./.test(u)) return "Don't put two dots in a row.";
-  if (RESERVED.has(u)) return "That username is reserved. Try another.";
+  if (u.length < USERNAME_MIN) return u ? "Username is too short" : "Enter username";
+  if (u.length > USERNAME_MAX) return "Username is too long";
+  if (!/^[a-z0-9._]+$/.test(u)) return "Enter a valid username";
+  if (/^[._]|[._]$/.test(u)) return "Enter a valid username";
+  if (/\.\./.test(u)) return "Enter a valid username";
+  if (RESERVED.has(u)) return "This username isn't available";
   return null;
 }
 
@@ -54,5 +54,5 @@ export const SPORT_CHOICES = [
 
 export const favoriteSportsSchema = z
   .array(z.string().trim().max(40))
-  .min(1, "Pick at least one sport you play.")
+  .min(1, "Pick a sport")
   .max(12);

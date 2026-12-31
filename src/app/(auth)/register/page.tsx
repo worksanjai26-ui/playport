@@ -8,7 +8,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Building2, Check, CheckCircle2, Eye, EyeOff, User } from "lucide-react";
 import { OtpField } from "@/components/auth/otp-field";
-import { PasswordRules } from "@/components/auth/password-rules";
 import { Input } from "@/components/ui/input";
 import { FormField, fieldA11y } from "@/components/ui/form-field";
 import { GlideTabs } from "@/components/ui/glide-tabs";
@@ -18,16 +17,6 @@ import { customerRegisterSchema, forgotPasswordSchema, ownerRegisterSchema } fro
 import { SPORT_CHOICES, USERNAME_MAX, normalizeUsername, usernameProblem } from "@/lib/username";
 
 type Field = "fullName" | "username" | "businessName" | "email" | "phone" | "password" | "confirmPassword";
-
-const HINTS: Record<Field, string> = {
-  fullName: "Your first and last name",
-  username: "Your unique name on PlayPort. Letters, numbers, . and _",
-  businessName: "As it should appear to players",
-  email: "We'll send a verification link here",
-  phone: "",
-  password: "",
-  confirmPassword: "Type the same password again",
-};
 
 type ContactField = "email" | "phone";
 type ContactCheck = { state: "idle" | "checking" | "free" | "taken"; msg?: string; for?: string };
@@ -185,7 +174,7 @@ export default function RegisterPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (otpSent && otp.length !== 6) {
-      setError("Enter the 6-digit code from the email.");
+      setError("Enter the code");
       return;
     }
     await createAccount(otpSent ? otp : undefined);
@@ -320,9 +309,9 @@ export default function RegisterPage() {
         )}
 
         <div hidden={otpSent} className="space-y-4">
-        <FormField id="fullName" label="Full name" hint={HINTS.fullName} error={errorFor("fullName")} valid={isValid("fullName")}>
+        <FormField id="fullName" label="Full name" error={errorFor("fullName")} valid={isValid("fullName")}>
           <Input
-            {...fieldA11y("fullName", HINTS.fullName, errorFor("fullName"))}
+            {...fieldA11y("fullName", undefined, errorFor("fullName"))}
             autoComplete="name"
             value={values.fullName}
             onChange={set("fullName")}
@@ -336,7 +325,6 @@ export default function RegisterPage() {
             <FormField
               id="username"
               label="Username"
-              hint={HINTS.username}
               error={errorFor("username")}
               valid={isValid("username")}
               aside={
@@ -354,7 +342,7 @@ export default function RegisterPage() {
                   @
                 </span>
                 <Input
-                  {...fieldA11y("username", HINTS.username, errorFor("username"))}
+                  {...fieldA11y("username", undefined, errorFor("username"))}
                   autoComplete="username"
                   autoCapitalize="none"
                   autoCorrect="off"
@@ -369,11 +357,8 @@ export default function RegisterPage() {
               </div>
             </FormField>
 
-            <fieldset id="sports" aria-describedby={sportsError ? "sports-error" : "sports-hint"}>
-              <legend className="text-sm font-semibold text-black">Sports you play</legend>
-              <p id="sports-hint" className="mt-1 mb-2 text-xs text-zinc-600">
-                Pick one or more. We&apos;ll show you arenas and players for these.
-              </p>
+            <fieldset id="sports" aria-describedby={sportsError ? "sports-error" : undefined}>
+              <legend className="mb-2 text-sm font-semibold text-black">Sports you play</legend>
               <div className="flex flex-wrap gap-2">
                 {SPORT_CHOICES.map((sport) => {
                   const on = sports.includes(sport);
@@ -403,9 +388,9 @@ export default function RegisterPage() {
         )}
 
         {accountType === "OWNER" && (
-          <FormField id="businessName" label="Business or facility name" hint={HINTS.businessName} error={errorFor("businessName")} valid={isValid("businessName")}>
+          <FormField id="businessName" label="Business or facility name" error={errorFor("businessName")} valid={isValid("businessName")}>
             <Input
-              {...fieldA11y("businessName", HINTS.businessName, errorFor("businessName"))}
+              {...fieldA11y("businessName", undefined, errorFor("businessName"))}
               autoComplete="organization"
               value={values.businessName}
               onChange={set("businessName")}
@@ -416,9 +401,9 @@ export default function RegisterPage() {
         )}
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField id="email" label="Email" hint={HINTS.email} error={contactError("email")} aside={contactAside("email")} valid={isValid("email")}>
+          <FormField id="email" label="Email" error={contactError("email")} aside={contactAside("email")} valid={isValid("email")}>
             <Input
-              {...fieldA11y("email", HINTS.email, errorFor("email"))}
+              {...fieldA11y("email", undefined, errorFor("email"))}
               type="email"
               inputMode="email"
               autoComplete="email"
@@ -429,9 +414,9 @@ export default function RegisterPage() {
               placeholder="name@gmail.com"
             />
           </FormField>
-          <FormField id="phone" label="Mobile number" hint={HINTS.phone} error={contactError("phone")} aside={contactAside("phone")} valid={isValid("phone")}>
+          <FormField id="phone" label="Mobile number" error={contactError("phone")} aside={contactAside("phone")} valid={isValid("phone")}>
             <Input
-              {...fieldA11y("phone", HINTS.phone, errorFor("phone"))}
+              {...fieldA11y("phone", undefined, errorFor("phone"))}
               type="tel"
               inputMode="numeric"
               autoComplete="tel-national"
@@ -443,16 +428,13 @@ export default function RegisterPage() {
           </FormField>
         </div>
 
-        {/* Password rules are shown before typing and tick off live */}
-        <FormField id="password" label="Password" error={passwordError} above={<PasswordRules password={values.password} />}>
+        <FormField id="password" label="Password" error={passwordError}>
           <div className="relative">
             <Input
-              id="password"
-              aria-invalid={passwordError ? true : undefined}
-              aria-describedby={`password-hint${passwordError ? " password-error" : ""}`}
+              {...fieldA11y("password", undefined, passwordError)}
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
-              placeholder="e.g. Turf2026"
+              placeholder="Your password"
               value={values.password}
               onChange={set("password")}
               onBlur={touch("password")}
@@ -469,12 +451,12 @@ export default function RegisterPage() {
           </div>
         </FormField>
 
-        <FormField id="confirmPassword" label="Confirm password" hint={HINTS.confirmPassword} error={errorFor("confirmPassword")} valid={isValid("confirmPassword")}>
+        <FormField id="confirmPassword" label="Confirm password" error={errorFor("confirmPassword")} valid={isValid("confirmPassword")}>
           <Input
-            {...fieldA11y("confirmPassword", HINTS.confirmPassword, errorFor("confirmPassword"))}
+            {...fieldA11y("confirmPassword", undefined, errorFor("confirmPassword"))}
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
-            placeholder="Same as above"
+            placeholder="Your password again"
             value={values.confirmPassword}
             onChange={set("confirmPassword")}
             onBlur={touch("confirmPassword")}

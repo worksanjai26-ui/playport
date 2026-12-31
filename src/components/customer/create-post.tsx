@@ -80,7 +80,11 @@ export function CreatePost({
     e.preventDefault();
     setError(null);
     if (!mediaUrl) {
-      setError("Add a photo first.");
+      setError("Add a photo");
+      return;
+    }
+    if (caption.trim().length < 3) {
+      setError("Write a caption");
       return;
     }
     const hashtags = hashtagsRaw
@@ -223,7 +227,6 @@ export function CreatePost({
                   Post content
                 </label>
                 <textarea
-                  required
                   rows={3}
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}

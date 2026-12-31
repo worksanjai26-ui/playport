@@ -2,8 +2,8 @@ import { AlertCircle, Check } from "lucide-react";
 
 /**
  * A field with a floating label: the label sits inside the box and moves up when you
- * focus or type. The format hint shows under the box before you type, an error that
- * explains the fix replaces nothing and adds below, and a green tick shows once it's right.
+ * focus or type. A short error ("Enter email") shows right under the box, taking the
+ * hint's place, and a green tick shows once it's right.
  *
  * `children` is the input (or a wrapper holding it); put anything that sits above the box,
  * like password rules, in `above`.
@@ -44,9 +44,14 @@ export function FormField({
           </span>
         )}
       </div>
-      {(hint || aside) && (
-        <div className="mt-1.5 flex items-start justify-between gap-3">
-          {hint ? (
+      {(error || hint || aside) && (
+        <div className="mt-1.5 flex items-center justify-between gap-3">
+          {error ? (
+            <p id={`${id}-error`} role="alert" className="flex items-start gap-1.5 text-xs font-medium text-red-700">
+              <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" />
+              <span>{error}</span>
+            </p>
+          ) : hint ? (
             <p id={`${id}-hint`} className="text-xs text-zinc-600">
               {hint}
             </p>
@@ -56,22 +61,16 @@ export function FormField({
           {aside && <div className="shrink-0">{aside}</div>}
         </div>
       )}
-      {error && (
-        <p id={`${id}-error`} role="alert" className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-red-700">
-          <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" />
-          <span>{error}</span>
-        </p>
-      )}
     </div>
   );
 }
 
 /** Props to wire an input to its FormField hint/error for screen readers + red state. */
 export function fieldA11y(id: string, hint?: string, error?: string) {
-  const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ");
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return {
     id,
     "aria-invalid": error ? true : undefined,
-    "aria-describedby": describedBy || undefined,
+    "aria-describedby": describedBy,
   } as const;
 }

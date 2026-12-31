@@ -10,56 +10,63 @@ const normalizeIndianPhone = (val: string) =>
 
 const passwordRule = z
   .string()
-  .min(8, "Use at least 8 characters — add a few more.")
-  .regex(/[A-Za-z]/, "Add at least one letter (a–z) to your password.")
-  .regex(/\d/, "Add at least one number (0–9) to your password.");
+  .min(1, "Enter password")
+  .min(8, "Password is too short")
+  .regex(/[A-Za-z]/, "Add a letter to your password")
+  .regex(/\d/, "Add a number to your password");
+
+/** Setting a new password on the reset page. */
+export const newPasswordSchema = passwordRule;
+
+/** Messages stay short: "Enter email" when empty, "Enter a valid email" when wrong. No rules are listed. */
+const emailRule = z.string().trim().min(1, "Enter email").email("Enter a valid email");
 
 export const customerRegisterSchema = z
   .object({
-    fullName: z.string().trim().min(2, "Enter your full name (at least 2 letters).").max(100),
+    fullName: z.string().trim().min(2, "Enter full name").max(100),
     username: usernameSchema,
     favoriteSports: favoriteSportsSchema,
-    email: z.string().trim().email("Enter an email like name@gmail.com (check for a missing @ or dot)."),
+    email: emailRule,
     phone: z
       .string()
       .trim()
+      .min(1, "Enter mobile number")
       .transform(normalizeIndianPhone)
-      .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid mobile number."),
+      .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid mobile number"),
     password: passwordRule,
-    confirmPassword: z.string().min(1, "Type your password again to confirm it."),
+    confirmPassword: z.string().min(1, "Enter password again"),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "The two passwords don't match. Retype the same password in both boxes.",
+    message: "Passwords don't match",
     path: ["confirmPassword"],
   });
 
 export const ownerRegisterSchema = z
   .object({
-    fullName: z.string().trim().min(2, "Enter your full name (at least 2 letters).").max(100),
-    email: z.string().trim().email("Enter an email like name@gmail.com (check for a missing @ or dot)."),
+    fullName: z.string().trim().min(2, "Enter full name").max(100),
+    email: emailRule,
     phone: z
       .string()
       .trim()
+      .min(1, "Enter mobile number")
       .transform(normalizeIndianPhone)
-      .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid mobile number."),
-    businessName: z.string().trim().min(2, "Enter your business or facility name (at least 2 letters).").max(120),
+      .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid mobile number"),
+    businessName: z.string().trim().min(2, "Enter business name").max(120),
     password: passwordRule,
-    confirmPassword: z.string().min(1, "Type your password again to confirm it."),
+    confirmPassword: z.string().min(1, "Enter password again"),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "The two passwords don't match. Retype the same password in both boxes.",
+    message: "Passwords don't match",
     path: ["confirmPassword"],
   });
 
 export const loginSchema = z.object({
-  email: z.string().trim().email("Enter an email like name@gmail.com (check for a missing @ or dot)."),
-  password: z
-    .string()
-    .min(8, "Passwords are at least 8 characters. Check for a typo, or reset it below."),
+  email: emailRule,
+  password: z.string().min(1, "Enter password"),
 });
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().trim().email("Enter an email like name@gmail.com (check for a missing @ or dot)."),
+  email: emailRule,
 });
 
 export const venueSearchSchema = z.object({
@@ -96,21 +103,22 @@ export const confirmTestPaymentSchema = z.object({
 });
 
 export const createVenueSchema = z.object({
-  name: z.string().trim().min(3, "Venue name must be at least 3 characters").max(150),
+  name: z.string().trim().min(3, "Enter venue name").max(150),
   categorySlug: z.string().trim().min(2),
-  description: z.string().trim().min(20, "Description must be at least 20 characters").max(2000),
-  addressLine: z.string().trim().min(5, "Full address is required").max(300),
+  description: z.string().trim().min(1, "Enter a description").min(20, "Add a little more about your venue").max(2000),
+  addressLine: z.string().trim().min(5, "Enter address").max(300),
   city: z.string().trim().min(2).default("Chennai"),
-  locality: z.string().trim().min(2, "Locality is required").max(100),
-  postalCode: z.string().trim().regex(/^\d{6}$/, "Enter a 6-digit PIN code, like 600042."),
+  locality: z.string().trim().min(2, "Pick an area").max(100),
+  postalCode: z.string().trim().min(1, "Enter PIN code").regex(/^\d{6}$/, "Enter a valid PIN code"),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
   contactPhone: z
     .string()
     .trim()
+    .min(1, "Enter mobile number")
     .transform(normalizeIndianPhone)
-    .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid mobile number."),
-  contactEmail: z.string().trim().email("Enter a valid contact email"),
+    .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid mobile number"),
+  contactEmail: emailRule,
   bookingMode: z.enum(["INSTANT", "APPROVAL_REQUIRED"]).default("INSTANT"),
 });
 
@@ -143,7 +151,7 @@ export const createCommunityPostSchema = z
     // Every moment has a photo.
     mediaUrl: z.string().trim().min(1, "Add a photo to your moment."),
     mediaType: z.literal("IMAGE").default("IMAGE"),
-    caption: z.string().trim().min(3, "Write a short caption (at least 3 characters).").max(1000),
+    caption: z.string().trim().min(3, "Write a caption").max(1000),
     hashtags: z.array(z.string().trim().max(40)).max(12).default([]),
     sportCategory: z.string().trim().min(2).max(50).default("Football"),
     venueId: z.string().optional().nullable(),
@@ -152,7 +160,7 @@ export const createCommunityPostSchema = z
 
 export const createCommentSchema = z.object({
   postId: z.string().trim().min(1),
-  body: z.string().trim().min(1, "Comment cannot be empty").max(500, "Keep it under 500 letters"),
+  body: z.string().trim().min(1, "Write a comment").max(500, "Comment is too long"),
   parentId: z.string().trim().min(1).nullish(),
 });
 
@@ -194,12 +202,12 @@ export const reportSchema = z
     username: z.string().trim().min(1).max(60).optional(),
     conversationId: z.string().trim().min(1).max(100).optional(),
     reason: z.string().trim().min(1, "Pick a reason.").max(100),
-    details: z.string().trim().max(MAX_REPORT_DETAILS, `Keep it under ${MAX_REPORT_DETAILS} letters.`).default(""),
+    details: z.string().trim().max(MAX_REPORT_DETAILS, "Details are too long").default(""),
   })
   .refine((d) => d.username || d.conversationId, { message: "We couldn't tell who this is about." });
 
 export const updateProfileSchema = z.object({
-  fullName: z.string().trim().min(2).max(100).optional(),
+  fullName: z.string().trim().min(2, "Enter full name").max(100, "Name is too long").optional(),
   username: usernameSchema,
   /** Profile photo: an uploaded file URL, or a small resized image from the browser. */
   avatarUrl: z
@@ -212,8 +220,8 @@ export const updateProfileSchema = z.object({
     )
     .optional()
     .nullable(),
-  bio: z.string().trim().max(300).default(""),
-  location: z.string().trim().min(2).max(100).default("Chennai, India"),
+  bio: z.string().trim().max(300, "Bio is too long").default(""),
+  location: z.string().trim().min(2, "Enter location").max(100, "Location is too long").default("Chennai, India"),
   favoriteSports: z.array(z.string().trim().max(40)).max(12).default([]),
   preferredLocations: z.array(z.string().trim().max(60)).max(10).default([]),
   notificationSettings: z
@@ -251,6 +259,6 @@ export const hostGameSchema = z.object({
   bookingId: z.string().trim().min(1, "Pick a booking."),
   sport: z.string().trim().min(2, "Pick a sport.").max(30),
   spots: z.number().int().min(MIN_PLAYERS, "A game needs at least 2 players.").max(MAX_PLAYERS, "A game can have up to 30 players."),
-  note: z.string().trim().max(200, "Keep the note under 200 letters.").default(""),
+  note: z.string().trim().max(200, "Note is too long").default(""),
 });
-export const chatNameSchema = z.string().trim().min(1, "Type a name for the chat.").max(MAX_NAME, "Keep the name under 40 letters.");
+export const chatNameSchema = z.string().trim().min(1, "Enter a name").max(MAX_NAME, "Name is too long");

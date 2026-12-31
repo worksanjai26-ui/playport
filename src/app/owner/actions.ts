@@ -26,7 +26,7 @@ function done(message?: string): ActionResult {
 }
 
 const time = z.string().regex(/^\d{2}:\d{2}$/, "Pick a time.");
-const money = z.number({ message: "Enter a price." }).int("Use whole rupees.").min(0).max(100000);
+const money = z.number({ message: "Enter price" }).int("Enter a valid price").min(0).max(100000);
 
 // ---------- Courts and prices ----------
 
@@ -35,9 +35,9 @@ const courtSchema = z
     venueId: z.string().uuid(),
     courtId: z.string().uuid().nullable(),
     ruleId: z.string().uuid().nullable(),
-    name: z.string().trim().min(2, "Name the court, like Court 1.").max(60),
+    name: z.string().trim().min(2, "Enter court name").max(60),
     model: z.enum(["HOURLY", "COURT_HOURLY", "DAILY_PASS", "WEEKLY_PASS", "MONTHLY_MEMBERSHIP", "PER_PERSON", "PER_SESSION", "PER_GAME"]),
-    basePrice: money.min(1, "Enter a price above ₹0."),
+    basePrice: money.min(1, "Enter price"),
     peakPrice: money.nullable(),
     weekendPrice: money.nullable(),
     peakStart: time.nullable(),

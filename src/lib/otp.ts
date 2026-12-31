@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import { codeEmail } from "@/lib/code-email";
 
 /**
  * A 6-digit code emailed before sign-in or sign-up, so only the owner of the inbox gets in.
@@ -49,8 +50,9 @@ async function send(email: string) {
       await mailer.sendMail({
         from: `PlayPort <${process.env.GMAIL_USER}>`,
         to: email,
-        subject: `${code} is your PlayPort code`,
-        text: `Your PlayPort code is ${code}. It works for ${MINUTES} minutes.\n\nIf you didn't ask for it, ignore this email and change your password.`,
+        ...codeEmail(code, MINUTES),
+        // Marks it as an automatic message, so out-of-office replies skip it.
+        headers: { "Auto-Submitted": "auto-generated" },
       });
     } catch (error) {
       console.error("[otp] email failed", error);

@@ -22,6 +22,7 @@ import { ExpandMenu, anchorOf, menuRowClass, type MenuAnchor } from "@/component
 import type { RawProfileBooking } from "@/components/customer/booking-history";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { updateProfileSchema } from "@/lib/validations";
 import { setPlace, useRestorePlace } from "@/lib/place";
 import { takeCountsOld } from "@/lib/my-changes";
 import { useRouter } from "next/navigation";
@@ -220,8 +221,18 @@ export function ProfileScreen({
     return true;
   }
 
+  // Shown under the boxes after pressing Save, and cleared as they are fixed.
+  const [editTried, setEditTried] = useState(false);
+  const checkedEdit = updateProfileSchema
+    .pick({ fullName: true, username: true, location: true, bio: true })
+    .safeParse({ fullName: draftName, username: draftUsername, location: draftLocation, bio: draftBio });
+  const editErrors: Partial<Record<"fullName" | "username" | "location" | "bio", string[]>> =
+    editTried && !checkedEdit.success ? checkedEdit.error.flatten().fieldErrors : {};
+
   async function handleEditSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setEditTried(true);
+    if (!checkedEdit.success) return;
     setSaving(true);
     try {
       const ok = await saveSettings(
@@ -419,36 +430,42 @@ export function ProfileScreen({
               </button>
             </div>
 
-            <form onSubmit={handleEditSubmit} className="mt-4 space-y-4">
+            <form onSubmit={handleEditSubmit} noValidate className="mt-4 space-y-4">
               <div>
                 <label className="mb-1 block text-xs font-bold text-zinc-700">
                   Full Name
                 </label>
                 <Input
-                  required
+                  aria-label="Full name"
+                  aria-invalid={editErrors.fullName ? true : undefined}
                   value={draftName}
                   onChange={(e) => setDraftName(e.target.value)}
                 />
+                <BoxError text={editErrors.fullName?.[0]} />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-bold text-zinc-700">
                   Username
                 </label>
                 <Input
-                  required
+                  aria-label="Username"
+                  aria-invalid={editErrors.username ? true : undefined}
                   value={draftUsername}
                   onChange={(e) => setDraftUsername(e.target.value)}
                 />
+                <BoxError text={editErrors.username?.[0]} />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-bold text-zinc-700">
                   Location
                 </label>
                 <Input
-                  required
+                  aria-label="Location"
+                  aria-invalid={editErrors.location ? true : undefined}
                   value={draftLocation}
                   onChange={(e) => setDraftLocation(e.target.value)}
                 />
+                <BoxError text={editErrors.location?.[0]} />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-bold text-zinc-700">
@@ -460,6 +477,7 @@ export function ProfileScreen({
                   onChange={(e) => setDraftBio(e.target.value)}
                   className="w-full rounded-xl border border-black/10 p-3 text-sm focus:border-brand focus:outline-none"
                 />
+                <BoxError text={editErrors.bio?.[0]} />
               </div>
               <Button
                 type="submit"
@@ -475,5 +493,14 @@ export function ProfileScreen({
         </div>
       )}
     </div>
+  );
+}
+
+function BoxError({ text }: { text?: string }) {
+  if (!text) return null;
+  return (
+    <p role="alert" className="mt-1.5 text-xs font-medium text-red-700">
+      {text}
+    </p>
   );
 }

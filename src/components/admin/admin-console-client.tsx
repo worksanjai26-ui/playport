@@ -22,6 +22,7 @@ import { Badge, formatStatus } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { forgotPasswordSchema } from "@/lib/validations";
 import { formatDateIST, formatINR, formatTimeIST } from "@/lib/utils";
 import type {
   AdminAuditEntry,
@@ -147,10 +148,13 @@ export function AdminConsoleClient({
     }
   }
 
+  const [newAdminError, setNewAdminError] = useState<string | null>(null);
   async function handleAddAdminEmail(e: React.FormEvent) {
     e.preventDefault();
     const clean = newAdminEmail.trim().toLowerCase();
-    if (!clean) return;
+    const checked = forgotPasswordSchema.safeParse({ email: clean });
+    setNewAdminError(checked.success ? null : (checked.error.issues[0]?.message ?? "Enter a valid email"));
+    if (!checked.success) return;
     const res = await postAdminAction(
       { action: "ADD_ADMIN_EMAIL", email: clean },
       `${clean} is now authorized to access the Admin Console via Arena Owner login.`
@@ -390,12 +394,16 @@ export function AdminConsoleClient({
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <form onSubmit={handleAddAdminEmail} className="flex flex-wrap gap-2">
+              <form onSubmit={handleAddAdminEmail} noValidate className="flex flex-wrap gap-2">
                 <Input
                   type="email"
-                  required
                   value={newAdminEmail}
-                  onChange={(e) => setNewAdminEmail(e.target.value)}
+                  aria-invalid={newAdminError ? true : undefined}
+                  aria-describedby={newAdminError ? "new-admin-error" : undefined}
+                  onChange={(e) => {
+                    setNewAdminEmail(e.target.value);
+                    setNewAdminError(null);
+                  }}
                   placeholder="name@gmail.com"
                   aria-label="New admin email"
                   className="h-11 sm:max-w-md sm:flex-1"
@@ -404,6 +412,11 @@ export function AdminConsoleClient({
                   <MailPlus className="h-4 w-4" />
                   Add admin
                 </Button>
+                {newAdminError && (
+                  <p id="new-admin-error" role="alert" className="w-full text-xs font-medium text-red-700">
+                    {newAdminError}
+                  </p>
+                )}
               </form>
 
               <div className="flex flex-wrap gap-2">

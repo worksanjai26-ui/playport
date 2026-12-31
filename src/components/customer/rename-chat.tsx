@@ -17,7 +17,7 @@ export function RenameChat({ chat, onClose, onRenamed }: { chat: ConversationSum
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const clean = name.trim();
-    if (!clean) return setError("Type a name for the chat.");
+    if (!clean) return setError("Enter a name");
     if (clean === chat.title) return onClose();
     setBusy(true);
     const result = await sendGameAction({ action: "RENAME", gameId: chat.game_id ?? "", name: clean });

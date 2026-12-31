@@ -98,13 +98,22 @@ describe("Zod Auth & Booking Validations", () => {
     expect(res.success).toBe(false);
   });
 
-  it("rejects login passwords shorter than 8 characters or invalid email", () => {
+  it("asks for an email and a password at sign-in without revealing password rules", () => {
     expect(
       loginSchema.safeParse({ email: "not-an-email", password: "Password1" }).success
     ).toBe(false);
     expect(
-      loginSchema.safeParse({ email: "user@playport.in", password: "short" }).success
+      loginSchema.safeParse({ email: "user@playport.in", password: "" }).success
     ).toBe(false);
+    const empty = loginSchema.safeParse({ email: "", password: "" });
+    expect(empty.success ? {} : empty.error.flatten().fieldErrors).toMatchObject({
+      email: ["Enter email", "Enter a valid email"],
+      password: ["Enter password"],
+    });
+    // A short password goes to the server, which answers "Incorrect email or password."
+    expect(
+      loginSchema.safeParse({ email: "user@playport.in", password: "short" }).success
+    ).toBe(true);
     expect(
       loginSchema.safeParse({ email: "user@playport.in", password: "Password1" }).success
     ).toBe(true);

@@ -2,7 +2,7 @@
 export function friendlyAuthError(message: string): string {
   const m = message.toLowerCase();
   if (m.includes("invalid login credentials"))
-    return "Email or password is wrong. Check for typos (and Caps Lock), or use “Forgot password?” to reset it.";
+    return "Incorrect email or password.";
   if (m.includes("email not confirmed"))
     return "Your email isn’t verified yet. Open the link we emailed you, then sign in again. Check spam if you can’t find it.";
   if (m.includes("already registered") || m.includes("already exists"))
@@ -10,7 +10,7 @@ export function friendlyAuthError(message: string): string {
   if (m.includes("rate limit") || m.includes("too many"))
     return "Too many tries in a short time. Wait a minute, then try again.";
   if (m.includes("password") && m.includes("weak"))
-    return "That password is too easy to guess. Make it longer, or mix letters, numbers and a symbol.";
+    return "That password is too easy to guess. Try another.";
   if (m.includes("network") || m.includes("fetch"))
     return "Couldn’t reach PlayPort. Check your internet connection and try again.";
   return `${message}. Try again, or contact support if it keeps happening.`;

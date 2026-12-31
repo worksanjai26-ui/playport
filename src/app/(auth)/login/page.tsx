@@ -55,7 +55,7 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (otpSent && otp.length !== 6) {
-      setError("Enter the 6-digit code from the email.");
+      setError("Enter the code");
       return;
     }
     await signIn(otpSent ? otp : undefined);
@@ -119,9 +119,6 @@ export default function LoginPage() {
     }
   }
 
-  // Sign-in stays short enough for one phone screen: the placeholder shows the example.
-  const hints = { email: undefined, password: undefined };
-
   return (
     <div className="w-full max-w-md text-black">
       <h1 className="text-2xl font-bold text-black">Sign in</h1>
@@ -164,9 +161,9 @@ export default function LoginPage() {
         )}
 
         <div hidden={otpSent} className="space-y-4">
-        <FormField id="email" label="Email" hint={hints.email} error={errorFor("email")} valid={Boolean(touched.email && email && !errorFor("email"))}>
+        <FormField id="email" label="Email" error={errorFor("email")} valid={Boolean(touched.email && email && !errorFor("email"))}>
           <Input
-            {...fieldA11y("email", hints.email, errorFor("email"))}
+            {...fieldA11y("email", undefined, errorFor("email"))}
             type="email"
             inputMode="email"
             autoComplete="email"
@@ -181,7 +178,6 @@ export default function LoginPage() {
         <FormField
           id="password"
           label="Password"
-          hint={hints.password}
           error={errorFor("password")}
           aside={
             <Link
@@ -194,7 +190,7 @@ export default function LoginPage() {
         >
           <div className="relative">
             <Input
-              {...fieldA11y("password", hints.password, errorFor("password"))}
+              {...fieldA11y("password", undefined, errorFor("password"))}
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Your password"

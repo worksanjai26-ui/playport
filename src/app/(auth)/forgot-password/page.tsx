@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, Eye, EyeOff, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PasswordRules, passwordRules } from "@/components/auth/password-rules";
-import { forgotPasswordSchema } from "@/lib/validations";
+import { FormField, fieldA11y } from "@/components/ui/form-field";
+import { forgotPasswordSchema, newPasswordSchema } from "@/lib/validations";
 
 type Step = "email" | "code" | "done";
 const CODE_LENGTH = 6;
@@ -31,6 +31,8 @@ export default function ForgotPasswordPage() {
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** What is wrong with the box on screen: the email, or the new password. */
+  const [boxError, setBoxError] = useState<string | undefined>();
   const [resendIn, setResendIn] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
 
@@ -56,9 +58,10 @@ export default function ForgotPasswordPage() {
   async function sendCode(e?: React.FormEvent) {
     e?.preventDefault();
     setError(null);
+    setBoxError(undefined);
     const parsed = forgotPasswordSchema.safeParse({ email });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Enter the email you signed up with, like name@gmail.com.");
+      setBoxError(parsed.error.issues[0]?.message ?? "Enter a valid email");
       return;
     }
     setLoading("Sending your code…");
@@ -87,13 +90,16 @@ export default function ForgotPasswordPage() {
   async function savePassword(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setBoxError(undefined);
     if (!fromLink && code.length !== CODE_LENGTH) {
-      setError(`Enter the ${CODE_LENGTH}-digit code from the email.`);
+      setError("Enter the code");
       codeRef.current?.focus();
       return;
     }
-    if (!passwordRules(password).every((r) => r.ok)) {
-      setError("Pick a password with at least 8 characters, a letter and a number.");
+    const checked = newPasswordSchema.safeParse(password);
+    if (!checked.success) {
+      setBoxError(checked.error.issues[0]?.message ?? "Enter password");
+      document.getElementById("new-password")?.focus();
       return;
     }
     setLoading(fromLink ? "Saving your new password…" : "Checking the code…");
@@ -128,19 +134,21 @@ export default function ForgotPasswordPage() {
         <>
           <p className="mt-1 text-sm text-zinc-600">We&apos;ll email you a 6-digit code. Enter it here to set a new password.</p>
           <form onSubmit={sendCode} noValidate className="mt-5 space-y-4">
-            <label className="block text-sm font-semibold text-black">
-              Email
+            <FormField id="reset-email" label="Email" error={boxError}>
               <Input
-                className="mt-1"
+                {...fieldA11y("reset-email", undefined, boxError)}
                 type="email"
                 inputMode="email"
                 autoComplete="email"
                 autoCapitalize="none"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setBoxError(undefined);
+                }}
                 placeholder="name@gmail.com"
               />
-            </label>
+            </FormField>
             <ErrorNote text={error} />
             <Button type="submit" variant="accent" className="w-full text-sm font-bold" loading={Boolean(loading)}>
               {loading ?? "Send reset code"}
@@ -184,6 +192,7 @@ export default function ForgotPasswordPage() {
                     onClick={() => {
                       setStep("email");
                       setError(null);
+                      setBoxError(undefined);
                     }}
                     className="font-semibold text-zinc-600 underline-offset-2 hover:underline cursor-pointer"
                   >
@@ -202,21 +211,18 @@ export default function ForgotPasswordPage() {
             </>
           )}
 
-          <div>
-            <label htmlFor="new-password" className="text-sm font-semibold text-black">
-              New password
-            </label>
-            <div className="mt-1">
-              <PasswordRules password={password} id="new-password-hint" />
-            </div>
+          <FormField id="new-password" label="New password" error={boxError}>
             <div className="relative">
               <Input
-                id="new-password"
+                {...fieldA11y("new-password", undefined, boxError)}
                 type={showPw ? "text" : "password"}
                 autoComplete="new-password"
-                aria-describedby="new-password-hint"
+                placeholder="Your new password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setBoxError(undefined);
+                }}
                 className="pr-12"
               />
               <button
@@ -228,7 +234,7 @@ export default function ForgotPasswordPage() {
                 {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-          </div>
+          </FormField>
 
           <ErrorNote text={error} />
           <Button type="submit" variant="accent" className="w-full text-sm font-bold" loading={Boolean(loading)}>
