@@ -11,7 +11,7 @@ export function codeEmail(code: string, minutes: number) {
     code,
     `This code expires in ${minutes} minutes.`,
     "If you didn't request it, you can safely ignore this email.",
-    "PlayPort, Chennai",
+    "PlayPort",
   ].join("\n\n");
   const html = `<!doctype html>
 <html lang="en">
@@ -23,7 +23,7 @@ export function codeEmail(code: string, minutes: number) {
 <tr><td style="font-size:16px;line-height:24px;padding-bottom:16px;">Hi,<br><br>Enter this verification code in PlayPort to continue:</td></tr>
 <tr><td style="background:#f4f4f5;border-radius:12px;padding:20px 24px;font-size:32px;line-height:40px;font-weight:600;letter-spacing:4px;">${code}</td></tr>
 <tr><td style="font-size:14px;line-height:22px;color:#52525b;padding-top:16px;">This code expires in ${minutes} minutes.<br>If you didn&#39;t request it, you can safely ignore this email.</td></tr>
-<tr><td style="font-size:12px;line-height:18px;color:#71717a;padding-top:24px;">PlayPort, Chennai</td></tr>
+<tr><td style="font-size:12px;line-height:18px;color:#71717a;padding-top:24px;">PlayPort</td></tr>
 </table></td></tr></table>
 </body>
 </html>`;
