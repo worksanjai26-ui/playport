@@ -322,6 +322,8 @@ export async function downloadMediaFromDrive(fileId: string): Promise<{
     if (!metaRes.ok) return null;
     const meta = (await metaRes.json()) as { mimeType?: string; trashed?: boolean };
     if (meta.trashed) return null;
+    // File links are public. The folder also holds account records, so only photos and sound may leave it.
+    if (!/^(image\/(jpeg|png|webp|gif)|audio\/(webm|ogg|mp4))$/.test(meta.mimeType ?? "")) return null;
 
     const mediaRes = await fetch(
       `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,

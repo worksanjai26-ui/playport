@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { isGoogleDriveConfigured, uploadMediaToDrive } from "@/lib/gdrive-store";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getAdminSession, getAuthenticatedUser } from "@/services/auth.service";
 
 const ALLOWED_IMAGE_TYPES = new Set([
@@ -100,6 +101,14 @@ export async function POST(request: Request) {
         url: uploaded.url,
       });
     }
+  }
+
+  // The database holds information only, so a file Drive didn't take is never saved there instead.
+  if (isSupabaseConfigured()) {
+    return NextResponse.json(
+      { error: `Your ${isVoice ? "voice message" : "photo"} couldn't be saved right now. Try again in a few minutes.` },
+      { status: 503 }
+    );
   }
 
   // Fallback for local testing when Drive isn't linked yet (keep reasonable size)

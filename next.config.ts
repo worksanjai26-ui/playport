@@ -10,6 +10,11 @@ const SECURITY_HEADERS = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
 ];
 
+// NEXT_PUBLIC_ values are sent to every visitor, so stop the build if a secret key was pasted there.
+if (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim().startsWith("sb_secret_")) {
+  throw new Error("NEXT_PUBLIC_SUPABASE_ANON_KEY holds a secret key. Use the publishable key instead.");
+}
+
 const nextConfig: NextConfig = {
   // The dev badge would sit on the floating tab bar.
   devIndicators: false,

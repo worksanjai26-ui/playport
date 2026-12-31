@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { clearExploreMemory } from "@/lib/explore-filters";
 import { forgetMyChanges } from "@/lib/my-changes";
 import { clearOfflinePages } from "@/lib/outbox";
@@ -18,19 +18,19 @@ import { loginSchema } from "@/lib/validations";
 type Field = "email" | "password";
 type LoginPortal = "USER" | "OWNER";
 
+const noSubscribe = () => () => {};
+
+function portalFromLink(): LoginPortal {
+  const params = new URLSearchParams(window.location.search);
+  return params.get("portal") === "owner" || (params.get("next") ?? "").startsWith("/owner") ? "OWNER" : "USER";
+}
+
 export default function LoginPage() {
   const router = useRouter();
-  const [portal, setPortal] = useState<LoginPortal>(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const nextParam = params.get("next") ?? "";
-      const portalParam = params.get("portal") ?? "";
-      if (portalParam === "owner" || nextParam.startsWith("/owner")) {
-        return "OWNER";
-      }
-    }
-    return "USER";
-  });
+  // Read after the page is live: the server doesn't see the link's ?portal=, and guessing left the tabs stuck.
+  const linkPortal = useSyncExternalStore<LoginPortal>(noSubscribe, portalFromLink, () => "USER");
+  const [picked, setPortal] = useState<LoginPortal | null>(null);
+  const portal = picked ?? linkPortal;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
