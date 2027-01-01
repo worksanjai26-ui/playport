@@ -1,6 +1,7 @@
 import { REPORT_REASONS } from "@/lib/safety";
 import { MAX_REPORT_DETAILS } from "@/lib/reports";
 import { z } from "zod";
+import { cleanReferralCode } from "@/lib/referral";
 import { MAX_BOOKING_PLAYERS } from "@/lib/players";
 import { MAX_NAME, MAX_PLAYERS, MIN_PLAYERS } from "@/lib/games";
 import { MAX_VOICE_SECONDS, VOICE_BAR_COUNT } from "@/lib/voice";
@@ -36,6 +37,13 @@ export const customerRegisterSchema = z
       .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid mobile number"),
     password: passwordRule,
     confirmPassword: z.string().min(1, "Enter password again"),
+    /** A friend's invite code, if they have one. */
+    inviteCode: z
+      .string()
+      .trim()
+      .max(20, "Enter a valid invite code")
+      .refine((v) => !v || cleanReferralCode(v), "Enter a valid invite code")
+      .optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords don't match",

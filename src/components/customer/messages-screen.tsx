@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -29,12 +30,14 @@ import { ExpandMenu, menuRowClass, type MenuAnchor } from "@/components/ui/expan
 import { ChatConversation } from "@/components/customer/chat-conversation";
 import { UndoToast } from "@/components/ui/undo-toast";
 import { attachmentPreview, type VoiceInfo } from "@/lib/voice";
-import type { AttachmentType, ChatMessage, ConversationSummary } from "@/types";
+import type { AttachmentType, ChatMessage, ConversationSummary, SocialUserProfile } from "@/types";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 import { setBlocked, useBlockedKeys } from "@/lib/blocked-chats";
 import { clearChat, isDeleted, restoreChat, useClearedChats, withoutCleared, type ClearedChat } from "@/lib/cleared-chats";
 import { hideMessage, messagePreview, useHiddenMessages, withoutMessages } from "@/lib/hidden-messages";
+import { startClosingSearch } from "@/lib/close-search";
 import { goBack } from "@/lib/go-back";
+import { MessagesSearchScreen } from "@/components/customer/messages-search-screen";
 import { readPlace, setPlace, useRestorePlace } from "@/lib/place";
 import { setChatRead, toggleChatMark, unreadIn, useChatMarks } from "@/lib/chat-marks";
 import { noteEdited, noteSent, noteUnsent, withMyChats } from "@/lib/my-changes";
@@ -56,6 +59,25 @@ interface MessagesScreenProps {
   openChatId?: string | null;
 }
 
+/** An empty chat with a player you haven't messaged yet. */
+function freshChat(p: { id: string; username: string; name: string; avatarUrl: string }): ConversationSummary {
+  return {
+    id: `new-${p.username.toLowerCase()}`,
+    kind: "DIRECT",
+    title: p.name,
+    avatar_url: p.avatarUrl,
+    participant_id: p.id,
+    participant_username: p.username,
+    unread_count: 0,
+    last_message_preview: "Say hi",
+    last_message_at: new Date().toISOString(),
+    messages: [],
+  };
+}
+
+const chatWith = (list: ConversationSummary[], username: string) =>
+  list.find((c) => c.kind === "DIRECT" && (c.participant_username ?? "").toLowerCase() === username.toLowerCase());
+
 export function MessagesScreen({
   initialConversations: saved,
   myPhoto = null,
@@ -70,23 +92,9 @@ export function MessagesScreen({
     const byId = openWith ? undefined : initialConversations.find((c) => c.id === openChatId);
     if (byId) return { list: initialConversations, id: byId.id as string | null };
     if (!openWith) return { list: initialConversations, id: null as string | null };
-    const who = openWith.username.toLowerCase();
-    const existing = initialConversations.find(
-      (c) => c.kind === "DIRECT" && (c.participant_username ?? "").toLowerCase() === who
-    );
+    const existing = chatWith(initialConversations, openWith.username);
     if (existing) return { list: initialConversations, id: existing.id };
-    const fresh: ConversationSummary = {
-      id: `new-${who}`,
-      kind: "DIRECT",
-      title: openWith.name,
-      avatar_url: openWith.avatarUrl,
-      participant_id: openWith.id,
-      participant_username: openWith.username,
-      unread_count: 0,
-      last_message_preview: "Say hi",
-      last_message_at: new Date().toISOString(),
-      messages: [],
-    };
+    const fresh = freshChat(openWith);
     return { list: [fresh, ...initialConversations], id: fresh.id };
   });
   const [section, setSection] = useState<"arena" | "direct">(() => {
@@ -278,7 +286,10 @@ export function MessagesScreen({
     setActiveId(null);
     setPlace({ tab: next, chat: undefined, chatOverList: undefined }, "replace");
   }
+  // Laptops and tablets search in the list's own column, so the open chat stays where it is.
+  const [searching, setSearching] = useState(false);
   useTabHome(() => {
+    if (searching) closeSearch();
     if (section !== "direct" || activeId) switchSection("direct");
   });
 
@@ -289,6 +300,39 @@ export function MessagesScreen({
     setActiveId(id);
     setMotion("in");
     setMobileShowThread(true);
+  }
+
+  const [players, setPlayers] = useState<SocialUserProfile[] | null>(null);
+  function openSearch() {
+    setSearching(true);
+    if (players) return;
+    // Who you could message. Without it, search still finds your chats and messages.
+    fetch("/api/community?only=profiles")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => data && setPlayers(data.profiles))
+      .catch(() => {});
+  }
+  function closeSearch() {
+    if (document.documentElement.dataset.nav === "search") return; // already closing
+    setPlace({ q: undefined }, "replace");
+    const closed = startClosingSearch();
+    // Once the results have faded.
+    window.setTimeout(() => {
+      flushSync(() => setSearching(false));
+      closed();
+    }, 90);
+  }
+  function openFound(chat: ConversationSummary) {
+    setSection(chat.kind === "ARENA" ? "arena" : "direct");
+    setPlace({ tab: chat.kind === "ARENA" ? "arena" : "direct" }, "replace");
+    handleSelectConversation(chat.id);
+  }
+  function openPlayer(p: SocialUserProfile) {
+    const chat = chatWith(conversations, p.username);
+    if (chat) return openFound(chat);
+    const fresh = freshChat({ id: p.id, username: p.username, name: p.full_name, avatarUrl: p.avatar_url });
+    setConversations((prev) => [fresh, ...prev]);
+    openFound(fresh);
   }
 
   async function handleSendMessage(
@@ -362,12 +406,20 @@ export function MessagesScreen({
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-1 pb-5 sm:px-6 lg:pt-5">
+    <div className="messages-page mx-auto w-full max-w-7xl px-4 pt-1 pb-5 sm:px-6 lg:pt-5">
       <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
         {/* Phones: stays in view until the chat has slid over it. */}
         <div className={`md:col-span-5 ${mobileShowThread ? "chat-covered" : ""}`}>
           <h1 className="sr-only">Messages</h1>
 
+          {searching ? (
+            <MessagesSearchScreen
+              conversations={visible}
+              profiles={players ?? []}
+              panel={{ onOpenChat: openFound, onOpenPlayer: openPlayer, onClose: closeSearch }}
+            />
+          ) : (
+          <>
           {/* Sections: the boxed switch, Messages (players) first. Search opens its own screen. */}
           <div className="mb-2 flex items-center gap-2.5">
             <GlideTabs
@@ -380,7 +432,7 @@ export function MessagesScreen({
                 { key: "arena", label: "Arenas", icon: Building2, badge: arenaChats.reduce((n, c) => n + c.unread_count, 0) },
               ]}
             />
-            <SearchButton href="/messages/search" label="Search messages" />
+            <SearchButton href="/messages/search" label="Search messages" onOpen={openSearch} />
           </div>
 
           <InboxList
@@ -392,10 +444,12 @@ export function MessagesScreen({
             onSelect={handleSelectConversation}
             onOptions={openOptions}
           />
+          </>
+          )}
         </div>
 
         <div
-          className={`md:col-span-7 ${
+          className={`md:sticky md:top-[calc(var(--header-h,56px)+4px)] md:col-span-7 md:self-start lg:top-[calc(var(--header-h,56px)+20px)] ${
             mobileShowThread ? "block" : "hidden md:block"
           }`}
         >
@@ -421,7 +475,7 @@ export function MessagesScreen({
               }
             />
           ) : (
-            <div className="flex h-[min(660px,calc(100dvh-12rem))] min-h-[360px] flex-col items-center justify-center gap-2 rounded-3xl border border-black/10 bg-white p-8 text-center">
+            <div className="flex h-(--chat-h) min-h-[360px] flex-col items-center justify-center gap-2 rounded-3xl border border-black/10 bg-white p-8 text-center">
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-zinc-100 text-zinc-700">
                 <MessageCircle className="h-7 w-7" />
               </span>

@@ -131,7 +131,7 @@ export interface PriceBreakdown {
   quantity: number;
   base_amount: number;
   convenience_fee: number;
-  gst_amount: number;
+  platform_fee: number;
   fees_amount: number;
   discount_amount: number;
   total_amount: number;

@@ -6,11 +6,8 @@ import Link from "next/link";
 import {
   Bell,
   CalendarCheck,
-  Check,
   Coins,
-  Gift,
   Hourglass,
-  Share2,
   ShoppingBag,
   Timer,
   Trophy,
@@ -26,8 +23,8 @@ import {
   type WalletEntry,
   type WalletSummary,
 } from "@/lib/wallet";
-import { REFERRAL, referralCode } from "@/lib/referral";
-import { ShareSheet, type ShareItem } from "@/components/customer/share-sheet";
+import { REFERRAL } from "@/lib/referral";
+import { ReferFriend } from "@/components/customer/refer-friend";
 
 const FILTERS = [
   { key: "all", label: "All" },
@@ -42,10 +39,11 @@ const coinsText = (n: number) => `${n.toLocaleString("en-IN")} ${n === 1 ? "coin
 
 export function WalletScreen({
   wallet,
-  username,
+  inviteCode,
 }: {
   wallet: WalletSummary;
-  username: string;
+  /** The player's own invite code, or null while invites aren't set up. */
+  inviteCode: string | null;
 }) {
   const [filter, setFilterState] = useState<FilterKey>("all");
   useRestorePlace((place) => {
@@ -140,7 +138,7 @@ export function WalletScreen({
             {
               icon: Users,
               title: "Refer a friend",
-              body: `${coinsText(REFERRAL.youGet)} when they finish their first game${REFERRAL.live ? "" : ". Starting soon"}.`,
+              body: `${coinsText(REFERRAL.youGet)} after the first paid game they play.`,
               tag: `+${REFERRAL.youGet} coins`,
             },
           ].map(({ icon: Icon, title, body, tag }) => (
@@ -162,7 +160,7 @@ export function WalletScreen({
         </Link>
       </section>
 
-      <ReferFriend username={username} />
+      <ReferFriend code={inviteCode} />
 
       {/* Activity */}
       <section aria-labelledby="activity-heading" className="mt-10">
@@ -210,68 +208,11 @@ export function WalletScreen({
   );
 }
 
-/** Refer a friend: what both people get, the code, and one tap to share it. */
-function ReferFriend({ username }: { username: string }) {
-  const code = referralCode(username);
-  const [copied, setCopied] = useState(false);
-  const message = `Join me on PlayPort and get ${formatINR(REFERRAL.friendGets)} off your first booking. Use my code ${code}.`;
-
-  // Invite through PlayPort's sheet: send to people you follow first, other apps below.
-  const [shareItem, setShareItem] = useState<ShareItem | null>(null);
-  function share() {
-    setShareItem({ title: "Invite a friend", text: message, path: `/register?ref=${encodeURIComponent(code)}`, message });
-  }
-  function noteShared(text: string) {
-    if (!/copied/i.test(text)) return;
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
-  }
-
-  return (
-    <section aria-labelledby="refer-heading" className="mt-10 rounded-2xl border border-black/10 bg-white p-4">
-      <ShareSheet item={shareItem} onClose={() => setShareItem(null)} onNote={noteShared} />
-      <div className="flex items-center gap-2">
-        <Gift className="h-5 w-5 text-zinc-500" />
-        <h2 id="refer-heading" className="text-base font-bold text-black">Refer a friend</h2>
-        {!REFERRAL.live && (
-          <span className="ml-auto rounded-md bg-zinc-100 px-2 py-1 text-xs font-semibold text-zinc-700">Rewards start soon</span>
-        )}
-      </div>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <div className="rounded-xl bg-zinc-100 p-3">
-          <p className="text-xs text-zinc-600">You get</p>
-          <p className="text-lg font-bold text-black">{formatINR(REFERRAL.youGet)}</p>
-          <p className="text-xs text-zinc-600">in coins after their first game</p>
-        </div>
-        <div className="rounded-xl bg-zinc-100 p-3">
-          <p className="text-xs text-zinc-600">Your friend gets</p>
-          <p className="text-lg font-bold text-black">{formatINR(REFERRAL.friendGets)} off</p>
-          <p className="text-xs text-zinc-600">their first booking</p>
-        </div>
-      </div>
-      <div className="mt-3 grid gap-2">
-        <p className="flex h-11 items-center justify-center gap-2 rounded-full border border-black/15 bg-white px-3 text-sm">
-          <span className="text-xs font-medium text-zinc-500">Your code</span>
-          <span className="truncate font-bold text-black">{code}</span>
-        </p>
-        <button
-          type="button"
-          onClick={share}
-          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-black/15 bg-white px-4 text-sm font-bold text-black hover:bg-zinc-50 cursor-pointer"
-        >
-          {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-          {copied ? "Link copied" : "Invite a friend"}
-        </button>
-      </div>
-    </section>
-  );
-}
-
 function ActivityRow({ entry }: { entry: WalletEntry }) {
   const meta = {
     earned: { icon: Coins, tint: "bg-zinc-100 text-zinc-700", sign: "+", amount: "text-emerald-700", note: `Valid till ${formatDateIST(entry.expiresAt)}` },
     spent: { icon: ShoppingBag, tint: "bg-zinc-100 text-black", sign: "−", amount: "text-black", note: "Used on a booking" },
-    pending: { icon: Hourglass, tint: "bg-zinc-100 text-zinc-600", sign: "+", amount: "text-zinc-500", note: "Adds after you play" },
+    pending: { icon: Hourglass, tint: "bg-zinc-100 text-zinc-600", sign: "+", amount: "text-zinc-500", note: entry.bonus ? "Adds after their first paid game" : "Adds after you play" },
     expired: { icon: Coins, tint: "bg-zinc-100 text-zinc-400", sign: "", amount: "text-zinc-400 line-through", note: `Expired on ${formatDateIST(entry.expiresAt)}` },
   }[entry.kind];
   const Icon = meta.icon;

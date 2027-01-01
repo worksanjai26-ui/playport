@@ -253,17 +253,20 @@ function PostFeedViewer({
       <ShareSheet item={shareItem} onClose={() => setShareItem(null)} onNote={showNote} />
       {postMenu.menu}
       <header className="relative flex h-14 shrink-0 items-center px-4 pt-[env(safe-area-inset-top,0px)] box-content sm:px-6">
-        <button type="button" onClick={() => history.back()} aria-label="Back to profile" className={backButtonClass.replace("shared-back ", "")}>
-          <BackIcon />
-        </button>
+        {/* Laptops: the same spot as on every other page, under where the logo is. */}
+        <div className="lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-18 lg:z-10 lg:mx-auto lg:max-w-7xl lg:px-6">
+          <button type="button" onClick={() => history.back()} aria-label="Back to profile" className={`pointer-events-auto ${backButtonClass.replace("shared-back ", "")}`}>
+            <BackIcon />
+          </button>
+        </div>
         <div className="pointer-events-none absolute inset-x-16 text-center">
           {subtitle && <p className="truncate text-xs font-medium text-zinc-500">{subtitle}</p>}
           <p className="truncate text-base font-bold leading-tight text-black">{title}</p>
         </div>
       </header>
       <div ref={listRef} onScroll={(e) => leftAt.set(spot, e.currentTarget.scrollTop)} data-post-scroller className="flex-1 overflow-y-auto overscroll-contain">
-        <div className={openPost ? "mx-auto max-w-5xl lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-3" : undefined}>
-        <div className={`mx-auto max-w-xl space-y-3 px-4 pt-1 pb-10 ${openPost ? "lg:w-full" : ""}`}>
+        <div className={openPost ? "beside-back-tight mx-auto max-w-5xl lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-3" : undefined}>
+        <div data-feed-column className={`mx-auto max-w-xl space-y-3 px-4 pt-1 pb-10 ${openPost ? "lg:w-full" : ""}`}>
           {posts.map((post) => (
             <div key={post.id} data-post-id={post.id} className="scroll-mt-3">
               <CommunityPost
@@ -362,7 +365,7 @@ export function PostGrid({
                 <span className="line-clamp-4">{post.caption}</span>
               </span>
             )}
-            <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-0.5 text-[11px] font-semibold text-white drop-shadow">
+            <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-white drop-shadow">
               <Heart className="h-3 w-3 fill-white" />
               {post.likes_count}
             </span>

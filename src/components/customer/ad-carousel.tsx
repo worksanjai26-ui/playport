@@ -3,10 +3,30 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { FeedItem } from "@/types";
 import { feedHref } from "@/lib/feed-link";
 
 const SLIDE_MS = 5000;
+
+const arrow =
+  "absolute top-1/2 z-[3] hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white text-black opacity-0 shadow-md transition-opacity duration-200 group-hover/ads:opacity-100 focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:flex";
+
+/** Which ad is in the middle of the row right now. */
+function slideInView(track: HTMLElement) {
+  const centre = track.scrollLeft + track.clientWidth / 2;
+  let best = 0;
+  let bestDist = Infinity;
+  Array.from(track.children).forEach((el, i) => {
+    const c = (el as HTMLElement).offsetLeft + (el as HTMLElement).clientWidth / 2;
+    const d = Math.abs(c - centre);
+    if (d < bestDist) {
+      bestDist = d;
+      best = i;
+    }
+  });
+  return best;
+}
 
 /**
  * Home advertisement banner carousel (PRD H-1, UI/UX 7.3 "Ad banner"):
@@ -33,6 +53,51 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
     track.scrollTo({ left: slide.offsetLeft - (track.clientWidth - slide.clientWidth) / 2, behavior: "smooth" });
   }
 
+  /** Puts the slides back in order after a loop, without anything moving on screen. */
+  const settleRef = useRef<(() => void) | null>(null);
+  /** Where the last click was heading, so a quick second click counts from there. */
+  const goalRef = useRef<{ slide: number; until: number } | null>(null);
+
+  /**
+   * One ad on or back. Past either end it keeps going the same way: the ad from the other end is
+   * moved next to this one, slid in, and then quietly put back where it belongs.
+   */
+  function step(by: 1 | -1) {
+    settleRef.current?.();
+    const track = trackRef.current;
+    if (!track) return;
+    const goal = goalRef.current;
+    const at = goal && performance.now() < goal.until ? goal.slide : slideInView(track);
+    const next = (at + by + ads.length) % ads.length;
+    const from = slideAt(at);
+    const to = slideAt(next);
+    if (!from || !to || next === at) return;
+    goalRef.current = { slide: next, until: performance.now() + 600 };
+    if (next === at + by) return scrollToSlide(next);
+
+    const jump = (slide: HTMLElement) =>
+      track.scrollTo({ left: slide.offsetLeft - (track.clientWidth - slide.clientWidth) / 2, behavior: "instant" });
+    track.style.scrollSnapType = "none";
+    to.style.order = String(by);
+    jump(from);
+    let timer = 0;
+    const settle = () => {
+      window.clearTimeout(timer);
+      track.removeEventListener("scrollend", settle);
+      settleRef.current = null;
+      to.style.order = "";
+      jump(to);
+      track.style.scrollSnapType = "";
+    };
+    settleRef.current = settle;
+    track.scrollTo({ left: to.offsetLeft - (track.clientWidth - to.clientWidth) / 2, behavior: reduced ? "instant" : "smooth" });
+    // The jump above can report its own end first, so listen from the next moment on.
+    timer = window.setTimeout(() => {
+      track.addEventListener("scrollend", settle);
+      timer = window.setTimeout(settle, 900);
+    }, 80);
+  }
+
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
@@ -41,18 +106,7 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
     onMotion();
     mq.addEventListener("change", onMotion);
     const onScroll = () => {
-      const centre = track.scrollLeft + track.clientWidth / 2;
-      let best = 0;
-      let bestDist = Infinity;
-      Array.from(track.children).forEach((el, i) => {
-        const c = (el as HTMLElement).offsetLeft + (el as HTMLElement).clientWidth / 2;
-        const d = Math.abs(c - centre);
-        if (d < bestDist) {
-          bestDist = d;
-          best = i;
-        }
-      });
-      setIndex(best);
+      setIndex(slideInView(track));
     };
     track.addEventListener("scroll", onScroll, { passive: true });
     const seen = new IntersectionObserver(([entry]) => setAway(!entry.isIntersecting));
@@ -70,13 +124,20 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
     // The dots (18px with their gap) hang in the space below, so what follows sits as far from the
     // ad itself as any two sections do.
     <section aria-label="Featured" aria-roledescription="carousel" className={ads.length > 1 ? "-mb-4.5" : undefined}>
+      <div className="group/ads relative">
+      {/* With a mouse or touchpad the row can't be swiped: it would catch the page's own scroll
+          whenever the pointer rests on the ad. The arrows move it instead. */}
       <div
         ref={trackRef}
-        onPointerDown={() => setHeld(true)}
+        onPointerDown={() => {
+          settleRef.current?.();
+          goalRef.current = null;
+          setHeld(true);
+        }}
         onPointerUp={() => setHeld(false)}
         onPointerCancel={() => setHeld(false)}
         onPointerLeave={() => setHeld(false)}
-        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
+        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden no-scrollbar px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 [@media(hover:hover)_and_(pointer:fine)]:overflow-x-hidden"
       >
         {ads.map((ad, i) => (
           <Link
@@ -112,6 +173,17 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
           </Link>
         ))}
       </div>
+      {ads.length > 1 && (
+        <>
+          <button type="button" aria-label="Previous ad" onClick={() => step(-1)} className={`${arrow} left-3`}>
+            <ChevronLeft className="-ml-0.5 h-5 w-5" aria-hidden />
+          </button>
+          <button type="button" aria-label="Next ad" onClick={() => step(1)} className={`${arrow} right-3`}>
+            <ChevronRight className="-mr-0.5 h-5 w-5" aria-hidden />
+          </button>
+        </>
+      )}
+      </div>
 
       {ads.length > 1 && (
         <div className="mt-3 flex items-center justify-center gap-1.5">
@@ -127,7 +199,7 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
                   <span
                     // Re-keyed per slide so the fill restarts from empty.
                     key={`fill-${index}`}
-                    onAnimationEnd={() => scrollToSlide((index + 1) % ads.length)}
+                    onAnimationEnd={() => step(1)}
                     style={{
                       animation: `pp-ad-fill ${SLIDE_MS}ms linear forwards`,
                       animationPlayState: held || away ? "paused" : "running",

@@ -1,6 +1,6 @@
 /**
  * The booking a player was in the middle of, per arena: court, plan, date,
- * time, players, offer and payment method. Kept on the device for 2 days so
+ * time, players and payment method (never an offer: those are applied by hand). Kept on the device for 2 days so
  * leaving the page (or the app) and coming back picks up where they left off.
  */
 export type PayMethod = "upi" | "card" | "netbanking";
@@ -11,7 +11,6 @@ export type BookingDraft = {
   date: string;
   startHour: number;
   players: number;
-  coupon: string | null;
   method: PayMethod;
   savedAt: number;
 };
@@ -45,10 +44,4 @@ export function saveBookingDraft(venueId: string, draft: Omit<BookingDraft, "sav
   } catch {
     // Storage blocked: the booking still works, it just won't be remembered.
   }
-}
-
-/** After a booking goes through, forget the offer so it isn't re-used by mistake. */
-export function clearDraftCoupon(venueId: string) {
-  const d = readBookingDraft(venueId);
-  if (d) saveBookingDraft(venueId, { ...d, coupon: null });
 }

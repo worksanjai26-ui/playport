@@ -4,7 +4,7 @@ import { useState } from "react";
 import { LikeIcon } from "@/components/ui/toggle-icon";
 import { toggleLikedVenue, useLikedVenueIds } from "@/lib/liked-venues";
 
-/** Like an arena, on its own page. The heart pops once when you like it. */
+/** Like an arena, on its own page. The heart fills up when you like it. */
 export function LikeVenueButton({ venueId, venueName, className = "" }: { venueId: string; venueName: string; className?: string }) {
   const liked = useLikedVenueIds().includes(venueId);
   const [pops, setPops] = useState(0);

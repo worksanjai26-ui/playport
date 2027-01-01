@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Camera, Check, Image as ImageIcon, SwitchCamera, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 import { lockScroll } from "@/lib/lock-scroll";
 
-/** `file` is null for one of PlayPort's own photos, which is already online at `url`. */
 export interface PickedPhoto {
   url: string;
-  file: File | null;
+  file: File;
 }
 
 /**
@@ -20,12 +19,10 @@ export interface PickedPhoto {
  */
 export function PhotoPicker({
   title = "Add a photo",
-  presets = [],
   onClose,
   onPick,
 }: {
   title?: string;
-  presets?: { label: string; url: string }[];
   onClose: () => void;
   onPick: (photo: PickedPhoto) => void;
 }) {
@@ -34,6 +31,7 @@ export function PhotoPicker({
   const [chosen, setChosen] = useState<PickedPhoto | null>(null);
   const [camera, setCamera] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dropping, setDropping] = useState(false);
   const galleryRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   /** Addresses of the photos in the grid, freed on closing; the one you use is kept. */
@@ -65,6 +63,30 @@ export function PhotoPicker({
     setChosen(fresh[0]);
   }
 
+  function closeCamera() {
+    setCamera(false);
+    // So the keyboard (Esc, Tab) carries on from this screen.
+    panelRef.current?.focus({ preventScroll: true });
+  }
+
+  /** Photos dropped or pasted from a laptop's file manager. */
+  function take(files: File[]) {
+    if (files.length === 0) return;
+    if (camera) closeCamera();
+    add(files);
+  }
+  const onPaste = useEffectEvent((e: ClipboardEvent) => {
+    const files = [...(e.clipboardData?.files ?? [])];
+    if (files.length === 0) return;
+    e.preventDefault();
+    take(files);
+  });
+  useEffect(() => {
+    const listen = (e: ClipboardEvent) => onPaste(e);
+    window.addEventListener("paste", listen);
+    return () => window.removeEventListener("paste", listen);
+  }, []);
+
   const tile = "relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand cursor-pointer";
   const picture = (p: PickedPhoto, label: string) => {
     const on = chosen?.url === p.url;
@@ -91,8 +113,25 @@ export function PhotoPicker({
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
         e.stopPropagation();
-        if (camera) setCamera(false);
+        if (camera) closeCamera();
         else onClose();
+      }}
+      // A photo already on this screen isn't a new one.
+      onDragStart={(e) => e.preventDefault()}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        // Without this the browser opens the photo and leaves PlayPort.
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+        setDropping(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDropping(false);
+        take([...e.dataTransfer.files]);
       }}
     >
       <div
@@ -101,7 +140,10 @@ export function PhotoPicker({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="animate-fade-up relative flex h-full w-full flex-col overflow-hidden bg-background text-black outline-none sm:h-[min(760px,100%)] sm:max-w-md sm:rounded-3xl"
+        className={`animate-fade-up relative flex h-full w-full flex-col overflow-hidden bg-background text-black outline-none sm:h-[min(620px,100%)] sm:max-w-md sm:rounded-3xl ${
+          // Laptops: the camera gets a wide window in the shape of its picture, as big as the screen allows.
+          camera ? "md:landscape:aspect-video md:landscape:h-auto md:landscape:w-[min(1280px,100%,calc((100dvh-2rem)*16/9))] md:landscape:max-w-none" : ""
+        }`}
       >
         <header className="grid shrink-0 grid-cols-[44px_1fr_44px] items-center px-3 pt-[calc(0.375rem+env(safe-area-inset-top,0px))] pb-1.5 sm:pt-3">
           <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-zinc-200/70 cursor-pointer">
@@ -110,16 +152,25 @@ export function PhotoPicker({
           <h2 className="truncate text-center text-[17px] font-bold">{title}</h2>
         </header>
 
-        <div className="mx-4 flex h-[38%] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-zinc-200/70">
+        <div className="relative mx-4 flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl bg-zinc-200/70">
+          {dropping && (
+            // Laid on top: swapping what is under the pointer would hide the moment the photo is dragged away.
+            <p className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl border-2 border-dashed border-brand bg-brand-tint px-8 text-center text-sm font-semibold">
+              Drop the photo to add it
+            </p>
+          )}
           {chosen ? (
             // eslint-disable-next-line @next/next/no-img-element -- a photo straight from the phone
             <img src={chosen.url} alt="The photo you picked" className="h-full w-full object-contain" />
           ) : (
-            <p className="px-8 text-center text-sm text-zinc-600">Take a photo, or pick one from your gallery.</p>
+            <p className="px-8 text-center text-sm text-zinc-600">
+              Take a photo, or pick one from your gallery.
+              <span className="mt-1 hidden [@media(hover:hover)_and_(pointer:fine)]:block">You can also drag a photo here or paste it.</span>
+            </p>
           )}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-4">
+        <div className="max-h-[45%] shrink-0 overflow-y-auto overscroll-contain px-4 pt-4 pb-4">
           {error && (
             <p role="alert" className="mb-3 text-sm font-medium text-red-700">
               {error}
@@ -149,12 +200,6 @@ export function PhotoPicker({
               e.target.value = "";
             }}
           />
-          {presets.length > 0 && (
-            <>
-              <h3 className="mt-5 mb-2 text-sm font-semibold">PlayPort photos</h3>
-              <ul className="grid grid-cols-3 gap-2">{presets.map((p) => picture({ url: p.url, file: null }, p.label))}</ul>
-            </>
-          )}
         </div>
 
         <div className="shrink-0 border-t border-black/10 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -176,9 +221,9 @@ export function PhotoPicker({
 
         {camera && (
           <CameraView
-            onClose={() => setCamera(false)}
+            onClose={closeCamera}
             onShot={(file) => {
-              setCamera(false);
+              closeCamera();
               add([file]);
             }}
           />
@@ -191,6 +236,8 @@ export function PhotoPicker({
 
 function CameraView({ onClose, onShot }: { onClose: () => void; onShot: (file: File) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
+  const taken = useRef(false);
   const [facing, setFacing] = useState<"environment" | "user">("environment");
   const [ready, setReady] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -226,18 +273,43 @@ function CameraView({ onClose, onShot }: { onClose: () => void; onShot: (file: F
 
   function shoot() {
     const video = videoRef.current;
-    if (!video?.videoWidth) return;
+    if (!ready || taken.current || !video?.videoWidth) return;
+    taken.current = true;
     const canvas = document.createElement("canvas");
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     canvas.getContext("2d")?.drawImage(video, 0, 0);
-    canvas.toBlob((b) => b && onShot(new File([b], `photo-${Date.now()}.jpg`, { type: "image/jpeg" })), "image/jpeg", 0.92);
+    canvas.toBlob(
+      (b) => {
+        if (b) onShot(new File([b], `photo-${Date.now()}.jpg`, { type: "image/jpeg" }));
+        else taken.current = false;
+      },
+      "image/jpeg",
+      0.92
+    );
   }
 
-  const round = "flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 cursor-pointer";
+  // Enter takes the photo, unless another button here was reached with Tab.
+  const onEnter = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key !== "Enter" || problem) return;
+    if (document.activeElement instanceof HTMLButtonElement && viewRef.current?.contains(document.activeElement)) {
+      if (!document.activeElement.hasAttribute("data-shutter")) return;
+    }
+    e.preventDefault();
+    // Still held down from opening the camera.
+    if (!e.repeat) shoot();
+  });
+  useEffect(() => {
+    viewRef.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => onEnter(e);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+
+  const round = "flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 md:landscape:bg-black/45 md:landscape:hover:bg-black/60 cursor-pointer";
   return (
-    <div className="absolute inset-0 flex flex-col bg-[#141418] text-white">
-      <div className="px-3 pt-[calc(0.375rem+env(safe-area-inset-top,0px))] pb-1.5 sm:pt-3">
+    <div ref={viewRef} tabIndex={-1} className="absolute inset-0 flex flex-col bg-[#141418] text-white outline-none">
+      <div className="px-3 pt-[calc(0.375rem+env(safe-area-inset-top,0px))] pb-1.5 sm:pt-3 md:landscape:absolute md:landscape:top-1 md:landscape:left-1 md:landscape:z-1">
         <button type="button" onClick={onClose} aria-label="Close camera" className={round}>
           <X className="h-5 w-5" aria-hidden />
         </button>
@@ -263,10 +335,13 @@ function CameraView({ onClose, onShot }: { onClose: () => void; onShot: (file: F
         )}
       </div>
       {!problem && (
-        <div className="grid grid-cols-3 items-center justify-items-center px-6 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-          <span aria-hidden />
+        <div className="grid grid-cols-3 items-center justify-items-center px-6 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:landscape:absolute md:landscape:inset-x-0 md:landscape:bottom-0">
+          <span className="invisible justify-self-start rounded-full bg-black/45 px-3.5 py-2 text-[13px] font-medium md:landscape:[@media(hover:hover)]:visible">
+            Press Enter to take the photo
+          </span>
           <button
             type="button"
+            data-shutter
             onClick={shoot}
             disabled={!ready}
             aria-label="Take photo"
@@ -279,6 +354,7 @@ function CameraView({ onClose, onShot }: { onClose: () => void; onShot: (file: F
             onClick={() => {
               setReady(false);
               setFacing((f) => (f === "user" ? "environment" : "user"));
+              viewRef.current?.focus({ preventScroll: true }); // so Enter takes the photo, not another switch
             }}
             aria-label="Switch camera"
             className={round}

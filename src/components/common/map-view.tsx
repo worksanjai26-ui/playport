@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { mapStyle } from "@/lib/map-style";
 
 export interface MapMarker {
   id: string;
@@ -21,8 +22,7 @@ interface MapViewProps {
   heightClass?: string;
 }
 
-/** OpenFreeMap vector tiles (free, no key) drawn with MapLibre. */
-const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+const isDark = () => document.documentElement.classList.contains("dark");
 
 function escapeHtml(text: string) {
   return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -30,7 +30,7 @@ function escapeHtml(text: string) {
 
 /**
  * Venue map: orange price pins; tapping one opens a small card with the
- * venue's name and a link. Fits all pins on load. Two-finger / ctrl-scroll
+ * venue's name and a link. Pins that would cover each other shrink to dots until you zoom in. Fits all pins on load. Two-finger / ctrl-scroll
  * to zoom so the page still scrolls past it.
  *
  * The map (270 KB) is only fetched and drawn when it is about to come on screen, so a map that is
@@ -65,17 +65,21 @@ export function MapView({
     if (!near) return;
     let map: import("maplibre-gl").Map | null = null;
     let cancelled = false;
+    let themeWatch: MutationObserver | null = null;
 
     (async () => {
-      const maplibre = await import("maplibre-gl");
+      let dark = isDark();
+      const [maplibre, style] = await Promise.all([import("maplibre-gl"), mapStyle(dark)]);
       if (cancelled || !containerRef.current) return;
 
       map = new maplibre.Map({
         container: containerRef.current,
-        style: STYLE_URL,
+        style,
         center: [centerLng, centerLat],
         zoom,
         cooperativeGestures: true,
+        dragRotate: false,
+        pitchWithRotate: false,
         attributionControl: { compact: true },
       });
       map.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
@@ -88,29 +92,55 @@ export function MapView({
         if (!map?.isStyleLoaded() && /style/i.test(String(e.error?.message ?? ""))) setFailed(true);
       });
 
+      themeWatch = new MutationObserver(() => {
+        if (isDark() === dark) return;
+        dark = isDark();
+        mapStyle(dark).then((next) => !cancelled && map?.setStyle(next)).catch(() => {});
+      });
+      themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
+      const pins: { el: HTMLElement; at: [number, number]; width: number }[] = [];
       const bounds = new maplibre.LngLatBounds();
       for (const m of markers) {
         const pin = document.createElement("button");
         pin.type = "button";
         pin.className = "playport-map-pin";
-        pin.textContent = m.priceLabel ?? m.title;
+        const label = document.createElement("span");
+        label.textContent = m.priceLabel ?? m.title;
+        pin.append(label);
         pin.setAttribute("aria-label", `${m.title}${m.priceLabel ? `, from ${m.priceLabel}` : ""}`);
 
-        const popup = new maplibre.Popup({ offset: 18, closeButton: false, maxWidth: "240px" }).setHTML(
+        const popup = new maplibre.Popup({ offset: 34, closeButton: false, maxWidth: "240px" }).setHTML(
           `<div class="playport-map-card">
             <strong>${escapeHtml(m.title)}</strong>
             ${m.subtitle ? `<span>${escapeHtml(m.subtitle)}</span>` : ""}
             ${m.href ? `<a href="${escapeHtml(m.href)}">View arena</a>` : ""}
           </div>`,
         );
-        new maplibre.Marker({ element: pin }).setLngLat([m.longitude, m.latitude]).setPopup(popup).addTo(map);
+        popup.on("open", () => pin.toggleAttribute("data-open", true));
+        popup.on("close", () => pin.toggleAttribute("data-open", false));
+        new maplibre.Marker({ element: pin, anchor: "bottom" }).setLngLat([m.longitude, m.latitude]).setPopup(popup).addTo(map);
         bounds.extend([m.longitude, m.latitude]);
+        pins.push({ el: pin, at: [m.longitude, m.latitude], width: label.offsetWidth });
       }
-      if (markers.length > 1) map.fitBounds(bounds, { padding: 48, maxZoom: 14, duration: 0 });
+      // The first arenas in the list keep their price; one that would cover them becomes a dot.
+      const tidy = () => {
+        const kept: { x: number; y: number; width: number }[] = [];
+        for (const p of pins) {
+          const { x, y } = map!.project(p.at);
+          const covered = kept.some((k) => Math.abs(k.x - x) < (k.width + p.width) / 2 + 2 && Math.abs(k.y - y) < 32);
+          p.el.toggleAttribute("data-dot", covered);
+          if (!covered) kept.push({ x, y, width: p.width });
+        }
+      };
+      map.on("zoom", tidy);
+      if (markers.length > 1) map.fitBounds(bounds, { padding: { top: 56, bottom: 48, left: 44, right: 76 }, maxZoom: 14, duration: 0 });
+      tidy();
     })().catch(() => setFailed(true));
 
     return () => {
       cancelled = true;
+      themeWatch?.disconnect();
       map?.remove();
     };
   }, [near, centerLat, centerLng, zoom, markers]);

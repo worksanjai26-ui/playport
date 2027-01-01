@@ -45,6 +45,7 @@ export function PageLoading() {
   if (path === "/profile") return <ProfileSkeleton />;
   if (path === "/bookings") return <BookingsSkeleton />;
   if (path === "/wallet") return <WalletSkeleton />;
+  if (path === "/settings/blocked") return <FollowsSkeleton />;
   if (path === "/settings") return <SettingsSkeleton />;
   if (path === "/categories") return <SportsSkeleton />;
   if (path === "/about") return <AboutSkeleton />;

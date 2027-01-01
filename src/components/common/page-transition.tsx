@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, ViewTransition } from "react";
 import { usePathname } from "next/navigation";
+import { revealBelowSearch } from "@/lib/close-search";
 import { announceNavigation, savedScroll, skipEntrances } from "@/lib/go-back";
 
 /**
@@ -31,22 +32,18 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     // Going back, or to a tab, then returns to where you left it.
     announceNavigation();
 
-    // Closed a search with the phone's own Back button: the page still comes up from the bottom.
+    // Closed a search with the phone's own Back button: the page still comes down from below the bar.
     const closedSearch = popped && lastPath.endsWith("/search") && !document.documentElement.dataset.nav;
     popped = false;
     lastPath = pathname;
-    if (!closedSearch || !page.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!closedSearch) return;
     window.scrollTo({ top: savedScroll(), behavior: "instant" });
     skipEntrances();
-    const top = page.current.getBoundingClientRect().top;
-    page.current.animate(
-      [{ clipPath: `inset(${Math.max(0, window.innerHeight - top)}px 0 0)` }, { clipPath: `inset(${Math.max(0, -top)}px 0 0)` }],
-      { duration: 280, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }
-    );
+    revealBelowSearch(page.current);
   }, [pathname]);
   return (
     <ViewTransition key={pathname} enter={PUSH} exit={PUSH} default="none">
-      <div ref={page} className="flex-1 bg-background">{children}</div>
+      <div ref={page} data-page className="flex-1 bg-background">{children}</div>
     </ViewTransition>
   );
 }

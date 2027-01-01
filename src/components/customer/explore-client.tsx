@@ -2,20 +2,20 @@
 
 import { SectionHeader } from "@/components/ui/section-header";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CardRow } from "@/components/ui/card-row";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { readPlace, setPlace, useReady } from "@/lib/place";
 import { requestGpsLocation, saveLocation } from "@/lib/location/saved";
 import { sortVenues } from "@/lib/venue-sort";
 import { SortChip, SortSheet } from "@/components/customer/sort-sheet";
+import { applyFilters, countActive, FilterChip, FilterSheet } from "@/components/customer/filter-sheet";
 import {
   LayoutList,
   LocateFixed,
   Map as MapIcon,
   Search,
   ShieldCheck,
-  SlidersHorizontal,
-  Star,
   X,
 } from "lucide-react";
 import { VenueCard } from "@/components/customer/venue-card";
@@ -27,84 +27,18 @@ import {
   readExplore,
   saveExploreMemory,
   writeExplore,
-  type BookingMode,
   type Filters,
   type SortKey,
 } from "@/lib/explore-filters";
 import { MapView } from "@/components/common/map-view";
-import { BottomSheet, Chip } from "@/components/ui/bottom-sheet";
+import { Chip } from "@/components/ui/bottom-sheet";
 import { useReflow } from "@/hooks/use-reflow";
 import { Button } from "@/components/ui/button";
-import { CHENNAI_LOCALITIES, DISTANCE_OPTIONS_KM, haversineDistanceKm } from "@/lib/location/chennai";
+import { CHENNAI_LOCALITIES } from "@/lib/location/chennai";
 import type { Category, VenueSummary } from "@/types";
-import { forgivingFilter, suggestCorrection } from "@/lib/search/forgiving";
+import { suggestCorrection } from "@/lib/search/forgiving";
 
 type SheetKey = "filters" | "sort" | null;
-
-const PRICE_OPTIONS = [
-  { value: ANY_PRICE, label: "Any price" },
-  { value: 400, label: "Under ₹400" },
-  { value: 700, label: "Under ₹700" },
-  { value: 1200, label: "Under ₹1,200" },
-];
-const RATING_OPTIONS = [0, 4.0, 4.5, 4.8];
-const BOOKING_MODES: { key: BookingMode; label: string }[] = [
-  { key: "ALL", label: "Any" },
-  { key: "INSTANT", label: "Instant confirm" },
-  { key: "APPROVAL_REQUIRED", label: "Owner approval" },
-];
-
-type VenueWithDistance = VenueSummary & { distance_km: number | null };
-
-function localityCentre(locality: string) {
-  if (!locality || locality === "All Cities") return null;
-  const found = CHENNAI_LOCALITIES.find((l) => l.name.toLowerCase().includes(locality.toLowerCase()));
-  return found ? { lat: found.latitude, lng: found.longitude } : null;
-}
-
-/** Applies the search text and filters (not the sort). Pure, so the sheet can count "what if". */
-function applyFilters(venues: VenueSummary[], f: Filters, query: string, { strict = false } = {}): VenueWithDistance[] {
-  const centre = f.coords ?? localityCentre(f.locality);
-  let list: VenueWithDistance[] = venues.map((v) => ({
-    ...v,
-    distance_km: centre ? haversineDistanceKm(centre.lat, centre.lng, v.latitude, v.longitude) : v.distance_km ?? null,
-  }));
-  if (query.trim()) {
-    list = forgivingFilter(list, query, (v) => [v.name, v.locality, v.category_name, v.city, v.description]);
-  }
-  const tile = EXPLORE_SPORTS_TILES.find((t) => t.id === f.sport);
-  if (tile && tile.id !== "all") {
-    list = list.filter((v) => v.category_slug === tile.categorySlug);
-    if (tile.searchHint) {
-      const hint = tile.searchHint.toLowerCase();
-      const hinted = list.filter((v) => `${v.name} ${v.description} ${v.category_name}`.toLowerCase().includes(hint));
-      if (hinted.length > 0) list = hinted;
-    }
-  }
-  if (f.locality !== "All Cities" && !f.coords) {
-    const loc = f.locality.toLowerCase().split(",")[0].trim();
-    list = list.filter((v) => v.locality.toLowerCase().includes(loc) || v.city.toLowerCase().includes(loc));
-  }
-  if (f.mode !== "ALL") list = list.filter((v) => v.booking_mode === f.mode);
-  list = list.filter((v) => v.starting_price <= f.maxPrice && v.average_rating >= f.minRating);
-  if (f.coords) {
-    const inRange = list.filter((v) => (v.distance_km ?? 999) <= f.radiusKm);
-    // Further away than that from every arena: show them anyway, and the screen says so.
-    if (strict || inRange.length > 0) list = inRange;
-  }
-  return list;
-}
-
-function countActive(f: Filters) {
-  return (
-    (f.sport !== "all" ? 1 : 0) +
-    (f.locality !== "All Cities" && !f.coords ? 1 : 0) +
-    (f.maxPrice !== ANY_PRICE ? 1 : 0) +
-    (f.minRating > 0 ? 1 : 0) +
-    (f.mode !== "ALL" ? 1 : 0) +
-    (f.coords ? 1 : 0)
-  );
-}
 
 interface ExploreClientProps {
   initialVenues: VenueSummary[];
@@ -124,8 +58,6 @@ export function ExploreClient({
   const [query, setQuery] = useState(initialQuery);
   const [filters, setFilters] = useState<Filters>({ ...DEFAULT_FILTERS, ...initialFilters });
   const [sort, setSort] = useState<SortKey>(initialSort);
-  // The Filters sheet edits a draft; "Show N venues" applies it, closing discards it.
-  const [draft, setDraft] = useState<Filters>(filters);
   const [view, setView] = useState<"list" | "map">("list");
   const [sheet, setSheet] = useState<SheetKey>(null);
   const [gpsError, setGpsError] = useState<string | null>(null);
@@ -157,13 +89,10 @@ export function ExploreClient({
     saveExploreMemory(next);
   }, [started, query, filters, sort, view]);
 
-  function openFilters() {
-    setDraft(filters);
-    setSheet("filters");
-  }
+  const openFilters = () => setSheet("filters");
   const closeSheet = () => setSheet(null);
 
-  function detectGps(onDone?: (c: { lat: number; lng: number }) => void) {
+  function detectGps() {
     setGpsError(null);
     setLocating(true);
     requestGpsLocation()
@@ -171,7 +100,6 @@ export function ExploreClient({
         const c = { lat: loc.lat, lng: loc.lng };
         setLocating(false);
         saveLocation(loc);
-        if (onDone) return onDone(c);
         setFilters((f) => ({ ...f, coords: c }));
         showSorted("nearest");
       })
@@ -198,9 +126,6 @@ export function ExploreClient({
   );
   // Cards glide to their new spots when filters, search or sort change.
   const reflowRef = useReflow<HTMLDivElement>(filteredVenues.map((v) => v.id).join(","), sort);
-  const draftCount = useMemo(() => applyFilters(initialVenues, draft, query).length, [initialVenues, draft, query]);
-  /** How many venues the draft would show with one field changed. */
-  const countIf = (patch: Partial<Filters>) => applyFilters(initialVenues, { ...draft, ...patch }, query, { strict: true }).length;
 
   const correction = useMemo(() => {
     if (!query.trim()) return null;
@@ -224,7 +149,6 @@ export function ExploreClient({
     return [...bySlug.values()].sort((a, b) => (order.get(a.slug) ?? 99) - (order.get(b.slug) ?? 99));
   }, [filteredVenues, categories]);
 
-  const activeCount = countActive(filters);
   /** Near me is on, but every arena is outside the chosen distance. */
   const farAway = Boolean(filters.coords) && filteredVenues.length > 0 && filteredVenues.every((v) => (v.distance_km ?? 999) > filters.radiusKm);
   const sportTile = EXPLORE_SPORTS_TILES.find((t) => t.id === filters.sport);
@@ -313,17 +237,10 @@ export function ExploreClient({
 
       {/* Filter bar under the search: just Sort, Filters and Map/List, sharing one line. These controls
           belong together, so they sit close: 12px under the search, 8px between the two rows. */}
-      <div className="sticky-under-header sticky z-30 -mx-4 -mt-2.5 mb-0 bg-background/85 px-4 pt-1.5 pb-2 backdrop-blur-xl sm:-mx-6 sm:px-6">
+      <div className="sticky-under-header sticky z-[41] -mx-4 -mt-2.5 mb-0 px-4 pt-1.5 pb-2 sm:-mx-6 sm:px-6">
         <div className="grid grid-cols-[repeat(3,auto)] gap-2 sm:flex sm:items-center [&_button]:w-full [&_button]:justify-center [&_button]:px-2.5 [&_button]:whitespace-nowrap max-[339px]:[&_button]:gap-1 max-[339px]:[&_button]:px-2 sm:[&_button]:w-auto sm:[&_button]:px-4">
           <SortChip sort={sort} onClick={() => setSheet("sort")} />
-          <Chip selected={activeCount > 0} onClick={openFilters}>
-            <SlidersHorizontal className="lift-go h-4 w-4" /> Filters
-            {activeCount > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold text-brand">
-                {activeCount}
-              </span>
-            )}
-          </Chip>
+          <FilterChip count={countActive(filters)} onClick={openFilters} />
           <span className="lg:hidden">
             <Chip selected={view === "map"} onClick={() => setView(view === "map" ? "list" : "map")}>
               {view === "map" ? <LayoutList className="h-4 w-4" /> : <MapIcon className="h-4 w-4" />}
@@ -426,7 +343,7 @@ export function ExploreClient({
       )}
 
       {/* Results */}
-      <div className="lg:grid lg:grid-cols-12 lg:gap-6">
+      <div className="lg:grid lg:grid-cols-12 lg:gap-3">
         <div className={`lg:col-span-7 ${view === "map" ? "hidden lg:block" : ""}`}>
           {filteredVenues.length === 0 ? (
             <div className="rounded-2xl border border-black/10 bg-white p-6 text-center sm:p-8">
@@ -470,13 +387,13 @@ export function ExploreClient({
                     title={group.name}
                     href={`/arenas/${group.slug}${sort === "popular" ? "" : `?sort=${sort}`}`}
                   />
-                  <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
+                  <CardRow label={group.name} className="pb-1 lg:mx-0 lg:scroll-px-0 lg:px-0">
                     {group.venues.map((venue) => (
                       <div key={venue.id} data-reflow={venue.id} className="peek-card shrink-0 snap-start sm:w-[46%] lg:w-[300px]">
                         <VenueCard venue={venue} />
                       </div>
                     ))}
-                  </div>
+                  </CardRow>
                 </section>
               ))}
             </div>
@@ -495,131 +412,7 @@ export function ExploreClient({
       {/* Sort */}
       <SortSheet open={sheet === "sort"} sort={sort} onPick={pickSort} onClose={closeSheet} />
 
-      {/* Filters: changes are a draft until "Show N arenas" */}
-      <BottomSheet
-        open={sheet === "filters"}
-        onClose={closeSheet}
-        title="Filters"
-        footer={
-          <div className="flex gap-3">
-            <Button type="button" variant="outline" className="h-12 flex-1" onClick={() => setDraft(DEFAULT_FILTERS)}>
-              Clear filters
-            </Button>
-            <Button
-              type="button"
-              variant="accent"
-              className="h-12 flex-[2]"
-              onClick={() => {
-                setFilters(draft);
-                closeSheet();
-              }}
-            >
-              {draftCount === 0 ? "No arenas match" : `Show ${draftCount} ${draftCount === 1 ? "arena" : "arenas"}`}
-            </Button>
-          </div>
-        }
-      >
-        <div className="space-y-6 py-1">
-          <FilterGroup title="Sport">
-            {EXPLORE_SPORTS_TILES.map((t) => (
-              <CountChip key={t.id} selected={draft.sport === t.id} count={countIf({ sport: t.id })} onClick={() => setDraft({ ...draft, sport: t.id })}>
-                {t.id === "all" ? "All sports" : t.label}
-              </CountChip>
-            ))}
-          </FilterGroup>
-
-          <FilterGroup title="Price per hour">
-            {PRICE_OPTIONS.map((o) => (
-              <CountChip key={o.value} selected={draft.maxPrice === o.value} count={countIf({ maxPrice: o.value })} onClick={() => setDraft({ ...draft, maxPrice: o.value })}>
-                {o.label}
-              </CountChip>
-            ))}
-          </FilterGroup>
-
-          <FilterGroup title="Rating">
-            {RATING_OPTIONS.map((r) => (
-              <CountChip key={r} selected={draft.minRating === r} count={countIf({ minRating: r })} onClick={() => setDraft({ ...draft, minRating: r })}>
-                {r === 0 ? (
-                  "Any rating"
-                ) : (
-                  <>
-                    {r}+ <Star className="h-3.5 w-3.5 fill-brand text-brand" />
-                  </>
-                )}
-              </CountChip>
-            ))}
-          </FilterGroup>
-
-          <FilterGroup title="Booking">
-            {BOOKING_MODES.map((m) => (
-              <CountChip key={m.key} selected={draft.mode === m.key} count={countIf({ mode: m.key })} onClick={() => setDraft({ ...draft, mode: m.key })}>
-                {m.key === "INSTANT" && <ShieldCheck className="h-3.5 w-3.5 text-zinc-500" />}
-                {m.label}
-              </CountChip>
-            ))}
-          </FilterGroup>
-
-          <FilterGroup title="Area">
-            {CHENNAI_LOCALITIES.map((l) => (
-              <CountChip
-                key={l.name}
-                selected={draft.locality === l.name && !draft.coords}
-                count={countIf({ locality: l.name, coords: null })}
-                onClick={() => setDraft({ ...draft, locality: l.name, coords: null })}
-              >
-                {l.name === "All Cities" ? "All areas" : l.name.replace(", Chennai", "")}
-              </CountChip>
-            ))}
-          </FilterGroup>
-
-          <FilterGroup title="Distance" hint={draft.coords ? undefined : "Needs your location. We only use it to sort arenas by distance."}>
-            {draft.coords ? (
-              DISTANCE_OPTIONS_KM.map((d) => (
-                <CountChip key={d} selected={draft.radiusKm === d} count={countIf({ radiusKm: d })} onClick={() => setDraft({ ...draft, radiusKm: d })}>
-                  Within {d} km
-                </CountChip>
-              ))
-            ) : (
-              <Button type="button" variant="outline" loading={locating} onClick={() => detectGps((c) => setDraft((d) => ({ ...d, coords: c })))}>
-                {!locating && <LocateFixed className="h-4 w-4" />}
-                {locating ? "Finding you…" : "Use my location"}
-              </Button>
-            )}
-          </FilterGroup>
-        </div>
-      </BottomSheet>
+      <FilterSheet open={sheet === "filters"} venues={initialVenues} query={query} filters={filters} onApply={setFilters} onClose={closeSheet} />
     </div>
-  );
-}
-
-function CountChip({
-  selected,
-  count,
-  onClick,
-  children,
-}: {
-  selected: boolean;
-  count: number;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <Chip selected={selected} onClick={onClick}>
-      {children}
-      <span className={`tabular-nums text-xs font-medium ${selected ? "opacity-80" : count === 0 ? "text-zinc-400" : "text-zinc-500"}`}>
-        {count}
-      </span>
-    </Chip>
-  );
-}
-
-function FilterGroup({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <section>
-      <h3 className="text-sm font-bold text-black">{title}</h3>
-      {hint && <p className="mt-0.5 text-xs text-zinc-500">{hint}</p>}
-      {/* 16px between items, 24px between groups. */}
-      <div className="mt-3 flex flex-wrap gap-2">{children}</div>
-    </section>
   );
 }

@@ -6,12 +6,13 @@ import { getCategories, searchVenues } from "@/services/venue.service";
 import { getViewer } from "@/services/viewer.service";
 import { homeHeadline } from "@/lib/home-headline";
 import { gamesThisMonth } from "@/lib/play-streak";
+import { getReferralBonuses } from "@/services/referral.service";
 import { buildWallet } from "@/lib/wallet";
 import type { RateableBooking } from "@/components/customer/rate-last-game";
 
 export default async function CustomerHomePage() {
   const { demo, realUserId, user } = await getViewer();
-  const [{ categories }, { venues }, { items: feedItems }, bookings] =
+  const [{ categories }, { venues }, { items: feedItems }, bookings, bonuses] =
     await Promise.all([
       getCategories(),
       searchVenues({ sort: "popular" }),
@@ -19,6 +20,7 @@ export default async function CustomerHomePage() {
       realUserId
         ? getCustomerBookings(realUserId)
         : Promise.resolve(demo ? DEMO_BOOKINGS : []),
+      getReferralBonuses(realUserId),
     ]);
 
   // "Book again": distinct venues from past bookings, most recent first.
@@ -64,7 +66,7 @@ export default async function CustomerHomePage() {
       bookAgainVenues={bookAgainVenues}
       popularVenues={venues.slice(0, 8)}
       venues={venues}
-      wallet={buildWallet(bookings)}
+      wallet={buildWallet(bookings, new Date(), bonuses)}
       gamesPlayed={gamesThisMonth(bookings)}
       rateBooking={rateBooking}
       playerName={user?.fullName ?? ""}

@@ -197,7 +197,7 @@ export function PostsSkeleton() {
 /** The switch, then a row per chat. Laptops also show the empty chat beside the list. */
 export function MessagesSkeleton() {
   return (
-    <Shell className="max-w-6xl pt-1 pb-5 lg:pt-5">
+    <Shell className="messages-page max-w-7xl pt-1 pb-5 lg:pt-5">
       <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
         <div className="md:col-span-5">
           <TabsAndSearch />
@@ -213,7 +213,7 @@ export function MessagesSkeleton() {
             ))}
           </div>
         </div>
-        <Bar className="hidden h-[70vh] rounded-2xl! md:col-span-7 md:block" />
+        <Bar className="hidden h-(--chat-h) min-h-[360px] rounded-3xl! md:col-span-7 md:block" />
       </div>
     </Shell>
   );
@@ -415,7 +415,7 @@ export function WalletSkeleton() {
 
 export function BookingsSkeleton() {
   return (
-    <Shell className="max-w-5xl pt-2 pb-10 lg:pt-6">
+    <Shell className="beside-back-tight max-w-5xl pt-2 pb-10 lg:pt-6">
       <div className="flex items-center justify-between">
         <Bar className="h-4 w-36" />
         <Bar className="h-11 w-44 rounded-full!" />
@@ -434,7 +434,7 @@ export function BookingsSkeleton() {
 
 export function SportsSkeleton() {
   return (
-    <Shell className="max-w-7xl pt-2 pb-8 lg:pt-6">
+    <Shell className="beside-back max-w-7xl pt-2 pb-8 lg:pt-6">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
         {times(8).map((i) => (
           <div key={i} className={`overflow-hidden ${card}`}>
@@ -452,7 +452,7 @@ export function SportsSkeleton() {
 
 export function ArenasSkeleton() {
   return (
-    <Shell className="max-w-7xl pt-2.5 pb-8 lg:pt-6">
+    <Shell className="beside-back max-w-7xl pt-2.5 pb-8 lg:pt-6">
       <Bar className="mb-3 h-10 w-24" />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {times(8).map((i) => (
@@ -498,7 +498,7 @@ export function AboutSkeleton() {
 /** Arena page: name and rating first, then the photos. */
 export function VenueSkeleton() {
   return (
-    <Shell className="max-w-7xl pt-2 pb-28 lg:pt-6">
+    <Shell className="beside-back max-w-7xl pt-2 pb-28 lg:pt-6">
       <Bar className="h-4 w-32" />
       <div className="mt-2 flex items-start justify-between gap-3">
         <div className="flex-1 space-y-2">

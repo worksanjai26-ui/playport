@@ -119,7 +119,7 @@ export function OffersSection({
                 <Link
                   href={feedHref(offer)}
                   className="relative z-[2]"
-                  // The code goes with them, so checkout fills it in.
+                  // Checkout lists this offer first, ready to apply.
                   onClick={() => offer.promo_code && saveClaimedCode(offer.promo_code)}
                 >
                   <Button variant="accent" size="sm" className="h-11 lg:h-9">

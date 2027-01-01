@@ -4,8 +4,50 @@ import { getAuthenticatedUser, hasRole } from "@/services/auth.service";
 import { createBookingHold, getCustomerBookings } from "@/services/booking.service";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { getReferralBonuses } from "@/services/referral.service";
 import { evaluateCoupon, findCoupon } from "@/lib/coupons";
+import { bookingFees, COUNTED_STATUSES } from "@/lib/fees";
 import { buildWallet, coinsUsable } from "@/lib/wallet";
+
+const PRICE_PROBLEM = "We couldn't work out the price just now. No money was taken. Try again in a minute.";
+
+/** How many bookings the player already made, counted here so the browser can't claim to be new. */
+async function countPastBookings(customerId: string) {
+  const { count, error } =
+    (await createAdminSupabaseClient()
+      ?.from("bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("customer_id", customerId)
+      .in("status", COUNTED_STATUSES)) ?? { count: null, error: true };
+  if (error || count === null) throw new Error(PRICE_PROBLEM);
+  return count;
+}
+
+/** Puts PlayPort's fees (lib/fees.ts) on the held booking, in place of the older ones the database adds. */
+async function applyFees(
+  booking: { booking_id: string; base_amount: number | string; fees_amount: number | string; total_amount: number | string },
+  pastBookings: number,
+) {
+  const admin = createAdminSupabaseClient();
+  const base = Number(booking.base_amount);
+  const fees = bookingFees(base, pastBookings);
+  const total = Math.round((base + fees.total) * 100) / 100;
+  const { data: saved } = (await admin?.from("bookings").select("price_breakdown").eq("id", booking.booking_id).maybeSingle()) ?? { data: null };
+  const { data: changed, error } =
+    (await admin
+      ?.from("bookings")
+      .update({
+        fees_amount: fees.total,
+        total_amount: total,
+        price_breakdown: { ...(saved?.price_breakdown ?? {}), convenience_fee: fees.convenience, platform_fee: fees.platform, gst_on_fee: 0 },
+      })
+      .eq("id", booking.booking_id)
+      .eq("status", "PENDING_PAYMENT")
+      .select("id")) ?? { data: null, error: true };
+  if (error || !changed?.length) throw new Error(PRICE_PROBLEM);
+  booking.fees_amount = fees.total;
+  booking.total_amount = total;
+}
 
 /**
  * Re-checks the coupon on the server against the price the database just set,
@@ -61,7 +103,7 @@ async function applyCoins(bookingId: string, customerId: string, total: number) 
       reason: error.code === "42703" ? "Paying with coins isn't switched on yet." : "Your coins couldn't be checked.",
     };
   }
-  const { balance } = buildWallet(data ?? []);
+  const { balance } = buildWallet(data ?? [], new Date(), await getReferralBonuses(customerId));
   const coins = coinsUsable(balance, total);
   if (coins <= 0) return { applied: false as const, reason: "You have no coins to use yet." };
   const newTotal = Math.round((total - coins) * 100) / 100;
@@ -132,7 +174,10 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // Counted before the slot is held, so a problem here doesn't keep the slot from anyone.
+    const pastBookings = await countPastBookings(authUser.userId);
     const booking = await createBookingHold(parsed.data);
+    await applyFees(booking, pastBookings);
     const coupon = parsed.data.couponCode
       ? await applyCoupon(booking, parsed.data.couponCode, parsed.data.venueId, parsed.data.startAt)
       : null;

@@ -17,6 +17,7 @@ export function BottomSheet({
   children,
   footer,
   closeInstantly = false,
+  wide = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -25,6 +26,8 @@ export function BottomSheet({
   footer?: React.ReactNode;
   /** For menus: no closing animation. */
   closeInstantly?: boolean;
+  /** A wide panel on tablets and laptops, so a lot of choices fit without scrolling. */
+  wide?: boolean;
 }) {
   // Stay on screen while the close animation plays, then unmount.
   const [shown, setShown] = useState(open);
@@ -119,7 +122,7 @@ export function BottomSheet({
           setShown(false);
           setClosing(false);
         }}
-        className="sheet-panel relative flex max-h-[85dvh] short:max-h-[94dvh] w-full max-w-lg flex-col rounded-t-[32px] bg-white pb-safe shadow-2xl sm:rounded-[32px]"
+        className={`sheet-panel relative flex max-h-[85dvh] short:max-h-[94dvh] w-full ${wide ? "max-w-lg sm:max-h-[94dvh] sm:max-w-3xl lg:max-w-[1080px]" : "max-w-lg"} flex-col rounded-t-[32px] bg-white pb-safe shadow-2xl sm:rounded-[32px]`}
       >
         <div
           onPointerDown={onPointerDown}

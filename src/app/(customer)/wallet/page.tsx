@@ -1,8 +1,8 @@
 import { Wallet } from "lucide-react";
 import { SignInPrompt } from "@/components/common/sign-in-prompt";
 import { WalletScreen } from "@/components/customer/wallet-screen";
-import { DEMO_BOOKINGS, DEMO_PROFILE_SETTINGS } from "@/lib/demo/demo-data";
-import { getExtendedProfileSettings } from "@/services/social.service";
+import { DEMO_BOOKINGS } from "@/lib/demo/demo-data";
+import { getReferralBonuses, getReferralCode } from "@/services/referral.service";
 import { buildWallet } from "@/lib/wallet";
 import { getCustomerBookings } from "@/services/booking.service";
 import { getViewer } from "@/services/viewer.service";
@@ -24,14 +24,12 @@ export default async function WalletPage() {
     );
   }
 
-  const [bookings, settings] = await Promise.all([
+  const [bookings, bonuses, inviteCode] = await Promise.all([
     realUserId ? getCustomerBookings(realUserId) : Promise.resolve(demo ? DEMO_BOOKINGS : []),
-    demo || !realUserId ? Promise.resolve(DEMO_PROFILE_SETTINGS) : getExtendedProfileSettings(realUserId, authUser.fullName),
+    getReferralBonuses(realUserId),
+    getReferralCode(realUserId),
   ]);
   return (
-    <WalletScreen
-      wallet={buildWallet(bookings)}
-      username={settings.username}
-    />
+    <WalletScreen wallet={buildWallet(bookings, new Date(), bonuses)} inviteCode={inviteCode} />
   );
 }

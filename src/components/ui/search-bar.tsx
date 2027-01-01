@@ -11,18 +11,21 @@ let startedAt = 0;
 let tabs: Node | null = null;
 
 /** The round search button beside a page's tabs. It stretches into the search bar when tapped,
-    while the tabs before it shrink into the back button. */
-export function SearchButton({ href, label }: { href: string; label: string }) {
+    while the tabs before it shrink into the back button. With `onOpen`, screens wide enough for two
+    columns search right there, in place of the tabs, instead of opening `href`. */
+export function SearchButton({ href, label, onOpen }: { href: string; label: string; onOpen?: () => void }) {
   return (
     <Link
       href={href}
       transitionTypes={["swap"]}
       aria-label={label}
       title={label}
-      data-search-morph
       onClick={(e) => {
         tapped = true;
         tabs = e.currentTarget.previousElementSibling?.cloneNode(true) ?? null;
+        if (!onOpen || e.ctrlKey || e.metaKey || e.shiftKey || !window.matchMedia("(min-width: 768px)").matches) return;
+        e.preventDefault();
+        onOpen();
       }}
       className="search-round"
     >
@@ -68,7 +71,7 @@ export function SearchBar({
       >
         <ChevronLeft className="-ml-0.5 h-6 w-6" />
       </button>
-      <label data-search-morph className="search-field min-w-0 flex-1">
+      <label className="search-field min-w-0 flex-1">
         <Search className="h-5 w-5 shrink-0" />
         <span className="sr-only">{label}</span>
         <input
@@ -101,7 +104,7 @@ export function SearchBar({
 export function SearchBarLoading({ placeholder }: { placeholder: string }) {
   const motion = useOpening();
   return (
-    <div role="status" className="mx-auto w-full max-w-2xl px-4 pt-1.5 sm:px-6 sm:pt-[22px]">
+    <div role="status" className="mx-auto w-full max-w-[720px] px-4 pt-1.5 sm:px-6 sm:pt-[22px]">
       <span className="sr-only">Opening search</span>
       <div aria-hidden style={motion} data-opening={motion ? "" : undefined} className="search-bar flex items-center gap-3">
         {motion && <ShrinkingTabs />}

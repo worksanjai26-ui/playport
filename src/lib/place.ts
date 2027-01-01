@@ -15,6 +15,8 @@ export interface Place {
   viewer?: { list: string; id: string };
   /** The post whose comments are open. */
   comments?: string;
+  /** The profile photo is open big. */
+  photo?: boolean;
   chat?: string;
   /** The chat is a step of its own on top of the list, so Back closes only the chat. */
   chatOverList?: boolean;

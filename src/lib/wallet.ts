@@ -2,7 +2,7 @@ import { statusNow } from "@/lib/played";
 
 /**
  * PlayPort Coins: every game you play gives coins back (1 coin = ₹1).
- * Worked out from the player's bookings, so it needs no table of its own:
+ * Worked out from the player's bookings (plus invite coins, see lib/referral.ts), so it needs no table of its own:
  * - a completed booking (or a confirmed one whose slot is over) adds 5% of what was paid, valid for 180 days;
  * - a confirmed booking shows as "on the way" until it is played;
  * - cancelled, expired or rejected bookings earn nothing;
@@ -30,6 +30,9 @@ type BookingLike = {
   booking_items?: Array<{ start_at?: string | null; end_at?: string | null }> | null;
 };
 
+/** Coins from somewhere other than a game, such as an invite. `ready` is false while they're on the way. */
+export type CoinBonus = { id: string; coins: number; title: string; at: string; ready: boolean };
+
 export type WalletEntry = {
   id: string;
   kind: "earned" | "pending" | "expired" | "spent";
@@ -37,6 +40,8 @@ export type WalletEntry = {
   venueName: string;
   playedAt: string;
   expiresAt: string;
+  /** From an invite, not a game: `venueName` then says what for. */
+  bonus?: boolean;
 };
 
 export type WalletSummary = {
@@ -58,7 +63,7 @@ function playedAt(b: BookingLike) {
   return b.booking_items?.[0]?.start_at ?? b.created_at ?? new Date(0).toISOString();
 }
 
-export function buildWallet(bookings: BookingLike[], now = new Date()): WalletSummary {
+export function buildWallet(bookings: BookingLike[], now = new Date(), bonuses: CoinBonus[] = []): WalletSummary {
   const entries: WalletEntry[] = [];
 
   for (const b of bookings) {
@@ -75,6 +80,12 @@ export function buildWallet(bookings: BookingLike[], now = new Date()): WalletSu
     } else if (status === "CONFIRMED") {
       entries.push({ id: b.id, kind: "pending", coins, venueName, playedAt: played, expiresAt: expires });
     }
+  }
+
+  for (const x of bonuses) {
+    const expires = new Date(new Date(x.at).getTime() + COIN_VALID_DAYS * DAY).toISOString();
+    const kind = !x.ready ? "pending" : new Date(expires) < now ? "expired" : "earned";
+    entries.push({ id: x.id, kind, coins: x.coins, venueName: x.title, playedAt: x.at, expiresAt: expires, bonus: true });
   }
 
   // Coins used on bookings, as their own activity rows.

@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, CloudUpload, LogOut, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Check, ChevronRight, CloudUpload, LogOut, Trash2 } from "lucide-react";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
 import { sendOrQueue } from "@/lib/outbox";
 import { Button } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { BlockedPeople } from "@/components/customer/blocked-people";
-import type { BlockedPerson } from "@/services/safety.service";
+import { InviteCodeCard } from "@/components/customer/invite-code-card";
 import { Switch } from "@/components/ui/switch";
 import { ThemeSwitchRow } from "@/components/ui/theme-toggle";
 import { ALERT_TYPES, CHANNELS, clockLabel } from "@/lib/notifications";
@@ -18,9 +18,23 @@ import type { ExtendedProfileSettings } from "@/types";
 /**
  * Settings on a page of its own, without the tab bar: short groups, and Save in thumb reach.
  */
-export function SettingsScreen({ settings, fullName, blocked }: { settings: ExtendedProfileSettings; fullName: string; blocked: BlockedPerson[] }) {
+export function SettingsScreen({
+  settings,
+  fullName,
+  blockedCount,
+  inviteOpen = false,
+}: {
+  settings: ExtendedProfileSettings;
+  fullName: string;
+  /** How many accounts they blocked. The list is on its own page, /settings/blocked. */
+  blockedCount: number;
+  /** This account hasn't used a friend's invite code yet. */
+  inviteOpen?: boolean;
+}) {
   useHideBottomNav(true);
   const router = useRouter();
+  // Kept from the first look, so "100 coins added" stays up after the code is used.
+  const [showInvite] = useState(inviteOpen);
   const [localSettings, setLocalSettings] = useState<ExtendedProfileSettings>(settings);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -71,6 +85,7 @@ export function SettingsScreen({ settings, fullName, blocked }: { settings: Exte
       <h1 className="sr-only">Settings</h1>
 
       <div className="space-y-8">
+        {showInvite && <InviteCodeCard />}
         <SettingsGroup title="Notifications" hint="Pick what you hear about, and how. Each type has its own switch.">
           {ALERT_TYPES.map((row) => {
             const ns = localSettings.notification_settings;
@@ -176,10 +191,11 @@ export function SettingsScreen({ settings, fullName, blocked }: { settings: Exte
               }
             />
           ))}
-        </SettingsGroup>
-
-        <SettingsGroup title="Blocked people">
-          <BlockedPeople people={blocked} />
+          <Link href="/settings/blocked" className="flex min-h-14 items-center gap-3 px-4 py-3.5 hover:bg-zinc-50 active:bg-zinc-100">
+            <span className="min-w-0 flex-1 text-base text-black">Blocked accounts</span>
+            <span className="text-base text-zinc-500 tabular-nums">{blockedCount || "None"}</span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-zinc-400" aria-hidden />
+          </Link>
         </SettingsGroup>
 
         <SettingsGroup title="Appearance">

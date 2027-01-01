@@ -5,6 +5,7 @@ import { priceUnit } from "@/components/customer/venue-card";
 import { PriceTag } from "@/components/ui/price-tag";
 import { SaveVenueButton } from "@/components/customer/save-venue-button";
 import { useMemo, useState } from "react";
+import { CardRow } from "@/components/ui/card-row";
 import Image from "next/image";
 import { LiveHeadline } from "@/components/customer/live-headline";
 import Link from "next/link";
@@ -86,6 +87,13 @@ export function HomeScreen({
   }, [coords, venues]);
 
   const hasHistory = bookAgainVenues.length > 0;
+  // One or two cards (292px each) leave room, so on laptops streak and coins take the rest of the row.
+  const historyColumns =
+    bookAgainVenues.length === 1
+      ? "lg:grid-cols-[18.25rem_minmax(0,1fr)]"
+      : bookAgainVenues.length === 2
+        ? "lg:grid-cols-[37.25rem_minmax(0,1fr)]"
+        : "lg:grid-cols-[minmax(0,1fr)_21rem]";
 
   function showToast(message: string) {
     setToast(message);
@@ -123,14 +131,20 @@ export function HomeScreen({
 
         {rateBooking && <RateLastGame booking={rateBooking} authorName={playerName} />}
 
-        {hasHistory && (
-          <section className="space-y-3">
-            <SectionHeader title="Play it again" href="/bookings" />
-            <VenueRail venues={bookAgainVenues} />
-          </section>
+        {hasHistory ? (
+          // Laptops: streak and coins sit beside the arenas, level with the cards (44px clears the heading).
+          <div className={`space-y-10 sm:space-y-12 lg:grid lg:gap-3 lg:space-y-0 ${historyColumns}`}>
+            <section className="min-w-0 space-y-3">
+              <SectionHeader title="Play it again" href="/bookings" />
+              <VenueRail label="Play it again" venues={bookAgainVenues} />
+            </section>
+            <div className="lg:pt-11">
+              <HomeRewards wallet={wallet} games={gamesPlayed} stacked={bookAgainVenues.length > 1} />
+            </div>
+          </div>
+        ) : (
+          <HomeRewards wallet={wallet} games={gamesPlayed} />
         )}
-
-        <HomeRewards wallet={wallet} games={gamesPlayed} />
 
         <section id="offers" className="scroll-mt-20 space-y-3">
           <SectionHeader title="Today only" href="/arenas/offers" />
@@ -205,9 +219,9 @@ export function HomeScreen({
   );
 }
 
-function VenueRail({ venues }: { venues: VenueSummary[] }) {
+function VenueRail({ label, venues }: { label: string; venues: VenueSummary[] }) {
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 xl:mx-0 xl:scroll-px-0 xl:px-0">
+    <CardRow label={label} className="xl:mx-0 xl:scroll-px-0 xl:px-0">
       {venues.map((venue) => (
         <Link
           key={venue.id}
@@ -237,6 +251,6 @@ function VenueRail({ venues }: { venues: VenueSummary[] }) {
           </div>
         </Link>
       ))}
-    </div>
+    </CardRow>
   );
 }

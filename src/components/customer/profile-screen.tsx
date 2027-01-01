@@ -4,6 +4,7 @@ import { uploadWithProgress, type UploadProgress } from "@/lib/upload";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { PhotoCropper, PhotoPicker } from "@/components/ui/lazy-photo";
+import { PhotoZoom } from "@/components/ui/photo-zoom";
 import type { PickedPhoto } from "@/components/ui/photo-picker";
 import Image from "next/image";
 import Link from "next/link";
@@ -135,6 +136,8 @@ export function ProfileScreen({
   const [photoBusy, setPhotoBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
   const [picking, setPicking] = useState(false);
+  /** The small photo, while it is open big. */
+  const [zoomed, setZoomed] = useState<HTMLElement | null>(null);
 
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -148,7 +151,6 @@ export function ProfileScreen({
 
   /** Picking a photo opens the adjuster first; the upload happens after "Use photo". */
   function onPickPhoto({ file }: PickedPhoto) {
-    if (!file) return;
     setStatusMsg(null);
     setPhotoError(null);
     setCropSrc(URL.createObjectURL(file));
@@ -345,12 +347,15 @@ export function ProfileScreen({
           </ExpandMenu>
         </div>
 
+        {zoomed && photo && <PhotoZoom src={photo} label={`${fullName}'s profile photo`} origin={zoomed} onClose={() => setZoomed(null)} />}
+        {/* A photo opens big; without one, the same tap adds it. The camera always changes it. */}
+        <div className="relative mx-auto h-20 w-20">
         <button
           type="button"
-          onClick={() => setPicking(true)}
+          onClick={(e) => (photo ? setZoomed(e.currentTarget) : setPicking(true))}
           disabled={photoBusy}
-          aria-label={photo ? "Change profile photo" : "Add profile photo"}
-          className="relative mx-auto block h-20 w-20 cursor-pointer rounded-full"
+          aria-label={photo ? "View profile photo" : "Add profile photo"}
+          className="block h-20 w-20 cursor-pointer rounded-full"
         >
           <span className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-zinc-200">
             {photo ? (
@@ -366,10 +371,19 @@ export function ProfileScreen({
               </span>
             )}
           </span>
-          <span className="absolute -right-0.5 -bottom-0.5 flex h-7 w-7 items-center justify-center rounded-full border border-black/10 bg-white text-black">
+        </button>
+        <button
+          type="button"
+          onClick={() => setPicking(true)}
+          disabled={photoBusy}
+          aria-label={photo ? "Change profile photo" : "Choose a profile photo"}
+          className="absolute -right-2.5 -bottom-2.5 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full"
+        >
+          <span className="flex h-7 w-7 items-center justify-center rounded-full border border-black/10 bg-white text-black">
             <Camera className="h-3.5 w-3.5" />
           </span>
         </button>
+        </div>
 
         <h1 className="mt-2.5 text-lg font-bold leading-tight text-black">{fullName}</h1>
         <p className="text-sm font-medium text-zinc-500">@{settings.username}</p>

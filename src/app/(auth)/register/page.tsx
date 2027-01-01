@@ -14,9 +14,10 @@ import { GlideTabs } from "@/components/ui/glide-tabs";
 import { MovingLabel } from "@/components/ui/moving-label";
 import { ProgressButton, type ProgressState } from "@/components/ui/progress-button";
 import { customerRegisterSchema, forgotPasswordSchema, ownerRegisterSchema } from "@/lib/validations";
+import { REFERRAL } from "@/lib/referral";
 import { SPORT_CHOICES, USERNAME_MAX, normalizeUsername, usernameProblem } from "@/lib/username";
 
-type Field = "fullName" | "username" | "businessName" | "email" | "phone" | "password" | "confirmPassword";
+type Field = "fullName" | "username" | "businessName" | "email" | "phone" | "password" | "confirmPassword" | "inviteCode";
 
 type ContactField = "email" | "phone";
 type ContactCheck = { state: "idle" | "checking" | "free" | "taken"; msg?: string; for?: string };
@@ -37,6 +38,14 @@ export default function RegisterPage() {
     setSeenRole(roleParam);
     if (roleParam === "owner") setAccountType("OWNER");
   }
+  // Invite links arrive with ?ref=CODE: the code is filled in, and can be changed or cleared.
+  const refParam = useSyncExternalStore(
+    noopSubscribe,
+    () => new URLSearchParams(window.location.search).get("ref"),
+    () => null
+  );
+  const [seenRef, setSeenRef] = useState<string | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
   const [values, setValues] = useState<Record<Field, string>>({
     fullName: "",
     username: "",
@@ -45,7 +54,12 @@ export default function RegisterPage() {
     phone: "",
     password: "",
     confirmPassword: "",
+    inviteCode: "",
   });
+  if (refParam !== seenRef) {
+    setSeenRef(refParam);
+    if (refParam) setValues((v) => ({ ...v, inviteCode: refParam.toUpperCase().slice(0, 20) }));
+  }
   const [agreed, setAgreed] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
@@ -188,7 +202,7 @@ export default function RegisterPage() {
     const isTaken = (f: string) => (f !== "username" || accountType === "CUSTOMER") && Boolean(takenMsg(f as Field));
     if (!parsed.success || ["username", "email", "phone"].some(isTaken)) {
       // Jump to the first field that needs fixing, in on-screen order.
-      const order = ["fullName", "username", "favoriteSports", "businessName", "email", "phone", "password", "confirmPassword"];
+      const order = ["fullName", "username", "favoriteSports", "businessName", "email", "phone", "password", "confirmPassword", "inviteCode"];
       const bad = order.find((f) => (allErrors as Record<string, string | undefined>)[f] || isTaken(f));
       (bad === "favoriteSports"
         ? document.querySelector<HTMLElement>("#sports button")
@@ -232,6 +246,12 @@ export default function RegisterPage() {
           setOtpSent(false);
           setContactCheck((cur) => ({ ...cur, [f]: { state: "taken", msg: data.error, for: values[f].trim().toLowerCase() } }));
           window.setTimeout(() => document.getElementById(f)?.focus(), 0);
+          return;
+        }
+        if (data.field === "inviteCode") {
+          setOtpSent(false);
+          setInviteError(data.error);
+          window.setTimeout(() => document.getElementById("inviteCode")?.focus(), 0);
           return;
         }
         setError(data.error ?? "Unable to create account.");
@@ -464,6 +484,31 @@ export default function RegisterPage() {
             onBlur={touch("confirmPassword")}
           />
         </FormField>
+
+        {accountType === "CUSTOMER" && (
+          <FormField
+            id="inviteCode"
+            label="Invite code (optional)"
+            hint={`Get ${REFERRAL.friendGets} coins with a friend's code.`}
+            error={inviteError ?? errorFor("inviteCode")}
+          >
+            <Input
+              {...fieldA11y("inviteCode", "hint", inviteError ?? errorFor("inviteCode"))}
+              autoComplete="off"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={20}
+              value={values.inviteCode}
+              onChange={(e) => {
+                setInviteError(null);
+                setValues((v) => ({ ...v, inviteCode: e.target.value.toUpperCase() }));
+              }}
+              onBlur={touch("inviteCode")}
+              placeholder="PLAY-7K4QZ2"
+            />
+          </FormField>
+        )}
 
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-black/10 p-3 text-sm text-zinc-700">
           <input

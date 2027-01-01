@@ -15,8 +15,9 @@ import {
   type PaymentProblemKind,
 } from "@/components/customer/payment-status";
 import { readBookingPrefs, saveBookingPrefs } from "@/lib/booking-prefs";
-import { clearDraftCoupon, readBookingDraft, saveBookingDraft, type PayMethod } from "@/lib/booking-draft";
+import { readBookingDraft, saveBookingDraft, type PayMethod } from "@/lib/booking-draft";
 import { evaluateCoupon, findCoupon } from "@/lib/coupons";
+import { CONVENIENCE_FEE, FREE_BOOKINGS, PLATFORM_FEE_PERCENT } from "@/lib/fees";
 import { clearClaimedCode, readClaimedCode } from "@/lib/claimed-code";
 
 import Link from "next/link";
@@ -63,7 +64,16 @@ function getCurrentHourIST(): number {
   return Number(hourStr) % 24;
 }
 
-export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary; coinBalance?: number }) {
+export function BookingWidget({
+  venue,
+  coinBalance = 0,
+  pastBookings = 0,
+}: {
+  venue: VenueSummary;
+  coinBalance?: number;
+  /** Bookings this player already made: the first few have no convenience fee. */
+  pastBookings?: number;
+}) {
   const router = useRouter();
   const defaultDate = getTodayIST();
   const currentHourIST = getCurrentHourIST();
@@ -95,7 +105,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
   const [useCoins, setUseCoins] = useState(false);
   /** Tried to pay with coins without having any. */
   const [noCoins, setNoCoins] = useState(false);
-  const [claimedNote, setClaimedNote] = useState<string | null>(null);
+  const [claimed, setClaimed] = useState<string | null>(null);
   const [method, setMethod] = useState<PayMethod>("upi");
   /** Slot is held but the server didn't accept the offer: ask before paying full price. */
   const [heldWithoutOffer, setHeldWithoutOffer] = useState<{ bookingId: string; ref: string; total: number; reason: string } | null>(null);
@@ -135,16 +145,11 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
           }
         }
         setPlayers(draft.players);
-        setCoupon(draft.coupon);
         setMethod(draft.method);
         setRestored(true);
       }
-      // A code just claimed from an offer fills in on its own, over an older pick.
-      const claimed = readClaimedCode();
-      if (claimed && findCoupon(claimed)) {
-        setCoupon(claimed);
-        setClaimedNote(claimed);
-      }
+      // A claimed offer is listed first. Offers only ever apply when the player taps Apply.
+      setClaimed(findCoupon(readClaimedCode())?.code ?? null);
       setPrefsChecked(true);
     }, 0);
     return () => window.clearTimeout(t);
@@ -174,8 +179,8 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
 
   const fullPrice = useMemo(() => {
     if (!selectedRule) return null;
-    return calculateBookingPrice({ rule: selectedRule, startAt, endAt, participantCount });
-  }, [selectedRule, startAt, endAt, participantCount]);
+    return calculateBookingPrice({ rule: selectedRule, startAt, endAt, participantCount, pastBookings });
+  }, [selectedRule, startAt, endAt, participantCount, pastBookings]);
 
   const couponCtx = useMemo(
     () => ({ baseAmount: fullPrice?.base_amount ?? 0, startAt, categorySlug: venue.category_slug }),
@@ -187,8 +192,8 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
 
   const breakdown = useMemo(() => {
     if (!selectedRule) return null;
-    return calculateBookingPrice({ rule: selectedRule, startAt, endAt, participantCount, discountAmount: discount });
-  }, [selectedRule, startAt, endAt, participantCount, discount]);
+    return calculateBookingPrice({ rule: selectedRule, startAt, endAt, participantCount, pastBookings, discountAmount: discount });
+  }, [selectedRule, startAt, endAt, participantCount, pastBookings, discount]);
   // Coins come off after the offer, up to half the booking; the server does the same sum.
   const coinsOff = useCoins && breakdown ? coinsUsable(coinBalance, breakdown.total_amount) : 0;
   const payable = breakdown ? Math.round((breakdown.total_amount - coinsOff) * 100) / 100 : 0;
@@ -202,10 +207,9 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
       date: selectedDate,
       startHour: slot.startHour,
       players: participantCount,
-      coupon,
       method,
     });
-  }, [prefsChecked, phase, venue.id, selectedResourceId, selectedRuleId, selectedDate, slot.startHour, participantCount, coupon, method]);
+  }, [prefsChecked, phase, venue.id, selectedResourceId, selectedRuleId, selectedDate, slot.startHour, participantCount, method]);
 
   // Let the phone's bottom bar show this slot's price (one price on the page, not two).
   useEffect(() => {
@@ -252,7 +256,6 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
         startHour: slot.startHour,
         players: participantCount,
       });
-      clearDraftCoupon(venue.id);
       setCoupon(null);
       setConfirmed({
         bookingId: hold.bookingId,
@@ -364,7 +367,9 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
   const savedNow = fullPrice && breakdown ? Math.max(0, fullPrice.total_amount - payable) : 0;
 
   return (
-    <div className="sticky top-24 rounded-2xl border border-black/10 bg-white p-4 sm:p-6">
+    // On laptops the card is never taller than the screen: it stays put while the page moves,
+    // its own details scroll inside it, and the pay button is always in view.
+    <div className="rounded-2xl border border-black/10 bg-white p-4 sm:p-6 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pb-0 lg:[scrollbar-color:rgb(128_128_128/0.45)_transparent] lg:[scrollbar-width:thin]">
       <div className="flex items-center justify-between border-b border-black/5 pb-4">
         <div>
           <span className="mb-1 block text-xs font-medium text-zinc-600">Starts at</span>
@@ -383,6 +388,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
       </div>
 
       {phase === 3 && confirmed ? (
+        <div className="lg:pb-6">
         <BookingConfirmed
           pendingApproval={confirmed.pendingApproval}
           bookingRef={confirmed.ref}
@@ -415,8 +421,9 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
             setConfirmed(null);
           }}
         />
+        </div>
       ) : submitting ? (
-        <div className="mt-4">
+        <div className="mt-4 lg:pb-6">
           <PaymentProgress stage={phase === 1 ? "hold" : "pay"} method={method} />
         </div>
       ) : (
@@ -425,7 +432,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
           <p className="flex items-center gap-1.5 rounded-xl bg-brand-tint px-3 py-2 text-xs font-medium text-black">
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
             {restored
-              ? `We kept your choices from last time${couponResult?.ok ? `, with ${couponDef!.code} applied` : ""}. Change anything below.`
+              ? `We kept your choices from last time. Change anything below.`
               : "Pre-filled from your last booking. Change anything below."}
           </p>
         )}
@@ -543,21 +550,12 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
           </div>
         </div>
 
-        {claimedNote && coupon === claimedNote && (
-          <p role="status" className="animate-fade-up flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
-            <CheckCircle2 className="h-4 w-4 shrink-0" /> {claimedNote} from your claimed offer is filled in.
-          </p>
-        )}
         <BookingOffers
           ctx={couponCtx}
           applied={coupon}
-          onApply={(code) => setCoupon(code)}
-          onRemove={() => {
-            // Removing it means they don't want it filled in again.
-            if (coupon === claimedNote) clearClaimedCode();
-            setClaimedNote(null);
-            setCoupon(null);
-          }}
+          claimed={claimed}
+          onApply={setCoupon}
+          onRemove={() => setCoupon(null)}
         />
 
         {breakdown && fullPrice && (
@@ -567,8 +565,23 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
               <span className="font-semibold tabular-nums text-black">{formatINR(breakdown.base_amount)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span>Platform fee and GST</span>
-              <span className="font-semibold tabular-nums text-black">{formatINR(breakdown.fees_amount)}</span>
+              <span>Platform fee ({PLATFORM_FEE_PERCENT}%)</span>
+              <span className="font-semibold tabular-nums text-black">{formatINR(breakdown.platform_fee)}</span>
+            </div>
+            <div className="flex items-start justify-between gap-3">
+              <span>
+                Convenience fee
+                {breakdown.convenience_fee === 0 && (
+                  <span className="block text-xs text-zinc-500">Free on your first {FREE_BOOKINGS} bookings</span>
+                )}
+              </span>
+              {breakdown.convenience_fee > 0 ? (
+                <span className="font-semibold tabular-nums text-black">{formatINR(breakdown.convenience_fee)}</span>
+              ) : (
+                <span className="flex items-baseline gap-1.5 font-semibold text-emerald-700">
+                  <s className="font-medium tabular-nums text-zinc-500">{formatINR(CONVENIENCE_FEE)}</s> Free
+                </span>
+              )}
             </div>
             {discount > 0 && (
               <div className="flex items-center justify-between font-semibold text-emerald-700">
@@ -647,6 +660,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
           </span>
         </div>
 
+        <div className="space-y-4 lg:sticky lg:bottom-0 lg:z-2 lg:-mx-6 lg:border-t lg:border-black/10 lg:bg-white lg:px-6 lg:py-4">
         {problem && (
           <PaymentProblem
             kind={problem.kind}
@@ -716,7 +730,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
             )}
           </div>
         )}
-
+        </div>
       </div>
       )}
     </div>

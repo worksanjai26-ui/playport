@@ -5,13 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { VerifiedTick } from "@/components/ui/verified-tick";
 import {
-  Heart,
   MessageCircle,
   MoreHorizontal,
   Share,
 } from "lucide-react";
-import { LikeIcon, SaveIcon } from "@/components/ui/toggle-icon";
-import { usePressHold } from "@/hooks/use-press-hold";
+import { LikeBurst, LikeIcon, SaveIcon } from "@/components/ui/toggle-icon";
 import type { CommentActions } from "@/hooks/use-comment-actions";
 import { orderComments } from "@/lib/comments";
 import type { CommunityPost as CommunityPostType } from "@/types";
@@ -40,7 +38,7 @@ interface CommunityPostProps {
   /** Opens this post's comments, or closes them when they're already open. */
   onToggleComments: (postId: string) => void;
   commentsOpen: boolean;
-  /** Hold the photo, or tap the three dots. */
+  /** The three dots. */
   onMenu: (post: CommunityPostType) => void;
   onShare: (post: CommunityPostType) => void;
 }
@@ -57,15 +55,16 @@ export function CommunityPost({
 }: CommunityPostProps) {
   const [expanded, setExpanded] = useState(false);
   const [clamped, setClamped] = useState(false);
-  const { bind: hold } = usePressHold(() => onMenu(post));
-  // Double-tap the photo to like (like Instagram, never unlikes).
-  const [burst, setBurst] = useState(0);
+  // Double-tap the photo to like (it never unlikes).
+  const [burst, setBurst] = useState<{ id: number; x: number; y: number } | null>(null);
   const lastTap = useRef(0);
   function onPhotoTap(e: React.MouseEvent) {
     const now = e.timeStamp;
     if (now - lastTap.current < 320) {
       lastTap.current = 0;
-      setBurst((n) => n + 1);
+      const photo = e.currentTarget.getBoundingClientRect();
+      // One heart at a time: a new one takes the last one's place.
+      setBurst({ id: now, x: e.clientX - photo.left, y: e.clientY - photo.top });
       if (!post.liked_by_me) {
         onToggleLike(post.id);
       }
@@ -132,7 +131,7 @@ export function CommunityPost({
 
       {/* Photo (optional — text-only posts skip the image frame) */}
       {post.media_type === "IMAGE" && post.media_url && (
-        <div data-post-photo className="relative aspect-square w-full select-none bg-zinc-100 [-webkit-touch-callout:none]" {...hold} onClick={onPhotoTap}>
+        <div data-post-photo className="relative aspect-square w-full select-none bg-zinc-100 [-webkit-touch-callout:none]" onContextMenu={(e) => e.preventDefault()} onClick={onPhotoTap}>
           <Image
             src={post.media_url}
             alt={post.caption}
@@ -146,11 +145,7 @@ export function CommunityPost({
             className="object-cover"
           />
 
-          {burst > 0 && (
-            <span key={burst} className="photo-like-burst" aria-hidden>
-              <Heart className="h-20 w-20 fill-white text-white drop-shadow-lg" />
-            </span>
-          )}
+          {burst && <LikeBurst key={burst.id} x={burst.x} y={burst.y} onDone={() => setBurst(null)} />}
         </div>
       )}
 

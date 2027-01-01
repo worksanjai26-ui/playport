@@ -519,12 +519,13 @@ html[data-bottom-nav="hidden"] .bottom-nav {
 }
 .animate-search-shift { animation: searchShift 260ms var(--ease-out-strong) backwards; }
 .animate-back-in { animation: backIn 260ms var(--ease-out-strong) backwards; }
-/* Everything under the bar unrolls from top to bottom. The sides stay open for rows that run to the edge. */
-@keyframes searchDrop {
-  from { clip-path: inset(-8px -24px 100%); transform: translateY(-16px); }
-  to { clip-path: inset(-8px -24px -8px); transform: none; }
+/* Everything under the bar comes up from below. It slides a third of the screen, slowly enough to follow,
+   and waits a moment for the search to be drawn. Its box hides what is still below it. */
+.search-results { min-height: 65dvh; overflow-y: clip; }
+@keyframes searchUp { from { transform: translateY(34dvh); } }
+.animate-search-up {
+  animation: searchUp 480ms cubic-bezier(0.25, 0.7, 0.3, 1) 60ms backwards, vtFadeIn 260ms ease-out 60ms backwards;
 }
-.animate-search-drop { animation: searchDrop 280ms cubic-bezier(0.32, 0.72, 0, 1) backwards; }
 /* Everything you tap changes colour softly instead of snapping
    (low specificity, so any component's own transition still wins). */
 :where(a, button, [role="button"], [role="tab"], input, select, textarea, label) {
@@ -540,7 +541,7 @@ html[data-bottom-nav="hidden"] .bottom-nav {
 .animate-chip-in { animation: chipIn 220ms var(--ease-out-strong) backwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-chip-in, .animate-search-shift, .animate-back-in, .animate-search-drop { animation: none !important; }
+  .animate-chip-in, .animate-search-shift, .animate-back-in, .animate-search-up { animation: none !important; }
 }
 
 /* Page hand-off: opacity only (no transform, so fixed sheets inside pages still work) */
@@ -637,7 +638,6 @@ html.dark :is(.bg-zinc-100, .bg-zinc-200).overflow-hidden:has(> img) { backgroun
 
 html[data-intro-seen] .pp-intro { display: none; }
 html.dark .badge-accent { color: var(--color-brand); }
-html.dark .maplibregl-canvas { filter: brightness(0.8) contrast(1.1); }
 /* The gallery hides its other photos with opacity-0, which this must not undo. */
 html.dark img:not(.opacity-0) { opacity: 0.94; }
 
@@ -737,29 +737,19 @@ html.dark img:not(.opacity-0) { opacity: 0.94; }
   .site-header, .sticky-under-header, .tactile, .press-hold { transition: none !important; }
 }
 
-@keyframes photo-like-fade {
-  0%, 60% { opacity: 1; }
-  100% { opacity: 0; }
-}
-/* Big heart that pops over a photo on double-tap. */
-.photo-like-burst {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  animation: photo-like 800ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
-}
-@keyframes photo-like {
-  0% { opacity: 0; transform: scale(0.3); }
-  18% { opacity: 1; transform: scale(1.15); }
-  32% { transform: scale(0.95); }
-  45% { transform: scale(1); opacity: 1; }
-  100% { opacity: 0; transform: scale(1) translateY(-10px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .photo-like-burst { animation: photo-like-fade 600ms ease forwards; }
+/* Double-tap on a photo: a big clear heart appears where it was tapped, fills up (see LIKE AND SAVE), then leaves.
+   Near an edge it moves in just enough to stay whole. */
+.photo-like-burst { position: absolute; left: clamp(60px, var(--tap-x), 100% - 60px); top: clamp(60px, var(--tap-y), 100% - 60px); width: 7rem; height: 7rem; margin: -3.5rem 0 0 -3.5rem; pointer-events: none; animation: likeBurst 1150ms both; }
+.photo-like-burst svg { filter: drop-shadow(0 4px 14px rgb(0 0 0 / 0.28)); }
+.photo-like-burst .heart-glass { fill: rgb(255 255 255 / 0.28); }
+.photo-like-burst .heart-edge { stroke-width: 0.7; }
+.photo-like-burst .heart-little path { stroke: #fff; stroke-width: 1.4; }
+/* A block, because a transform does nothing on an inline span. */
+.photo-like-burst .like-fill { display: block; --fill: 380ms; --full: 450ms; }
+@keyframes likeBurst {
+  0% { opacity: 0; transform: scale(0.7); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+  12%, 82% { opacity: 1; transform: none; animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: scale(0.85); }
 }
 
 /* Short confirmation pill (chat block / report) */
@@ -776,24 +766,46 @@ html.dark img:not(.opacity-0) { opacity: 0.94; }
 }
 
 /* Map pins and tap cards (MapLibre + OpenFreeMap) */
-.playport-map-pin {
-  background: #ff5500;
-  color: #fff;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font: 600 11px/1.3 var(--font-poppins, Poppins), system-ui, sans-serif;
-  border: 2px solid #fff;
-  white-space: nowrap;
-  box-shadow: 0 1px 3px rgb(9 9 11 / 0.3);
-  cursor: pointer;
-  transition: scale 150ms var(--ease-out-strong);
+/* A rounded price with a small point that touches the spot. The button is a little bigger than it looks, so it is easy to tap. */
+.playport-map-pin { position: relative; display: block; padding: 6px 4px 7px; cursor: pointer; z-index: 2; }
+.playport-map-pin > span {
+  position: relative; display: block; padding: 5px 10px; border-radius: 999px; background: #ff5500; color: #fff; white-space: nowrap;
+  font: 600 12px/1.35 var(--font-poppins, Poppins), system-ui, sans-serif; box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), 0 3px 8px rgb(0 0 0 / 0.16);
+  transform-origin: 50% calc(100% + 6px); transition: scale 260ms var(--ease-out-strong), background-color 200ms;
 }
-.playport-map-pin:active { scale: 0.94; }
-.maplibregl-popup-content { border-radius: 10px; padding: 10px 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+.playport-map-pin > span::after {
+  content: ""; position: absolute; top: calc(100% - 1px); left: 50%; height: 6px; width: 12px; translate: -50% 0; background: inherit;
+  clip-path: polygon(0 0, 100% 0, 62% 78%, 50% 100%, 38% 78%);
+}
+@media (hover: hover) { .playport-map-pin:hover { z-index: 3; } .playport-map-pin:hover > span { scale: 1.08; } }
+.playport-map-pin[data-open] { z-index: 4; }
+.playport-map-pin[data-open] > span { scale: 1.16; }
+.playport-map-pin:focus-visible { outline: none; }
+.playport-map-pin:focus-visible > span { box-shadow: 0 0 0 3px rgb(255 85 0 / 0.4); }
+/* Too close to another price: a dot on the same spot, until there is room. */
+.playport-map-pin[data-dot]:not([data-open]) { z-index: 1; padding: 15px 15px 0; translate: 0 7px; }
+.playport-map-pin[data-dot]:not([data-open]) > span { height: 14px; width: 14px; padding: 0; border: 2px solid #fff; color: transparent; font-size: 0; }
+.playport-map-pin[data-dot]:not([data-open]) > span::after { display: none; }
+.maplibregl-popup-content.maplibregl-popup-content { border-radius: 16px; padding: 12px 14px; background: var(--color-white); box-shadow: 0 8px 28px rgb(0 0 0 / 0.2); }
+.maplibregl-popup .maplibregl-popup-tip { display: none; }
 .playport-map-card { display: flex; flex-direction: column; gap: 2px; font-family: var(--font-poppins, Poppins), system-ui, sans-serif; }
-.playport-map-card strong { font-size: 13px; color: #09090b; }
-.playport-map-card span { font-size: 12px; color: #52525b; }
-.playport-map-card a { margin-top: 4px; font-size: 12px; font-weight: 700; color: #ff5500; }
+.playport-map-card strong { font-size: 14px; font-weight: 600; color: var(--color-black); }
+.playport-map-card span { font-size: 12px; color: var(--color-zinc-600); }
+.playport-map-card a { display: flex; min-height: 32px; align-items: flex-end; font-size: 13px; font-weight: 600; color: var(--color-brand); }
+/* Zoom buttons: one frosted piece. */
+.maplibregl-ctrl-top-right .maplibregl-ctrl-group.maplibregl-ctrl-group {
+  overflow: hidden; margin: 12px 12px 0 0; border-radius: 14px; background: color-mix(in srgb, var(--color-white) 82%, transparent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 4px 14px rgb(0 0 0 / 0.1); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+}
+.maplibregl-ctrl-top-right .maplibregl-ctrl-group.maplibregl-ctrl-group button { height: 44px; width: 44px; }
+.maplibregl-ctrl-top-right .maplibregl-ctrl-group button + button { border-top: 0.5px solid color-mix(in srgb, var(--color-black) 14%, transparent); }
+html.dark .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
+/* The map credit (required by the free map) stays, just quieter. */
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact { background: color-mix(in srgb, var(--color-white) 82%, transparent); color: var(--color-zinc-600); }
+.maplibregl-ctrl-attrib.maplibregl-compact a { color: inherit; }
+.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button { background-color: transparent; opacity: 0.5; }
+html.dark .maplibregl-ctrl-attrib-button { filter: invert(1); }
+@media (prefers-reduced-motion: reduce) { .playport-map-pin > span { transition: none; } }
 
 /* =========================================================
    FLOATING LABELS (FormField)
@@ -977,29 +989,30 @@ html[data-bottom-nav="hidden"] .bottom-nav { transform: translateY(calc(100% + 2
 /* =========================================================
    LIKE AND SAVE: only the icon moves
    ========================================================= */
-@keyframes likeHeart {
-  0% { transform: scale(1); }
-  18% { transform: scale(0.6); }
-  50% { transform: scale(1.35); }
-  72% { transform: scale(0.92); }
-  100% { transform: scale(1); }
+/* The heart is a tank: the orange rises with a rolling surface, goes a touch over, and the heart swells as it
+   gets full. Draining is the same way back, quicker. */
+.heart-glass { fill: transparent; }
+.like-fill { --fill: 300ms; --full: 380ms; transform-origin: 50% 90%; animation: heartFull var(--full) ease-in-out calc(var(--fill) * 0.8); }
+/* Full: the heart swells and shakes, and little hearts float up out of it. */
+.heart-little { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.like-fill .heart-little { animation: heartFloat calc(var(--full) * 1.3) cubic-bezier(0.2, 0.6, 0.4, 1) calc(var(--fill) * 0.8 + var(--full) * 0.15 + var(--wait) * 0.5); }
+.like-fill .heart-level { animation: heartRise var(--fill) cubic-bezier(0.45, 0.05, 0.3, 1) backwards; }
+.like-fill .heart-wave { animation: heartWave var(--fill) linear; }
+.like-drain .heart-level { animation: heartRise 260ms cubic-bezier(0.5, 0, 0.8, 0.5) reverse forwards; }
+.like-drain .heart-wave { animation: heartWave 260ms linear; }
+@keyframes heartRise { from { transform: translateY(23px); } }
+@keyframes heartWave { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
+@keyframes heartFull {
+  15% { transform: rotate(-9deg) scale(1.06); }
+  35% { transform: rotate(8deg) scale(1.08); }
+  55% { transform: rotate(-6deg) scale(1.06); }
+  75% { transform: rotate(4deg) scale(1.03); }
 }
-@keyframes likeRing {
-  0%, 15% { transform: scale(0.3); opacity: 0.9; border-width: 5px; }
-  100% { transform: scale(1.75); opacity: 0; border-width: 0; }
-}
-@keyframes likeDots {
-  0%, 20% { transform: scale(0.35) rotate(-12deg); opacity: 0; }
-  35% { opacity: 1; }
-  100% { transform: scale(1.15) rotate(0deg); opacity: 0; }
-}
-.like-play > svg { animation: likeHeart 460ms var(--ease-out-strong); }
-.like-play::before, .like-play::after { content: ""; position: absolute; pointer-events: none; opacity: 0; }
-.like-play::before { inset: 0; border: 0 solid var(--color-brand); border-radius: 999px; animation: likeRing 420ms ease-out; }
-.like-play::after {
-  top: 50%; left: 50%; width: 3px; height: 3px; margin: -1.5px; border-radius: 999px; color: var(--color-brand);
-  box-shadow: 0 -16px, 14px -8px, 14px 8px, 0 16px, -14px 8px, -14px -8px;
-  animation: likeDots 560ms ease-out;
+@keyframes heartFloat {
+  0% { opacity: 0; transform: scale(0.3); }
+  20% { opacity: 1; }
+  60% { opacity: 1; transform: translate(var(--x), calc(var(--y) * 0.7)) rotate(8deg); }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 0.8), var(--y)) rotate(-6deg) scale(0.8); }
 }
 @keyframes saveDrop {
   0% { transform: translateY(0); }
@@ -1037,7 +1050,7 @@ html[data-bottom-nav="hidden"] .bottom-nav { transform: translateY(calc(100% + 2
   mask-image: linear-gradient(to bottom, #000 40%, rgb(0 0 0 / 0.6) 70%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
-  .like-play > svg, .like-play::before, .like-play::after, .save-play, .save-play > .save-fill { animation: none !important; }
+  .like-fill, .like-fill *, .like-drain .heart-wave, .save-play, .save-play > .save-fill { animation: none !important; }
   .expand-menu { animation-duration: 1ms !important; }
   .expand-rows { transition: none; }
 }
@@ -1058,6 +1071,19 @@ html[data-scrolled] .site-header {
   -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
 }
 html.dark[data-scrolled] .site-header { box-shadow: 0 0.5px 0 rgb(255 255 255 / 0.16); }
+/* Sort resting under the bar: one sheet of glass behind both, with the hairline below the two. */
+html[data-bar-joined] .site-header.site-header { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.joined-glass { display: none; }
+html[data-bar-joined] .joined-glass {
+  display: block; position: fixed; z-index: 39; inset: 0 0 auto; height: calc(var(--header-h, 56px) + var(--joined-bar-h, 0px)); pointer-events: none;
+  view-transition-name: joined-glass;
+  background: color-mix(in srgb, var(--color-background) 78%, transparent); box-shadow: 0 0.5px 0 rgb(0 0 0 / 0.14);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+}
+::view-transition-group(joined-glass) { z-index: 9; }
+::view-transition-old(joined-glass):only-child { animation: 160ms ease-out both vtFadeOut; }
+html.dark[data-bar-joined] .joined-glass { box-shadow: 0 0.5px 0 rgb(255 255 255 / 0.16); }
+html[data-lite][data-bar-joined] .joined-glass { background: var(--color-background); }
 /* Arena pages on phones: no bar, only the back button. The page scrolls (and can be tapped) right behind it. */
 @media (max-width: 1023px) {
   html .site-header.site-header[data-floating] { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
@@ -1083,35 +1109,61 @@ html.dark[data-scrolled] .site-header { box-shadow: 0 0.5px 0 rgb(255 255 255 / 
 }
 @media (hover: hover) { .search-round:hover { color: var(--color-black); } }
 
-/* Opening: the round button at the right edge stretches left into the bar, its magnifier rides
-   along to the front. The tabs close up into the back button at the same pace, so the gap between
-   the two stays the same all the way. --opened is how long ago it started. */
-.search-bar { position: relative; container-type: inline-size; --stretch: 420ms cubic-bezier(0.4, 0, 0.1, 1); }
-.search-bar .search-field { container-type: inline-size; }
-.search-bar[data-opening] .search-field { animation: searchStretch var(--stretch) var(--opened) backwards; }
-.search-bar[data-opening] .search-field > svg { animation: searchIconRide var(--stretch) var(--opened) backwards; }
-.search-bar[data-opening] :is(input, .search-hint) { animation: vtFadeIn 180ms ease-out calc(var(--opened) + 240ms) backwards; }
+/* Opening: the round button at the right edge stretches left into the bar, its magnifier rides along to
+   the front, and the tabs close up into the back button. Closing plays the same backwards.
+   Only sliding and fading: nothing is cut or resized while it moves, so the graphics chip does it alone,
+   even while the search is loading. The bar is a box with round ends and a grey pill sliding inside it:
+   the box rounds one end, the pill the other. --opened is how long ago it started. */
+.search-bar { position: relative; container-type: inline-size; --stretch: 400ms cubic-bezier(0.35, 0, 0.15, 1); }
+.search-bar .search-field { position: relative; isolation: isolate; container-type: inline-size; overflow: hidden; background: none; box-shadow: none; }
+.search-bar .search-field::before, .search-bar .search-field::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 999px; pointer-events: none; }
+.search-bar .search-field::before { background: color-mix(in srgb, var(--color-zinc-300) 38%, transparent); }
+/* The orange line while you type, inside the box so the box doesn't cut it. */
+.search-bar .search-field::after { box-shadow: inset 0 0 0 2px var(--color-brand); opacity: 0; }
+.search-bar .search-field:focus-within::after { opacity: 1; }
 .search-tabs {
-  position: absolute; left: 0; top: 50%; translate: 0 -50%; height: 44px; width: 44px; overflow: hidden; visibility: hidden; pointer-events: none;
-  border-radius: 999px; border: 1px solid color-mix(in srgb, var(--color-black) 10%, transparent); background: var(--color-white); color: var(--color-black);
+  position: absolute; left: 0; top: 50%; translate: 0 -50%; height: 48px; width: calc(100cqw - 58px); overflow: hidden; border-radius: 24px;
+  opacity: 0; pointer-events: none; color: var(--color-black); container-type: inline-size;
 }
-.search-tabs-picture { position: absolute; top: 50%; left: -1px; width: calc(100cqw - 58px); translate: 0 -50%; opacity: 0; }
-.search-tabs-back { position: absolute; top: 50%; left: -1px; display: flex; height: 44px; width: 44px; align-items: center; justify-content: center; translate: 0 -50%; }
-.search-bar[data-opening] .search-tabs { animation: tabsShrink var(--stretch) var(--opened) backwards; }
-.search-bar[data-opening] .search-tabs-picture { animation: tabsLeave 240ms ease-in-out var(--opened) backwards; }
-.search-bar[data-opening] .search-tabs-back { animation: vtFadeIn 180ms ease-out calc(var(--opened) + 200ms) backwards; }
+.search-tabs::before { content: ""; position: absolute; inset: 0; border-radius: 24px; background: var(--color-zinc-200); transform: translateX(calc(44px - 100%)); }
+.search-tabs-picture { position: absolute; top: 50%; left: 0; width: 100%; translate: 0 -50%; opacity: 0; }
+.search-tabs-back { position: absolute; top: 50%; left: 0; display: flex; height: 44px; width: 44px; align-items: center; justify-content: center; translate: 0 -50%; }
+
+.search-bar[data-opening] .search-field::before { animation: pillStretch var(--stretch) var(--opened) backwards; }
+.search-bar[data-opening] .search-field::after { animation: vtFadeIn 140ms ease-out calc(var(--opened) + 340ms) backwards; }
+.search-bar[data-opening] .search-field > svg { animation: searchIconRide var(--stretch) var(--opened) backwards; }
+.search-bar[data-opening] :is(input, .search-hint) { animation: vtFadeIn 180ms ease-out calc(var(--opened) + 220ms) backwards; }
+.search-bar[data-opening] .search-tabs { animation: tabsGone 300ms linear var(--opened) backwards; }
+.search-bar[data-opening] .search-tabs::before { animation: tabsShrink 260ms cubic-bezier(0.35, 0, 0.15, 1) var(--opened) backwards; }
+.search-bar[data-opening] .search-tabs-picture { animation: tabsLeave 110ms ease-out var(--opened) backwards; }
+.search-bar[data-opening] .search-tabs-back { animation: vtFadeIn 120ms ease-out calc(var(--opened) + 90ms) backwards; }
 /* The real button takes over from the shrunk tabs once they are the same size. */
-.search-bar[data-opening] .search-back { animation: backTakesOver 420ms linear var(--opened) backwards; }
-@keyframes tabsShrink {
-  from { height: 48px; width: calc(100cqw - 58px); visibility: visible; border-color: transparent; background: color-mix(in srgb, var(--color-zinc-200) 70%, transparent); }
-  to { visibility: visible; }
-}
+.search-bar[data-opening] .search-back { animation: backTakesOver 300ms linear var(--opened) backwards; }
+
+/* The copy of the bar that closes, above the page that is coming back (lib/close-search.ts). */
+.search-closing { position: fixed; z-index: 45; pointer-events: none; will-change: transform; }
+.search-bar[data-closing] { height: 100%; --stretch: 300ms cubic-bezier(0.35, 0, 0.15, 1); }
+.search-bar[data-closing] .search-field::before { animation: pillStretch var(--stretch) reverse both; }
+.search-bar[data-closing] .search-field > svg { animation: searchIconRide var(--stretch) reverse both; }
+.search-bar[data-closing] .search-field > :not(svg) { animation: vtFadeOut 90ms ease-out both; }
+.search-bar[data-closing] .search-tabs { opacity: 1; }
+.search-bar[data-closing] .search-tabs::before { animation: tabsShrink var(--stretch) reverse both; }
+.search-bar[data-closing] .search-tabs-picture { animation: vtFadeIn 120ms ease-out 200ms both; opacity: 1; }
+.search-bar[data-closing] .search-tabs-back, .search-bar[data-closing] .search-back { animation: vtFadeOut 110ms ease-out both; }
+/* The real ones show once the copy has reached them. */
+html[data-nav="search"] :is(.search-round, [role="tablist"]:has(+ .search-round)) { opacity: 0; }
+html[data-nav="search"] .search-bar:not([data-closing]) { opacity: 0; }
+/* At once, not softly: the copy is still on top of them. */
+html:has(.search-closing) :is(.search-round, [role="tablist"]:has(+ .search-round)) { transition: none; }
+
+@keyframes pillStretch { from { transform: translateX(calc(100% - 44px)); } to { transform: none; } }
+@keyframes tabsShrink { from { transform: none; } to { transform: translateX(calc(44px - 100%)); } }
+@keyframes tabsGone { from, 80% { opacity: 1; } }
 @keyframes tabsLeave { from { opacity: 1; } }
-@keyframes backTakesOver { from, 99% { opacity: 0; } }
-@keyframes searchStretch { from { clip-path: inset(0 0 0 calc(100% - 44px) round 22px); } to { clip-path: inset(-3px round 25px); } }
+@keyframes backTakesOver { from, 75% { opacity: 0; } }
 /* From the middle of the 44px circle at the right to its place at the left. */
 @keyframes searchIconRide { from { transform: translateX(calc(100cqw - 18px)); } to { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .search-bar[data-opening] * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .search-bar[data-opening] *, .search-bar[data-opening] *::before, .search-bar[data-opening] *::after { animation: none !important; } }
 
 /* One white box of rows, with hairlines that start where the text starts. */
 .inset-list { overflow: hidden; border-radius: var(--radius-2xl); background: var(--color-white); }
@@ -1176,27 +1228,20 @@ html:has(.site-header[data-floating])::view-transition-group(.top-bar) { -webkit
   ::view-transition-old(.page-push) { animation: pushUnder 400ms cubic-bezier(0.32, 0.72, 0, 1) both; }
   ::view-transition-new(.page-push) { animation: pushIn 400ms cubic-bezier(0.32, 0.72, 0, 1) both; }
 }
+/* Laptops: a page opened from a card (an arena, a game, a player) slides in the same way, under the
+   bar, which stays still. Places in the menu still change at once. */
+@media (min-width: 1024px) {
+  .site-header { view-transition-name: site-header; view-transition-class: top-bar; }
+  html:not([data-nav]):has(.site-header[data-opened]) .page-back { view-transition-name: page-back; }
+  ::view-transition-group(page-back) { z-index: 5; animation: none; }
+  ::view-transition-old(page-back) { animation: none; opacity: 0; }
+  ::view-transition-new(page-back) { animation: backRidesIn 450ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+  html:has(.site-header[data-opened])::view-transition-old(.page-push) { animation: pushUnder 450ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+  html:has(.site-header[data-opened])::view-transition-new(.page-push) { animation: pushIn 450ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+  html[data-lite]:has(.site-header[data-opened])::view-transition-old(.page-push) { animation: none; }
+}
 html[data-nav="back"]::view-transition-old(root) { z-index: 2; animation: popOut 380ms cubic-bezier(0.32, 0.72, 0, 1) both; mix-blend-mode: normal; }
 html[data-nav="back"]::view-transition-new(root) { z-index: 1; animation: popUnder 380ms cubic-bezier(0.32, 0.72, 0, 1) both; mix-blend-mode: normal; }
-
-/* Closing a search: the page it was opened from comes up over it, from bottom to top. */
-@keyframes searchRise { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
-html[data-nav="search"]::view-transition-old(root) { z-index: 1; animation: none; mix-blend-mode: normal; }
-html[data-nav="search"]::view-transition-new(root) { z-index: 2; animation: searchRise 280ms cubic-bezier(0.32, 0.72, 0, 1) both; mix-blend-mode: normal; }
-
-/* And the bar shrinks back into the round button it came from, while Back opens up into the tabs. */
-html[data-nav="search"] :is(.search-back, [role="tablist"]:has(+ .search-round)) { view-transition-name: search-tabs; }
-::view-transition-group(search-tabs) { z-index: 15; animation-duration: 280ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
-::view-transition-image-pair(search-tabs) { isolation: auto; }
-::view-transition-old(search-tabs), ::view-transition-new(search-tabs) { height: 100%; width: 100%; object-fit: cover; object-position: left; mix-blend-mode: normal; clip-path: inset(0 round 24px); }
-::view-transition-old(search-tabs) { object-fit: none; animation: 120ms ease-out both vtFadeOut; }
-::view-transition-new(search-tabs) { animation: 160ms ease-out both vtFadeIn; }
-html[data-nav="search"] [data-search-morph] { view-transition-name: search-bar; }
-::view-transition-group(search-bar) { z-index: 15; animation-duration: 280ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
-::view-transition-image-pair(search-bar) { isolation: auto; }
-::view-transition-old(search-bar), ::view-transition-new(search-bar) { height: 100%; width: 100%; object-fit: cover; object-position: left; mix-blend-mode: normal; clip-path: inset(0 round 24px); }
-::view-transition-old(search-bar) { animation: 40ms linear 240ms both vtFadeOut; }
-::view-transition-new(search-bar) { animation: 40ms linear 240ms both vtFadeIn; }
 
 /* A chat covers the bars, so they belong to the page under or beside it: they move with that page
    and never fade in or out on top of the chat. */
@@ -1272,3 +1317,17 @@ html[data-lite] .expand-menu-shadow { filter: drop-shadow(0 2px 6px rgb(0 0 0 / 
 html[data-lite][data-nav="back"]::view-transition-old(root) { animation-duration: 260ms; }
 html[data-lite][data-nav="back"]::view-transition-new(root) { animation: none; }
 @media (prefers-reduced-motion: reduce) { html[data-lite] .skeleton { animation: none; } }
+
+/* The open chat fills the screen down to the same margin it has on top: the tab bar's space is left
+   free on tablets, and laptops, which have no tab bar, use all of it. */
+.messages-page { --chat-h: calc(100dvh - var(--header-h, 56px) - 7.5rem); }
+@media (min-width: 1024px) {
+  .messages-page { --chat-h: calc(100dvh - var(--header-h, 56px) - 2.5rem); }
+  /* Keep the scrollbar's space on short pages too, so the top bar doesn't jump sideways between pages. */
+  html { scrollbar-gutter: stable; }
+}
+
+/* Laptops: room at the left for the back button, which stays in one spot while the page scrolls.
+   Pages a little narrower only need it until the screen is wide enough. */
+@media (min-width: 1024px) { .beside-back { padding-left: 84px; } }
+@media (min-width: 1024px) and (max-width: 1199px) { .beside-back-tight { padding-left: 84px; } }

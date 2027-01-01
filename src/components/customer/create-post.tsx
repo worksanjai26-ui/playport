@@ -23,14 +23,6 @@ interface CreatePostProps {
   label?: string;
 }
 
-const PRESET_PHOTOS = [
-  { label: "Night Turf", url: "/images/athletes/turf-night.jpg" },
-  { label: "Football", url: "/images/athletes/football-kick.jpg" },
-  { label: "Badminton", url: "/images/athletes/badminton-smash.jpg" },
-  { label: "Tennis", url: "/images/athletes/tennis-action.jpg" },
-  { label: "Strength Gym", url: "/images/athletes/gym-strength.jpg" },
-];
-
 export function CreatePost({
   venues,
   authorName,
@@ -53,12 +45,7 @@ export function CreatePost({
   const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function pickPhoto({ file, url }: PickedPhoto) {
-    if (!file) {
-      setError(null);
-      setMediaUrl(url);
-      return;
-    }
+  async function pickPhoto({ file }: PickedPhoto) {
     setError(null);
     setUploadingMedia(true);
     try {
@@ -219,7 +206,7 @@ export function CreatePost({
                     </button>
                   )}
                   {uploadProgress && <UploadProgressBar progress={uploadProgress} className="mt-2" />}
-                  {picking && <PhotoPicker presets={PRESET_PHOTOS} onClose={() => setPicking(false)} onPick={pickPhoto} />}
+                  {picking && <PhotoPicker onClose={() => setPicking(false)} onPick={pickPhoto} />}
                 </div>
               )}
 

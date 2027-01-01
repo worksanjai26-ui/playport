@@ -49,15 +49,14 @@ describe("Pricing Service", () => {
       endAt,
       participantCount: 10,
       commissionPercent: 10,
-      convenienceFeeFlat: 25,
-      gstPercent: 18,
+      pastBookings: 3,
     });
 
     expect(breakdown.is_peak).toBe(true);
     expect(breakdown.unit_price).toBe(1600);
     expect(breakdown.base_amount).toBe(3200);
-    expect(breakdown.fees_amount).toBe(29.5);
-    expect(breakdown.total_amount).toBe(3229.5);
+    expect(breakdown.fees_amount).toBe(170);
+    expect(breakdown.total_amount).toBe(3370);
     expect(breakdown.platform_commission_amount).toBe(320);
     expect(breakdown.owner_earnings_amount).toBe(2880);
   });

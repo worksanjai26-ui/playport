@@ -13,8 +13,6 @@ export interface ShareItem {
   text?: string;
   /** PlayPort path, e.g. "/community?post=123". */
   path: string;
-  /** Starts the message box filled in, e.g. an invite with a referral code. */
-  message?: string;
 }
 
 interface ShareTarget {
@@ -80,7 +78,7 @@ export function ShareSheet({
     setOpenFor(item);
     setQuery("");
     setPicked([]);
-    setMessage(item.message ?? "");
+    setMessage("");
     setSendError(null);
     setSent(false);
   }

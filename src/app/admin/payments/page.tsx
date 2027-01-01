@@ -1,3 +1,4 @@
+import { CONVENIENCE_FEE, FREE_BOOKINGS, PLATFORM_FEE_PERCENT } from "@/lib/fees";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -20,8 +21,9 @@ export default function AdminPaymentsPage() {
       <Card>
         <CardHeader><h2 className="text-base font-bold text-black">Commission</h2></CardHeader>
         <CardContent className="text-sm text-zinc-600">
-          Default configuration: <strong>10% platform commission</strong> +{" "}
-          <strong>₹25 convenience fee</strong> + <strong>18% GST on the fee</strong>.
+          Default configuration: <strong>10% commission</strong> from the arena +{" "}
+          <strong>{PLATFORM_FEE_PERCENT}% platform fee</strong> and a{" "}
+          <strong>₹{CONVENIENCE_FEE} convenience fee</strong> paid by the player. A player&apos;s first {FREE_BOOKINGS} bookings have no convenience fee.
         </CardContent>
       </Card>
     </div>

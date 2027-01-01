@@ -8,7 +8,7 @@ export default async function CategoriesPage() {
   const { categories } = await getCategories();
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 px-4 pt-2 pb-8 lg:pt-6 sm:px-6">
+    <div className="beside-back mx-auto max-w-7xl space-y-4 px-4 pt-2 pb-8 lg:pt-6 sm:px-6">
       <h1 className="sr-only text-2xl font-bold text-black lg:not-sr-only">All sports</h1>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">

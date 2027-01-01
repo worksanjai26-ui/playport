@@ -11,6 +11,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { customerRegisterSchema, ownerRegisterSchema } from "@/lib/validations";
 import { requireOtp } from "@/lib/otp";
 import { CONTACT_TAKEN, isContactTaken } from "@/services/contact.service";
+import { findInviter, redeemInvite } from "@/services/referral.service";
 import { checkUsername } from "@/services/username.service";
 
 export async function POST(request: Request) {
@@ -61,6 +62,13 @@ export async function POST(request: Request) {
     }
   }
 
+  // A wrong invite code is worth fixing now: it can only be used once the account exists.
+  const inviteCode = "inviteCode" in parsed.data ? parsed.data.inviteCode : undefined;
+  if (inviteCode) {
+    const found = await findInviter(inviteCode);
+    if (!found.ok && found.wrongCode) return NextResponse.json({ error: found.error, field: "inviteCode" }, { status: 400 });
+  }
+
   const businessName =
     accountType === "OWNER" && typeof body.businessName === "string"
       ? body.businessName.trim()
@@ -101,6 +109,12 @@ export async function POST(request: Request) {
     // For an email that's already confirmed, Supabase returns no error, just a user with no identities.
     if (data.user && !data.session && data.user.identities?.length === 0) {
       return NextResponse.json({ error: CONTACT_TAKEN.email, field: "email" }, { status: 409 });
+    }
+
+    // If this fails the account is still fine, and the code can be entered in Settings.
+    if (inviteCode && data.user) {
+      const used = await redeemInvite(data.user.id, inviteCode);
+      if (!used.ok) console.error("Invite code not used at sign-up:", used.error);
     }
 
     return NextResponse.json({

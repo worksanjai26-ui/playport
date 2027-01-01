@@ -99,7 +99,7 @@ export function CommunitySearchScreen({
     "flex min-h-12 w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[15px] font-medium text-black hover:bg-zinc-100 active:bg-zinc-100 cursor-pointer";
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 pt-1.5 pb-6 sm:px-6 sm:pt-[22px]">
+    <div className="mx-auto w-full max-w-[720px] px-4 pt-1.5 pb-6 sm:px-6 sm:pt-[22px]">
       <SearchBar
         label="Search athletes and moments"
         placeholder="Search athletes, sports, #tags"

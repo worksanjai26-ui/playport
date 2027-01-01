@@ -21,11 +21,14 @@ function relevance(r: Result) {
 export function BookingOffers({
   ctx,
   applied,
+  claimed,
   onApply,
   onRemove,
 }: {
   ctx: CouponContext;
   applied: string | null;
+  /** The offer the player claimed before coming here: listed first among those that work. */
+  claimed: string | null;
   onApply: (code: string) => void;
   onRemove: () => void;
 }) {
@@ -34,7 +37,7 @@ export function BookingOffers({
     .map((c) => ({ c, r: evaluateCoupon(c, ctx) }))
     // Most relevant first: offers that work (biggest saving on top), then the
     // locked ones you're closest to unlocking, then ones that need a different day or sport.
-    .sort((a, b) => Number(b.r.ok) - Number(a.r.ok) || relevance(b.r) - relevance(a.r));
+    .sort((a, b) => Number(b.r.ok) - Number(a.r.ok) || Number(b.c.code === claimed) - Number(a.c.code === claimed) || relevance(b.r) - relevance(a.r));
 
   const [showAll, setShowAll] = useState(false);
   if (rows.length === 0) return null;

@@ -21,6 +21,8 @@ export async function GET(request: Request) {
     userId: authUser?.userId,
   });
 
+  // Messages search only needs the people.
+  if (searchParams.get("only") === "profiles") return NextResponse.json({ profiles: data.profiles });
   return NextResponse.json(data);
 }
 

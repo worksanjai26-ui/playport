@@ -18,22 +18,31 @@ import { withMyChats } from "@/lib/my-changes";
 import type { ConversationSummary, SocialUserProfile } from "@/types";
 
 /**
- * Full-screen Messages search. Empty: recent searches, your latest chats and
+ * Messages search: a screen of its own on phones, the chat list's column on wider ones (`panel`). Empty: recent searches, your latest chats and
  * players you could message. Typing: matching chats, players, arenas and the
  * messages that contain your words.
  */
 export function MessagesSearchScreen({
   conversations: saved,
   profiles,
+  panel,
 }: {
   conversations: ConversationSummary[];
   profiles: SocialUserProfile[];
+  /** Inside the Messages page: chats open beside it, and Back returns to the list. */
+  panel?: {
+    onOpenChat: (chat: ConversationSummary) => void;
+    onOpenPlayer: (player: SocialUserProfile) => void;
+    onClose: () => void;
+  };
 }) {
   const router = useRouter();
   const leave = useLeaveSearch("/messages");
   const [query, setQuery] = useKeptText();
   const recent = messagesRecent.use();
-  const [all] = useState(() => withMyChats(saved, messagePreview));
+  const [mine] = useState(() => withMyChats(saved, messagePreview));
+  // The Messages page keeps its chats up to date itself.
+  const all = panel ? saved : mine;
   const cleared = useClearedChats();
   const hidden = useHiddenMessages();
   const conversations = useMemo(
@@ -93,10 +102,12 @@ export function MessagesSearchScreen({
   }
   const openChat = (c: ConversationSummary) => {
     remember();
+    if (panel) return panel.onOpenChat(c);
     router.push(`/messages?chat=${encodeURIComponent(c.id)}`);
   };
   const messagePlayer = (p: SocialUserProfile) => {
     remember();
+    if (panel) return panel.onOpenPlayer(p);
     router.push(`/messages?to=${encodeURIComponent(p.username)}`);
   };
 
@@ -106,14 +117,17 @@ export function MessagesSearchScreen({
   const nothing = q && chatHits.length === 0 && peopleHits.length === 0 && messageHits.length === 0;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 pt-1.5 pb-8 sm:px-6 sm:pt-[22px]">
+    <div
+      className={panel ? "pt-0.5 pb-8" : "mx-auto w-full max-w-[720px] px-4 pt-1.5 pb-8 sm:px-6 sm:pt-[22px]"}
+      onKeyDown={panel && ((e) => e.key === "Escape" && panel.onClose())}
+    >
       <SearchBar
         label="Search messages"
         placeholder="Search chats, players, arenas"
         value={query}
         onChange={setQuery}
         onSubmit={remember}
-        onBack={leave}
+        onBack={panel?.onClose ?? leave}
       />
 
       <SearchDrop>
@@ -233,7 +247,7 @@ export function MessagesSearchScreen({
           {latest.length > 0 && (
             <section aria-labelledby="m-latest">
               <h2 id="m-latest" className={heading}>Your chats</h2>
-              <ul className="-mx-4 mt-1.5 flex gap-3 overflow-x-auto no-scrollbar px-3 pt-1.5 sm:-mx-6 sm:px-5">
+              <ul className={`mt-1.5 flex gap-3 overflow-x-auto no-scrollbar pt-1.5 ${panel ? "-ml-1" : "-mx-4 px-3 sm:-mx-6 sm:px-5"}`}>
                 {latest.map((c) => (
                   <li key={c.id} className="w-16 shrink-0">
                     <button type="button" onClick={() => openChat(c)} className="flex w-full flex-col items-center gap-1 cursor-pointer">

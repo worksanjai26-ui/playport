@@ -21,6 +21,8 @@ import { GameCard } from "@/components/customer/game-card";
 import { getGames } from "@/services/game.service";
 import { getViewer } from "@/services/viewer.service";
 import { DEMO_BOOKINGS } from "@/lib/demo/demo-data";
+import { getReferralBonuses } from "@/services/referral.service";
+import { countBookings } from "@/lib/fees";
 import { buildWallet } from "@/lib/wallet";
 import { formatINR } from "@/lib/utils";
 import type { PricingModel } from "@/types";
@@ -63,8 +65,11 @@ export default async function VenueDetailsPage({
   const games = (await getGames(viewer.realUserId, venue.id)).filter((g) => g.status === "OPEN");
 
   // Coins the player can put towards this booking (the server checks again when booking).
-  const myBookings = viewer.realUserId ? await getCustomerBookings(viewer.realUserId) : viewer.demo ? DEMO_BOOKINGS : [];
-  const coinBalance = buildWallet(myBookings).balance;
+  const [myBookings, bonuses] = await Promise.all([
+    viewer.realUserId ? getCustomerBookings(viewer.realUserId) : viewer.demo ? DEMO_BOOKINGS : [],
+    getReferralBonuses(viewer.realUserId),
+  ]);
+  const coinBalance = buildWallet(myBookings, new Date(), bonuses).balance;
 
   const gallery = Array.from(new Set([venue.primary_image_url, ...venue.images].filter(Boolean)));
 
@@ -89,7 +94,7 @@ export default async function VenueDetailsPage({
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-2 pb-28 sm:px-6 lg:pt-6 lg:pb-8">
+    <div className="beside-back mx-auto max-w-7xl px-4 pt-2 pb-28 sm:px-6 lg:pt-6 lg:pb-4">
       <VenueBookBar venueId={venue.id} startingPrice={venue.starting_price} originalPrice={venue.original_price} />
       <TrackRecentlyViewed
         venue={{
@@ -100,79 +105,81 @@ export default async function VenueDetailsPage({
           locality: venue.locality,
         }}
       />
-      {/* Header: sport and booking type, the arena's full name, then where it is. */}
-      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-zinc-600">
-        <span>{venue.category_name}</span>
-        <span aria-hidden>·</span>
-        {venue.booking_mode === "INSTANT" ? (
-          <span>Instant booking</span>
-        ) : (
-          <span>Confirmed by the venue</span>
-        )}
-      </p>
-      {/* Name on the left, Save on the right */}
-      <div className="mt-1 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1
-            title={venue.name}
-            className="text-2xl leading-tight font-extrabold tracking-tight [overflow-wrap:anywhere] text-black sm:text-3xl"
-          >
-            {venue.name}
-          </h1>
-          {/* Just the star and how many ratings; the reviews are further down. */}
-          <a
-            href="#reviews-heading"
-            aria-label={
-              venue.review_count > 0
-                ? `Rated ${venue.average_rating.toFixed(1)} out of 5 from ${venue.review_count} ratings. See reviews`
-                : "No ratings yet"
-            }
-            className="mt-1.5 inline-flex min-h-8 items-center gap-1 text-sm"
-          >
-            <Star className="h-4 w-4 fill-brand text-brand" aria-hidden />
-            {venue.review_count > 0 ? (
-              <>
-                <span className="font-bold tabular-nums text-black">{venue.average_rating.toFixed(1)}</span>
-                <span className="tabular-nums text-zinc-600">({venue.review_count.toLocaleString("en-IN")})</span>
-              </>
-            ) : (
-              <span className="text-zinc-600">New</span>
-            )}
-          </a>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <LikeVenueButton venueId={venue.id} venueName={venue.name} />
-          <SaveVenueButton venueId={venue.id} venueName={venue.name} variant="plain" />
-        </div>
-      </div>
-      <p className="mt-1.5 flex items-start gap-1.5 text-sm text-zinc-600">
-        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
-        {venue.address_line}
-      </p>
-
-      {/* Laptops keep the booking box beside the photos; phones get it after the details. */}
-      <div className="mt-4 grid gap-10 lg:grid-cols-12 lg:gap-8">
-        <div className="min-w-0 space-y-10 lg:col-span-8">
-          <section aria-label="About this arena">
-            <VenueGallery images={gallery} venueName={venue.name} />
-            <div className="mt-4">
-              <ExpandableText text={venue.description} className="text-[15px] leading-relaxed text-zinc-700" />
-            </div>
-
-            {venue.amenities.length > 0 && (
-              <div className="mt-10">
-                <h2 className="text-lg font-bold text-black">Facilities</h2>
-                <ul className="mt-3 grid gap-x-6 gap-y-2.5 min-[360px]:grid-cols-2 sm:grid-cols-3">
-                  {venue.amenities.map((a) => (
-                    <li key={a} className="flex items-start gap-2 text-sm text-zinc-800">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
-                      {a}
-                    </li>
-                  ))}
-                </ul>
+      {/* Laptops: everything reads down the left while the booking box stays put on the right.
+          Phones: details, booking, then ratings, location and contact. */}
+      <div className="grid gap-10 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-8">
+        <div className="min-w-0 space-y-10 lg:col-span-7 xl:col-span-8">
+          <div>
+            {/* Header: sport and booking type, the arena's full name, then where it is. */}
+            <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-zinc-600">
+              <span>{venue.category_name}</span>
+              <span aria-hidden>·</span>
+              {venue.booking_mode === "INSTANT" ? (
+                <span>Instant booking</span>
+              ) : (
+                <span>Confirmed by the venue</span>
+              )}
+            </p>
+            {/* Name on the left, Save on the right */}
+            <div className="mt-1 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h1
+                  title={venue.name}
+                  className="text-2xl leading-tight font-extrabold tracking-tight [overflow-wrap:anywhere] text-black sm:text-3xl"
+                >
+                  {venue.name}
+                </h1>
+                {/* Just the star and how many ratings; the reviews are further down. */}
+                <a
+                  href="#reviews-heading"
+                  aria-label={
+                    venue.review_count > 0
+                      ? `Rated ${venue.average_rating.toFixed(1)} out of 5 from ${venue.review_count} ratings. See reviews`
+                      : "No ratings yet"
+                  }
+                  className="mt-1.5 inline-flex min-h-8 items-center gap-1 text-sm"
+                >
+                  <Star className="h-4 w-4 fill-brand text-brand" aria-hidden />
+                  {venue.review_count > 0 ? (
+                    <>
+                      <span className="font-bold tabular-nums text-black">{venue.average_rating.toFixed(1)}</span>
+                      <span className="tabular-nums text-zinc-600">({venue.review_count.toLocaleString("en-IN")})</span>
+                    </>
+                  ) : (
+                    <span className="text-zinc-600">New</span>
+                  )}
+                </a>
               </div>
-            )}
-          </section>
+              <div className="flex shrink-0 items-center gap-2">
+                <LikeVenueButton venueId={venue.id} venueName={venue.name} />
+                <SaveVenueButton venueId={venue.id} venueName={venue.name} variant="plain" />
+              </div>
+            </div>
+            <p className="mt-1.5 flex items-start gap-1.5 text-sm text-zinc-600">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
+              {venue.address_line}
+            </p>
+            <section aria-label="About this arena" className="mt-4">
+              <VenueGallery images={gallery} venueName={venue.name} />
+              <div className="mt-4">
+                <ExpandableText text={venue.description} className="text-[15px] leading-relaxed text-zinc-700" />
+              </div>
+
+              {venue.amenities.length > 0 && (
+                <div className="mt-10">
+                  <h2 className="text-lg font-bold text-black">Facilities</h2>
+                  <ul className="mt-3 grid gap-x-6 gap-y-2.5 min-[360px]:grid-cols-2 sm:grid-cols-3">
+                    {venue.amenities.map((a) => (
+                      <li key={a} className="flex items-start gap-2 text-sm text-zinc-800">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
+                        {a}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          </div>
 
           {games.length > 0 && (
             <section aria-labelledby="games-heading">
@@ -214,55 +221,52 @@ export default async function VenueDetailsPage({
             ))}
         </div>
 
-        <div id="book" className="min-w-0 scroll-mt-20 lg:col-span-4">
+        <div id="book" className="min-w-0 scroll-mt-20 lg:col-span-5 lg:col-start-8 xl:col-span-4 xl:col-start-9 lg:row-span-2 lg:row-start-1">
           <HashLanding />
-          <BookingWidget venue={venue} coinBalance={coinBalance} />
+          <BookingWidget venue={venue} coinBalance={coinBalance} pastBookings={countBookings(myBookings)} />
         </div>
-      </div>
 
-      {/* After booking: rating and reviews, then location, then contact. */}
-      <div className="mt-10 grid gap-3 lg:gap-6 lg:grid-cols-12">
-        <section className="min-w-0 rounded-2xl border border-black/10 bg-white p-4 lg:col-span-7" aria-labelledby="reviews-heading">
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="reviews-heading" className="scroll-mt-24 text-lg font-bold text-black">
-              Player reviews
-            </h2>
-            <p className="inline-flex shrink-0 items-center gap-1.5 text-sm">
-              <Star className="h-4 w-4 fill-brand text-brand" />
-              <span className="font-bold tabular-nums text-black">{venue.average_rating.toFixed(1)}</span>
-              <span className="text-zinc-600">
-                ({venue.review_count.toLocaleString("en-IN")} {venue.review_count === 1 ? "rating" : "ratings"})
-              </span>
-            </p>
-          </div>
-          {venue.reviews.length === 0 ? (
-            <p className="mt-2 text-sm text-zinc-600">
-              {venue.review_count > 0
-                ? "Players have only left stars so far. Written reviews will show up here."
-                : "Reviews from players who booked here will show up here."}
-            </p>
-          ) : (
-            <div className="mt-4 space-y-4">
-              <p className="text-sm text-zinc-600">
-                {venue.reviews.length} written {venue.reviews.length === 1 ? "review" : "reviews"}
+        <div className="min-w-0 space-y-10 lg:col-span-7 xl:col-span-8">
+          <section aria-labelledby="reviews-heading">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="reviews-heading" className="scroll-mt-24 text-lg font-bold text-black">
+                Player reviews
+              </h2>
+              <p className="inline-flex shrink-0 items-center gap-1.5 text-sm">
+                <Star className="h-4 w-4 fill-brand text-brand" />
+                <span className="font-bold tabular-nums text-black">{venue.average_rating.toFixed(1)}</span>
+                <span className="text-zinc-600">
+                  ({venue.review_count.toLocaleString("en-IN")} {venue.review_count === 1 ? "rating" : "ratings"})
+                </span>
               </p>
-              {venue.reviews.map((rev) => (
-                <div key={rev.id} className="border-b border-black/5 pb-3 last:border-0">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-black">{rev.customer_name}</span>
-                    <span className="inline-flex items-center gap-1 text-xs font-bold tabular-nums text-black">
-                      <Star className="h-3.5 w-3.5 fill-brand text-brand" /> {rev.rating}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm text-zinc-600">{rev.comment}</p>
-                </div>
-              ))}
             </div>
-          )}
-        </section>
+            {venue.reviews.length === 0 ? (
+              <p className="mt-3 rounded-2xl border border-black/10 bg-white p-4 text-sm text-zinc-600">
+                {venue.review_count > 0
+                  ? "Players have only left stars so far. Written reviews will show up here."
+                  : "Reviews from players who booked here will show up here."}
+              </p>
+            ) : (
+              <div className="mt-3 space-y-4 rounded-2xl border border-black/10 bg-white p-4">
+                <p className="text-sm text-zinc-600">
+                  {venue.reviews.length} written {venue.reviews.length === 1 ? "review" : "reviews"}
+                </p>
+                {venue.reviews.map((rev) => (
+                  <div key={rev.id} className="border-b border-black/5 pb-3 last:border-0">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-black">{rev.customer_name}</span>
+                      <span className="inline-flex items-center gap-1 text-xs font-bold tabular-nums text-black">
+                        <Star className="h-3.5 w-3.5 fill-brand text-brand" /> {rev.rating}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm text-zinc-600">{rev.comment}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
 
-        <div className="min-w-0 space-y-3 lg:col-span-5">
-          <section className="rounded-2xl border border-black/10 bg-white p-4" aria-labelledby="location-heading">
+          <section aria-labelledby="location-heading">
             <h2 id="location-heading" className="text-lg font-bold text-black">
               Location
             </h2>
@@ -271,7 +275,7 @@ export default async function VenueDetailsPage({
               centerLat={venue.latitude}
               centerLng={venue.longitude}
               zoom={14}
-              heightClass="h-60"
+              heightClass="h-60 lg:h-80"
               markers={[
                 {
                   id: venue.id,
@@ -286,11 +290,11 @@ export default async function VenueDetailsPage({
           </section>
 
           {(venue.contact_phone || venue.contact_email) && (
-            <section className="rounded-2xl border border-black/10 bg-white p-4" aria-labelledby="contact-heading">
+            <section aria-labelledby="contact-heading">
               <h2 id="contact-heading" className="text-lg font-bold text-black">
                 Arena contact
               </h2>
-              <div className="mt-2 space-y-1">
+              <div className="mt-3 rounded-2xl border border-black/10 bg-white px-4 py-2">
                 {venue.contact_phone && (
                   <a
                     href={`tel:${venue.contact_phone.replace(/\s+/g, "")}`}

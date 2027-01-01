@@ -1,6 +1,6 @@
 /**
  * An offer code the player tapped "Claim" on. Kept for this browser session so
- * the next checkout fills it in on its own, wherever they end up booking.
+ * the next checkout lists it first, ready to apply, wherever they end up booking.
  */
 const KEY = "pp-claimed-code";
 

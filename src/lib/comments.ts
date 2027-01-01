@@ -5,7 +5,7 @@ export const POPULAR_LIKES = 5;
 /** How many popular comments come first. */
 const POPULAR_MAX = 3;
 
-/** Your own like isn't counted here, so the list never moves under your finger when you tap a heart. */
+/** Your own like isn't counted here, so the list never moves under your finger when you tap a like. */
 const othersLikes = (c: CommunityComment) => (c.likes_count ?? 0) - (c.liked_by_me ? 1 : 0);
 
 /** One list: the few most liked comments first, then the rest from newest to oldest. */

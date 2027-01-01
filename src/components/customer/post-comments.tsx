@@ -33,8 +33,9 @@ export function PostComments(props: PostCommentsProps) {
   if (wide) {
     return (
       <aside
+        data-comments-panel
         aria-label="Comments"
-        className={`animate-fade-in sticky flex flex-col overflow-hidden rounded-3xl border border-black/10 bg-white ${props.panelClassName}`}
+        className={`sticky flex flex-col overflow-hidden rounded-3xl border border-black/10 bg-white ${props.panelClassName}`}
       >
         <CommentsBody {...props} wide />
       </aside>

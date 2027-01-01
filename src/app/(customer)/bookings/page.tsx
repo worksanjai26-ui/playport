@@ -54,7 +54,7 @@ export default async function CustomerBookingsPage({
   );
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-2 pb-10 lg:pt-6 sm:px-6">
+    <div className="beside-back-tight mx-auto max-w-5xl px-4 pt-2 pb-10 lg:pt-6 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="sr-only text-2xl font-extrabold tracking-tight text-black sm:text-3xl lg:not-sr-only">

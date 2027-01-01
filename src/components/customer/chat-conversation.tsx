@@ -221,7 +221,7 @@ export function ChatConversation({
       data-motion={motion ?? undefined}
       onClickCapture={(e) => (e.target as Element).closest("a[href^='/']") && leaveChat()}
       data-covering={visible && motion !== "out" ? "" : undefined}
-      className="chat-page fixed inset-0 z-[55] flex h-dvh flex-col overflow-hidden bg-background md:relative md:z-auto md:h-[calc(100dvh-16rem)] md:min-h-[480px] md:rounded-3xl md:border md:border-black/10 md:shadow-2xs"
+      className="chat-page fixed inset-0 z-[55] flex h-dvh flex-col overflow-hidden bg-background md:relative md:z-auto md:h-(--chat-h) md:min-h-[360px] md:rounded-3xl md:border md:border-black/10 md:shadow-2xs"
     >
       {/* Back sits exactly where the app header puts it, so it stays still between screens. */}
       {/* Floats over the messages with no box behind it: they blur and fade as they scroll under.
@@ -519,7 +519,7 @@ export function ChatConversation({
               ? "Message the arena…"
               : "Message…"
           }
-          className="h-11 min-w-0 flex-1 rounded-full bg-zinc-100 px-4 text-base focus:outline-none focus:ring-2 focus:ring-black"
+          className="h-11 min-w-0 flex-1 rounded-full bg-zinc-100 px-4 text-base focus:outline-none focus:ring-2 focus:ring-brand"
         />
 
         </>

@@ -24,6 +24,7 @@ import { ExpandMenu, anchorOf, menuRowClass, type MenuAnchor } from "@/component
 import { ThemeSwitchRow } from "@/components/ui/theme-toggle";
 import { CountBadge } from "@/components/ui/count-badge";
 import { seeAllTitle } from "@/lib/see-all";
+import { announceTabHome } from "@/lib/tab-home";
 import { useUnreadTotal, type UnreadChat } from "@/lib/chat-marks";
 
 interface CustomerNavbarProps {
@@ -40,15 +41,18 @@ interface DetailPage {
   title: string;
   /** No bar and no name on phones: just the back button, floating over the page. */
   floating?: boolean;
+  /** Opened from a card, not from the menu: on laptops too it slides in over the page it came from. */
+  opened?: boolean;
 }
 
 /** Pages opened from another page. Phones show Back and the page's name, like any app. */
 const DETAIL_PAGES: DetailPage[] = [
-  { prefix: "/venues/", fallback: "/explore", title: "", floating: true },
-  { prefix: "/arenas/", fallback: "/explore", title: "" },
-  { prefix: "/updates/", fallback: "/", title: "Update" },
-  { prefix: "/community/games/", fallback: "/community", title: "Game" },
-  { prefix: "/community/users/", fallback: "/community", title: "" },
+  { opened: true, prefix: "/venues/", fallback: "/explore", title: "", floating: true },
+  { opened: true, prefix: "/arenas/", fallback: "/explore", title: "" },
+  { opened: true, prefix: "/updates/", fallback: "/", title: "Update" },
+  { opened: true, prefix: "/community/games/", fallback: "/community", title: "Game" },
+  { opened: true, prefix: "/community/users/", fallback: "/community", title: "" },
+  { prefix: "/settings/blocked", fallback: "/settings", title: "Blocked accounts" },
   { prefix: "/settings", fallback: "/profile", title: "Settings" },
   { prefix: "/wallet", fallback: "/", title: "Wallet" },
   { prefix: "/bookings", fallback: "/profile", title: "My bookings" },
@@ -89,24 +93,51 @@ export function CustomerNavbar({
     const el = headerRef.current;
     const ro = el ? new ResizeObserver(() => root.style.setProperty("--header-h", `${el.offsetHeight}px`)) : null;
     if (el && ro) ro.observe(el);
-    const onScroll = () => root.toggleAttribute("data-scrolled", window.scrollY > 6);
+    const onScroll = () => {
+      root.toggleAttribute("data-scrolled", window.scrollY > 6);
+      // A page's own bar (Sort) has come to rest under this one: the glass grows to hold both.
+      const bar = document.querySelector<HTMLElement>(".sticky-under-header");
+      const joined = Boolean(el && bar && window.scrollY > 6 && bar.getBoundingClientRect().top <= parseFloat(getComputedStyle(bar).top) + 1);
+      if (joined && bar) root.style.setProperty("--joined-bar-h", `${bar.offsetHeight}px`);
+      root.toggleAttribute("data-bar-joined", joined);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
       ro?.disconnect();
     };
-  }, []);
+  }, [pathname]);
+
+  /** The page you're already on: its button takes you back up to the top, like the phone's tabs do. */
+  function toTopIfHere(e: React.MouseEvent) {
+    const link = (e.target as Element).closest?.("a");
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey || link.pathname !== window.location.pathname || link.hash) return;
+    // A Community search is an address of its own, so that one opens anew.
+    if (link.pathname === "/community" && new URLSearchParams(window.location.search).has("q")) return;
+    e.preventDefault();
+    closeMenu();
+    announceTabHome();
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+  }
 
   return (
-    <header ref={headerRef} data-floating={detail?.floating ? "" : undefined} className="site-header sticky top-0 z-40 pt-[env(safe-area-inset-top,0px)]">
+    <>
+    {/* The glass behind this bar and Sort together. On its own, because inside the header it could not blur the page. */}
+    <div aria-hidden className="joined-glass" />
+    <header ref={headerRef} onClickCapture={toTopIfHere} data-floating={detail?.floating ? "" : undefined} data-opened={detail?.opened ? "" : undefined} className="site-header sticky top-0 z-40 pt-[env(safe-area-inset-top,0px)]">
       {/* Row 1: Primary Brand, Desktop 5-Section Navigation & Portals */}
       <div className="relative mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-10">
           <div className="flex items-center gap-2.5">
-            {detail && <BackButton fallback={detail.fallback} />}
+            {detail && (
+              <span className="lg:hidden">
+                <BackButton fallback={detail.fallback} />
+              </span>
+            )}
             <span className={detail ? "hidden lg:block" : undefined}>
-              <BrandLogo href="/" compact={Boolean(detail)} />
+              <BrandLogo href="/" />
             </span>
           </div>
           {detail && !detail.floating && (
@@ -180,6 +211,16 @@ export function CustomerNavbar({
           >
             <Wallet className="h-5 w-5" strokeWidth={1.85} />
           </Link>
+          {userEmail && (
+            <Link
+              href="/settings"
+              aria-label="Settings"
+              title="Settings"
+              className={`flex h-11 w-11 items-center justify-center rounded-full hover:bg-zinc-100 ${pathname === "/settings" ? "text-brand" : "text-zinc-800"}`}
+            >
+              <Settings className="h-5 w-5" strokeWidth={1.85} />
+            </Link>
+          )}
 
           {userEmail ? (
             <div className="flex items-center gap-2">
@@ -302,5 +343,15 @@ export function CustomerNavbar({
         </nav>
       </ExpandMenu>
     </header>
+    {/* Laptops: Back has one spot on every page, under the logo, and stays there while the page scrolls.
+        Narrow pages leave room at the side; wide ones make it with `beside-back`. */}
+    {detail && (
+      <div className="sticky top-(--header-h,56px) z-[42] mx-auto hidden h-0 w-full max-w-7xl px-6 lg:block">
+        <div className="page-back w-11 pt-4">
+          <BackButton fallback={detail.fallback} />
+        </div>
+      </div>
+    )}
+    </>
   );
 }

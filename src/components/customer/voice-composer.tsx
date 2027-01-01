@@ -13,8 +13,8 @@ const TAP_MS = 350;
 type Mode = "idle" | "hold" | "locked";
 
 /**
- * Recording a voice message. Hold the microphone to record and let go to send; slide left to
- * delete, or up to keep recording without holding. Hands-free adds Delete, Pause, Listen and Send.
+ * Recording a voice message. Tap the microphone to record hands-free, with Delete, Pause, Listen and
+ * Send. Or hold it and let go to send; slide left to delete, or up to keep recording without holding.
  */
 export function useVoiceComposer({
   visible,
@@ -29,12 +29,15 @@ export function useVoiceComposer({
   const { cancel } = voice;
   const [mode, setMode] = useState<Mode>("idle");
   const [slide, setSlide] = useState({ x: 0, y: 0 });
-  const [tip, setTip] = useState(false);
   const finishing = useRef(false);
+  const starting = useRef(false);
+  /** Goes up when a recording is thrown away, so one that was still starting knows to stop. */
+  const thrownAway = useRef(0);
   const press = useRef<{ id: number; x: number; y: number; at: number; dx: number; way: SlideWay } | null>(null);
 
   const stop = useCallback(() => {
     press.current = null;
+    thrownAway.current += 1;
     cancel();
     setMode("idle");
     setSlide({ x: 0, y: 0 });
@@ -47,28 +50,27 @@ export function useVoiceComposer({
     return () => window.clearTimeout(t);
   }, [visible, stop]);
 
-  useEffect(() => {
-    if (!tip) return;
-    const t = window.setTimeout(() => setTip(false), 2500);
-    return () => window.clearTimeout(t);
-  }, [tip]);
-
   async function begin(next: "hold" | "locked", mine: typeof press.current) {
+    if (starting.current) return;
+    starting.current = true;
+    const turn = thrownAway.current;
     onError(null);
-    setTip(false);
     pauseVoiceMessages();
     const problem = await voice.start();
+    starting.current = false;
     if (problem) {
       stop();
       return onError(problem);
     }
-    // Let go while the phone was still asking for the microphone, or it was only a tap.
-    if (next === "hold" && press.current !== mine) return stop();
-    if (next === "hold") navigator.vibrate?.(12);
-    setMode(next);
+    if (thrownAway.current !== turn) return stop();
+    navigator.vibrate?.(12);
+    // A tap, or let go while the phone was still asking for the microphone: carry on hands-free.
+    setMode(next === "hold" && press.current !== mine ? "locked" : next);
   }
 
   async function send() {
+    // Send shows up where the microphone was, so the second click of a double click lands on it.
+    if (mode === "locked" && !voice.paused && (voice.seconds ?? 0) < 0.7) return;
     press.current = null;
     // Two quick taps on Send must not send it twice.
     if (finishing.current) return;
@@ -83,7 +85,7 @@ export function useVoiceComposer({
 
   const micProps = {
     onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
-      if (e.button !== 0 || press.current || mode !== "idle") return;
+      if (e.button !== 0 || press.current || starting.current || mode !== "idle") return;
       e.currentTarget.setPointerCapture(e.pointerId);
       const mine = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, dx: 0, way: null as SlideWay };
       press.current = mine;
@@ -112,12 +114,11 @@ export function useVoiceComposer({
     onPointerUp: (e: React.PointerEvent) => {
       const p = press.current;
       if (!p || p.id !== e.pointerId) return;
-      if (e.timeStamp - p.at < TAP_MS) {
-        stop();
-        return setTip(true);
-      }
-      if (mode === "hold") return letGoDeletes(p.dx, p.way) ? stop() : void send();
+      if (mode === "hold" && letGoDeletes(p.dx, p.way)) return stop();
+      if (mode === "hold" && e.timeStamp - p.at >= TAP_MS) return void send();
       press.current = null;
+      setSlide({ x: 0, y: 0 });
+      setMode((m) => (m === "hold" ? "locked" : m));
     },
     // A call or another app took the touch: keep what was said, hands-free, unless it was being deleted.
     onPointerCancel: () => {
@@ -135,7 +136,7 @@ export function useVoiceComposer({
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   };
 
-  return { voice, mode, slide, tip, stop, send, micProps };
+  return { voice, mode, slide, stop, send, micProps };
 }
 
 type Composer = ReturnType<typeof useVoiceComposer>;
@@ -181,7 +182,7 @@ export function HoldPanel({ composer }: { composer: Composer }) {
 
 /** The microphone. It grows and pulses while held, and follows your finger. */
 export function MicButton({ composer }: { composer: Composer }) {
-  const { mode, slide, tip, voice, micProps } = composer;
+  const { mode, slide, voice, micProps } = composer;
   const held = mode === "hold";
   const ring = useRef<HTMLSpanElement>(null);
   const { level } = voice;
@@ -206,16 +207,12 @@ export function MicButton({ composer }: { composer: Composer }) {
           <ChevronUp className="h-4 w-4 motion-safe:animate-bounce" />
         </span>
       )}
-      {tip && (
-        <span role="status" className="animate-fade-up absolute right-0 bottom-full mb-4 rounded-xl border border-black/10 bg-white px-3 py-2 text-[13px] font-semibold whitespace-nowrap text-black shadow-layered-lg">
-          Hold to record, let go to send
-        </span>
-      )}
       {held && <span ref={ring} className="pointer-events-none absolute inset-0 rounded-full bg-brand/20 transition-transform duration-100" aria-hidden />}
       <button
         type="button"
         {...micProps}
-        aria-label="Hold to record a voice message"
+        aria-label="Record a voice message"
+        title={held ? undefined : "Tap to record, or hold and let go to send"}
         className="relative flex h-11 w-11 touch-none items-center justify-center rounded-full bg-brand text-white select-none [-webkit-touch-callout:none] hover:bg-brand-hover active:scale-100 cursor-pointer"
         style={{
           transform: held ? `translate(${slide.x}px, ${slide.y}px) scale(1.25)` : undefined,

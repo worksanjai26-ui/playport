@@ -1,3 +1,4 @@
+import { bookingFees } from "@/lib/fees";
 import type { PriceBreakdown, PricingRule } from "@/types";
 
 export interface PricingCalculationInput {
@@ -6,8 +7,8 @@ export interface PricingCalculationInput {
   endAt: Date;
   participantCount?: number;
   commissionPercent?: number;
-  convenienceFeeFlat?: number;
-  gstPercent?: number;
+  /** How many bookings the player has already made: the first few have no convenience fee. */
+  pastBookings?: number;
   discountAmount?: number;
 }
 
@@ -18,8 +19,7 @@ export function calculateBookingPrice(input: PricingCalculationInput): PriceBrea
     endAt,
     participantCount = 1,
     commissionPercent = 10,
-    convenienceFeeFlat = 25,
-    gstPercent = 18,
+    pastBookings = 0,
     discountAmount = 0,
   } = input;
 
@@ -70,10 +70,9 @@ export function calculateBookingPrice(input: PricingCalculationInput): PriceBrea
     baseAmount = Math.round(unitPrice * 100) / 100;
   }
 
-  const gstAmount = Math.round(convenienceFeeFlat * (gstPercent / 100) * 100) / 100;
-  const feesAmount = Math.round((convenienceFeeFlat + gstAmount) * 100) / 100;
+  const fees = bookingFees(baseAmount, pastBookings);
   const safeDiscount = Math.min(Math.max(discountAmount, 0), baseAmount);
-  const totalAmount = Math.round((baseAmount + feesAmount - safeDiscount) * 100) / 100;
+  const totalAmount = Math.round((baseAmount + fees.total - safeDiscount) * 100) / 100;
 
   const platformCommissionAmount =
     Math.round(baseAmount * (commissionPercent / 100) * 100) / 100;
@@ -84,9 +83,9 @@ export function calculateBookingPrice(input: PricingCalculationInput): PriceBrea
     unit_price: unitPrice,
     quantity,
     base_amount: baseAmount,
-    convenience_fee: convenienceFeeFlat,
-    gst_amount: gstAmount,
-    fees_amount: feesAmount,
+    convenience_fee: fees.convenience,
+    platform_fee: fees.platform,
+    fees_amount: fees.total,
     discount_amount: safeDiscount,
     total_amount: totalAmount,
     commission_percent: commissionPercent,

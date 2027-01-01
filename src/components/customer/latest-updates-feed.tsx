@@ -26,7 +26,7 @@ export function LatestUpdatesFeed({
   onShare,
 }: LatestUpdatesFeedProps) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:grid lg:grid-cols-3 lg:gap-3 lg:space-y-0">
       {updates.map((update) => {
         const liked = Boolean(likedIds[update.id]);
         const saved = Boolean(savedIds[update.id]);
@@ -35,14 +35,14 @@ export function LatestUpdatesFeed({
         return (
           <article
             key={update.id}
-            className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-black/10 bg-white p-4 shadow-2xs transition-colors hover:border-black/25 sm:flex-row sm:items-center"
+            className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-black/10 bg-white p-4 shadow-2xs transition-colors hover:border-black/25 sm:flex-row sm:items-center lg:flex-col lg:items-stretch"
           >
-            <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-xl bg-zinc-100 sm:h-32 sm:w-48">
+            <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-xl bg-zinc-100 sm:h-32 sm:w-48 lg:h-44 lg:w-full">
               <Image
                 src={update.image_url}
                 alt={update.title}
                 fill
-                sizes="(max-width: 640px) 100vw, 192px"
+                sizes="(max-width: 640px) 100vw, (max-width: 1023px) 192px, 400px"
                 className="object-cover"
               />
             </div>
@@ -72,7 +72,7 @@ export function LatestUpdatesFeed({
                 </Link>
               </h3>
 
-              <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="relative z-10 mt-3 flex flex-wrap lg:mt-auto items-center justify-between gap-3 pt-1">
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"

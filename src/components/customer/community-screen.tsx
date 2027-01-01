@@ -281,7 +281,7 @@ export function CommunityScreen({
 
       {(show !== "athletes" || shownPlayers.length === 0) && (!filtering || feedPosts.length > 0 || shownPlayers.length === 0) && (
         <div className={openPost ? "lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-6" : undefined}>
-        <div className={`mx-auto max-w-2xl space-y-3 ${openPost ? "lg:mx-0 lg:max-w-none" : ""}`}>
+        <div data-feed-column className={`mx-auto max-w-2xl space-y-3 ${openPost ? "lg:mx-0 lg:max-w-none" : ""}`}>
           {filtering && feedPosts.length > 0 && shownPlayers.length > 0 && <h2 className="text-sm font-bold text-zinc-500">Moments</h2>}
           {feedPosts.length === 0 ? (
             filtering ? (
