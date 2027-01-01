@@ -101,6 +101,9 @@ const DEFAULT_HOURS = [
   { day_of_week: 6, open_time: "06:00", close_time: "23:00", is_closed: false },
 ];
 
+/** Free Unsplash photos, each picked to show that arena's own sport. */
+const u = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=70`;
+
 const BASE_VENUES: VenueSummary[] = [
   {
     id: "11111111-1111-4111-8111-111111111101",
@@ -127,8 +130,8 @@ const BASE_VENUES: VenueSummary[] = [
     is_active: true,
     is_sample: true,
     is_featured: true,
-    primary_image_url: "/images/athletes/football-kick.jpg",
-    images: ["/images/athletes/football-kick.jpg", "/images/athletes/turf-night.jpg", "/images/athletes/runner-sprint.jpg"],
+    primary_image_url: u("photo-1779288440792-f47b71179e21"),
+    images: [u("photo-1779288440792-f47b71179e21"), u("photo-1772707681004-ebbce15554d4"), u("photo-1766525037811-0d278449b9e3"), u("photo-1782974396379-c86aa9cf3c1c")],
     amenities: ["LED Floodlights", "Free Parking", "RO Drinking Water", "First Aid Kit", "Equipment Rental"],
     resources: [
       {
@@ -220,8 +223,8 @@ const BASE_VENUES: VenueSummary[] = [
     is_active: true,
     is_sample: true,
     is_featured: true,
-    primary_image_url: "/images/athletes/badminton-smash.jpg",
-    images: ["/images/athletes/badminton-smash.jpg", "/images/athletes/tennis-action.jpg", "/images/athletes/other-arena.jpg"],
+    primary_image_url: u("photo-1775993167393-f2add1f8eec2"),
+    images: [u("photo-1775993167393-f2add1f8eec2"), u("photo-1775993167284-8e6a6e56ab69"), u("photo-1626721105368-a69248e93b32")],
     amenities: ["Air Conditioned", "Changing Rooms & Showers", "Free Parking", "Equipment Rental", "RO Drinking Water"],
     resources: [
       {
@@ -307,7 +310,7 @@ const BASE_VENUES: VenueSummary[] = [
     is_sample: true,
     is_featured: true,
     primary_image_url: "/images/athletes/gaming-arena.jpg",
-    images: ["/images/athletes/gaming-arena.jpg", "/images/athletes/other-arena.jpg", "/images/athletes/bowling-alley.jpg"],
+    images: ["/images/athletes/gaming-arena.jpg", u("photo-1733811073382-95d5b79c4cf1"), u("photo-1637767125552-b89f5e1ab923")],
     amenities: ["Air Conditioned", "High-Speed Wi-Fi", "Refreshments Cafe", "Secure Lockers"],
     resources: [
       {
@@ -392,8 +395,8 @@ const BASE_VENUES: VenueSummary[] = [
     is_active: true,
     is_sample: true,
     is_featured: false,
-    primary_image_url: "/images/athletes/gym-strength.jpg",
-    images: ["/images/athletes/gym-strength.jpg", "/images/athletes/runner-sprint.jpg", "/images/athletes/other-arena.jpg"],
+    primary_image_url: u("photo-1671970922029-0430d2ae122c"),
+    images: [u("photo-1671970922029-0430d2ae122c"), "/images/athletes/gym-strength.jpg", u("photo-1741156229623-da94e6d7977d"), u("photo-1597076537061-a6b58163aa45")],
     amenities: ["Air Conditioned", "Changing Rooms & Showers", "Secure Lockers", "RO Drinking Water"],
     resources: [
       {
@@ -485,8 +488,8 @@ const BASE_VENUES: VenueSummary[] = [
     is_active: true,
     is_sample: true,
     is_featured: true,
-    primary_image_url: "/images/athletes/swimmer-dive.jpg",
-    images: ["/images/athletes/swimmer-dive.jpg", "/images/athletes/runner-sprint.jpg", "/images/athletes/other-arena.jpg"],
+    primary_image_url: u("photo-1798620548232-4f585212bac8"),
+    images: [u("photo-1798620548232-4f585212bac8"), "/images/athletes/swimmer-dive.jpg", u("photo-1790698342175-5d6d5cfc414e")],
     amenities: ["Changing Rooms & Showers", "Secure Lockers", "First Aid Kit", "Free Parking"],
     resources: [
       {
@@ -553,7 +556,7 @@ const BASE_VENUES: VenueSummary[] = [
     is_sample: true,
     is_featured: false,
     primary_image_url: "/images/athletes/bowling-alley.jpg",
-    images: ["/images/athletes/bowling-alley.jpg", "/images/athletes/gaming-arena.jpg", "/images/athletes/other-arena.jpg"],
+    images: ["/images/athletes/bowling-alley.jpg", u("photo-1545056453-f0359c3df6db"), u("photo-1553190920-a9c7432283e6"), u("photo-1542651314-8c3b3fb85762")],
     amenities: ["Air Conditioned", "Refreshments Cafe", "Equipment Rental", "Free Parking"],
     resources: [
       {
@@ -619,8 +622,8 @@ const BASE_VENUES: VenueSummary[] = [
     is_active: true,
     is_sample: true,
     is_featured: false,
-    primary_image_url: "/images/athletes/turf-night.jpg",
-    images: ["/images/athletes/turf-night.jpg", "/images/athletes/football-kick.jpg", "/images/athletes/runner-sprint.jpg"],
+    primary_image_url: u("photo-1791312827539-ac210140fa8e"),
+    images: [u("photo-1791312827539-ac210140fa8e"), u("photo-1759210720456-c9814f721479"), u("photo-1769420522765-e6a68bdb9bb3")],
     amenities: ["LED Floodlights", "RO Drinking Water", "Refreshments Cafe"],
     resources: [
       {
@@ -686,8 +689,8 @@ const BASE_VENUES: VenueSummary[] = [
     is_active: true,
     is_sample: true,
     is_featured: false,
-    primary_image_url: "/images/athletes/tennis-action.jpg",
-    images: ["/images/athletes/tennis-action.jpg", "/images/athletes/badminton-smash.jpg", "/images/athletes/runner-sprint.jpg"],
+    primary_image_url: u("photo-1567220720374-a67f33b2a6b9"),
+    images: [u("photo-1567220720374-a67f33b2a6b9"), "/images/athletes/tennis-action.jpg", u("photo-1622669253059-e345500cf0e9"), u("photo-1684443727285-5e066b87f678")],
     amenities: ["LED Floodlights", "Free Parking", "Equipment Rental", "Changing Rooms & Showers"],
     resources: [
       {
@@ -731,8 +734,6 @@ const BASE_VENUES: VenueSummary[] = [
 ];
 
 
-/** Unsplash photo, cropped to card size. */
-const u = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=70`;
 
 type Extra = {
   n: number;
@@ -827,18 +828,18 @@ function arena(x: Extra): VenueSummary {
 }
 
 const MORE_VENUES: VenueSummary[] = [
-  arena({ n: 9, slug: "chepauk-box-cricket-arena", name: "Chepauk Box Cricket Arena", cat: ["turf", "Turf"], locality: "Triplicane", address: "12, Wallajah Road, Triplicane, Chennai 600005", lat: 13.0628, lng: 80.2793, price: 1100, original: 1300, rating: 4.6, reviews: 92, photos: ["photo-1512719994953-eabf50895df7", "photo-1675693303492-9a5bc898bf94"], amenities: ["LED Floodlights", "Bowling Machine", "Changing Rooms"], court: ["Box Cricket Pitch", "Box Cricket", 16], about: "Netted box cricket pitch near the stadium, with a bowling machine and floodlights till midnight." }),
-  arena({ n: 10, slug: "porur-cricket-dome", name: "Porur Cricket Dome", cat: ["turf", "Turf"], locality: "Porur", address: "88, Mount Poonamallee Road, Porur, Chennai 600116", lat: 13.0382, lng: 80.1565, price: 950, rating: 4.4, reviews: 57, photos: ["photo-1774168062260-b0a1b63026ba", "photo-1625401586060-f12be3d7cc57"], amenities: ["Free Parking", "Drinking Water", "Scoreboard"], court: ["Dome Pitch", "Box Cricket", 16], about: "Covered cricket dome, so rain never cancels your game." }),
-  arena({ n: 11, slug: "sholinganallur-5s-football-turf", name: "Sholinganallur 5s Football Turf", cat: ["turf", "Turf"], locality: "Sholinganallur", address: "4, OMR Service Road, Sholinganallur, Chennai 600119", lat: 12.901, lng: 80.2279, price: 900, original: 1100, rating: 4.5, reviews: 76, photos: ["photo-1570498839593-e565b39455fc", "photo-1459865264687-595d652de67e"], amenities: ["LED Floodlights", "Bibs & Balls", "Washrooms"], court: ["5-a-side Pitch", "Football Turf", 10], about: "5-a-side turf right on OMR, popular for after-work games." }),
-  arena({ n: 12, slug: "mylapore-smash-badminton-centre", name: "Mylapore Smash Badminton Centre", cat: ["badminton", "Badminton"], locality: "Mylapore", address: "21, Luz Church Road, Mylapore, Chennai 600004", lat: 13.0339, lng: 80.2619, price: 450, rating: 4.7, reviews: 133, photos: ["photo-1626224583764-f87db24ac4ea", "photo-1775993167284-8e6a6e56ab69"], amenities: ["Wooden Courts", "Air Conditioning", "Racket Rental"], court: ["Court 1 (Wooden)", "Badminton Court", 4], model: "COURT_HOURLY", about: "Four air-conditioned wooden courts with non-glare lighting." }),
-  arena({ n: 13, slug: "kilpauk-shuttle-hub", name: "Kilpauk Shuttle Hub", cat: ["badminton", "Badminton"], locality: "Kilpauk", address: "7, Poonamallee High Road, Kilpauk, Chennai 600010", lat: 13.0827, lng: 80.2415, price: 400, rating: 4.3, reviews: 48, photos: ["photo-1626721105368-a69248e93b32", "photo-1547934045-2942d193cb49"], amenities: ["Synthetic Courts", "Shuttle Sales", "Parking"], court: ["Court A", "Badminton Court", 4], model: "COURT_HOURLY", about: "Synthetic mat courts with coaching batches every morning." }),
-  arena({ n: 14, slug: "besant-nagar-lap-pool", name: "Besant Nagar Lap Pool", cat: ["swimming", "Swimming"], locality: "Besant Nagar", address: "3, 2nd Avenue, Besant Nagar, Chennai 600090", lat: 13.0002, lng: 80.2668, price: 250, rating: 4.6, reviews: 110, photos: ["photo-1730244548329-4ae2f4fcaa7c", "photo-1797343106152-b72ec546066e"], amenities: ["Indoor Pool", "Lifeguard", "Lockers", "Showers"], court: ["25m Lap Lanes", "Swimming Pool", 24], model: "PER_SESSION", about: "Indoor 25m lap pool with lane booking and lifeguards on every session." }),
-  arena({ n: 15, slug: "perungudi-powerhouse-gym", name: "Perungudi PowerHouse Gym", cat: ["gym", "Gym & Fitness"], locality: "Perungudi", address: "55, Rajiv Gandhi Salai, Perungudi, Chennai 600096", lat: 12.9654, lng: 80.2461, price: 300, rating: 4.5, reviews: 88, photos: ["photo-1689877020200-403d8542d95d", "photo-1757924284732-4189190321cf"], amenities: ["Free Weights", "Cardio Zone", "Lockers", "Trainer on Floor"], court: ["Main Floor", "Gym Floor", 40], model: "DAILY_PASS", about: "Day passes for a full strength and cardio floor, no membership needed." }),
-  arena({ n: 16, slug: "nungambakkam-clay-court-tennis", name: "Nungambakkam Clay Court Tennis", cat: ["tennis", "Tennis"], locality: "Nungambakkam", address: "9, Haddows Road, Nungambakkam, Chennai 600006", lat: 13.0569, lng: 80.2425, price: 700, rating: 4.8, reviews: 64, mode: "APPROVAL_REQUIRED", photos: ["photo-1620742820748-87c09249a72a", "photo-1545151414-8a948e1ea54f"], amenities: ["Clay Courts", "Ball Machine", "Coaching"], court: ["Clay Court 1", "Tennis Court", 4], model: "COURT_HOURLY", about: "Two clay courts kept wet and rolled daily, with a ball machine to hire." }),
-  arena({ n: 17, slug: "velachery-phoenix-bowl", name: "Velachery Phoenix Bowl", cat: ["bowling", "Bowling"], locality: "Velachery", address: "142, Velachery Main Road, Velachery, Chennai 600042", lat: 12.9915, lng: 80.2178, price: 350, original: 450, rating: 4.4, reviews: 201, photos: ["photo-1538511059256-46e76f13f071", "photo-1545056453-f0359c3df6db"], amenities: ["8 Lanes", "Shoe Hire", "Cafe"], court: ["Lane 1", "Bowling Lane", 6], model: "PER_GAME", about: "Eight lanes inside the mall, with glow bowling on Friday nights." }),
-  arena({ n: 18, slug: "anna-nagar-level-up-gaming", name: "Anna Nagar Level Up Gaming", cat: ["gaming", "Gaming"], locality: "Anna Nagar", address: "18, 2nd Avenue, Anna Nagar, Chennai 600040", lat: 13.085, lng: 80.2101, price: 200, rating: 4.6, reviews: 154, photos: ["photo-1542751371-adc38448a05e", "photo-1775410631936-7de96322df0b"], amenities: ["RTX PCs", "PS5 Pods", "Snacks", "Air Conditioning"], court: ["PC Bay 1", "Gaming PC", 1], about: "High-refresh PC bays and PS5 couches, bookable by the hour." }),
-  arena({ n: 19, slug: "adyar-hoops-basketball-court", name: "Adyar Hoops Basketball Court", cat: ["other", "Other Entertainment"], locality: "Adyar", address: "6, Gandhi Nagar 1st Main Road, Adyar, Chennai 600020", lat: 13.0063, lng: 80.2574, price: 600, rating: 4.5, reviews: 39, photos: ["photo-1546519638-68e109498ffc", "photo-1768554630751-6448593749eb"], amenities: ["Indoor Court", "Wooden Floor", "Scoreboard"], court: ["Full Court", "Basketball Court", 10], about: "Indoor full-size court with a sprung wooden floor." }),
-  arena({ n: 20, slug: "tnagar-spin-table-tennis-club", name: "T. Nagar Spin Table Tennis Club", cat: ["other", "Other Entertainment"], locality: "T. Nagar", address: "31, Usman Road, T. Nagar, Chennai 600017", lat: 13.0418, lng: 80.2341, price: 200, rating: 4.4, reviews: 51, photos: ["photo-1676827613262-5fba25cee5fd", "photo-1774755458463-224dc3ca8331"], amenities: ["ITTF Tables", "Paddle Rental", "Air Conditioning"], court: ["Table 1", "Table Tennis", 4], model: "COURT_HOURLY", about: "Six tournament tables in an air-conditioned hall." }),
+  arena({ n: 9, slug: "chepauk-box-cricket-arena", name: "Chepauk Box Cricket Arena", cat: ["turf", "Turf"], locality: "Triplicane", address: "12, Wallajah Road, Triplicane, Chennai 600005", lat: 13.0628, lng: 80.2793, price: 1100, original: 1300, rating: 4.6, reviews: 92, photos: ["photo-1581776156419-7fa259c2a144", "photo-1593766787879-e8c78e09cbbe", "photo-1746053301234-f7f95dc669e0"], amenities: ["LED Floodlights", "Bowling Machine", "Changing Rooms"], court: ["Box Cricket Pitch", "Box Cricket", 16], about: "Netted box cricket pitch near the stadium, with a bowling machine and floodlights till midnight." }),
+  arena({ n: 10, slug: "porur-cricket-dome", name: "Porur Cricket Dome", cat: ["turf", "Turf"], locality: "Porur", address: "88, Mount Poonamallee Road, Porur, Chennai 600116", lat: 13.0382, lng: 80.1565, price: 950, rating: 4.4, reviews: 57, photos: ["photo-1733141812371-63a06997fac4", "photo-1779488399906-632debd71423", "photo-1793398204715-ab8885a89756"], amenities: ["Free Parking", "Drinking Water", "Scoreboard"], court: ["Dome Pitch", "Box Cricket", 16], about: "Covered cricket dome, so rain never cancels your game." }),
+  arena({ n: 11, slug: "sholinganallur-5s-football-turf", name: "Sholinganallur 5s Football Turf", cat: ["turf", "Turf"], locality: "Sholinganallur", address: "4, OMR Service Road, Sholinganallur, Chennai 600119", lat: 12.901, lng: 80.2279, price: 900, original: 1100, rating: 4.5, reviews: 76, photos: ["photo-1570498839593-e565b39455fc", "photo-1760384702320-a7409c8b4f37", "photo-1784984914504-0d991709dcac", "photo-1797129264549-14cf4e0480d7"], amenities: ["LED Floodlights", "Bibs & Balls", "Washrooms"], court: ["5-a-side Pitch", "Football Turf", 10], about: "5-a-side turf right on OMR, popular for after-work games." }),
+  arena({ n: 12, slug: "mylapore-smash-badminton-centre", name: "Mylapore Smash Badminton Centre", cat: ["badminton", "Badminton"], locality: "Mylapore", address: "21, Luz Church Road, Mylapore, Chennai 600004", lat: 13.0339, lng: 80.2619, price: 450, rating: 4.7, reviews: 133, photos: ["photo-1783266503722-973f579d9b5a", "photo-1626224583764-f87db24ac4ea", "photo-1617696618050-b0fef0c666af"], amenities: ["Wooden Courts", "Air Conditioning", "Racket Rental"], court: ["Court 1 (Wooden)", "Badminton Court", 4], model: "COURT_HOURLY", about: "Four air-conditioned wooden courts with non-glare lighting." }),
+  arena({ n: 13, slug: "kilpauk-shuttle-hub", name: "Kilpauk Shuttle Hub", cat: ["badminton", "Badminton"], locality: "Kilpauk", address: "7, Poonamallee High Road, Kilpauk, Chennai 600010", lat: 13.0827, lng: 80.2415, price: 400, rating: 4.3, reviews: 48, photos: ["photo-1718452739586-5b467f1f109b", "photo-1708312604073-90639de903fc", "photo-1708312604109-16c0be9326cd"], amenities: ["Synthetic Courts", "Shuttle Sales", "Parking"], court: ["Court A", "Badminton Court", 4], model: "COURT_HOURLY", about: "Synthetic mat courts with coaching batches every morning." }),
+  arena({ n: 14, slug: "besant-nagar-lap-pool", name: "Besant Nagar Lap Pool", cat: ["swimming", "Swimming"], locality: "Besant Nagar", address: "3, 2nd Avenue, Besant Nagar, Chennai 600090", lat: 13.0002, lng: 80.2668, price: 250, rating: 4.6, reviews: 110, photos: ["photo-1730244548329-4ae2f4fcaa7c", "photo-1797343106742-ec2dcd873b17", "photo-1797343106152-b72ec546066e"], amenities: ["Indoor Pool", "Lifeguard", "Lockers", "Showers"], court: ["25m Lap Lanes", "Swimming Pool", 24], model: "PER_SESSION", about: "Indoor 25m lap pool with lane booking and lifeguards on every session." }),
+  arena({ n: 15, slug: "perungudi-powerhouse-gym", name: "Perungudi PowerHouse Gym", cat: ["gym", "Gym & Fitness"], locality: "Perungudi", address: "55, Rajiv Gandhi Salai, Perungudi, Chennai 600096", lat: 12.9654, lng: 80.2461, price: 300, rating: 4.5, reviews: 88, photos: ["photo-1689877020200-403d8542d95d", "photo-1775993167571-cd1ff4cadada", "photo-1670004810567-f4328dcc983e"], amenities: ["Free Weights", "Cardio Zone", "Lockers", "Trainer on Floor"], court: ["Main Floor", "Gym Floor", 40], model: "DAILY_PASS", about: "Day passes for a full strength and cardio floor, no membership needed." }),
+  arena({ n: 16, slug: "nungambakkam-clay-court-tennis", name: "Nungambakkam Clay Court Tennis", cat: ["tennis", "Tennis"], locality: "Nungambakkam", address: "9, Haddows Road, Nungambakkam, Chennai 600006", lat: 13.0569, lng: 80.2425, price: 700, rating: 4.8, reviews: 64, mode: "APPROVAL_REQUIRED", photos: ["photo-1554068865-24cecd4e34b8", "photo-1541744686607-75102f024505", "photo-1604259011171-2343696f776b", "photo-1750858285986-0b757674b0d4"], amenities: ["Clay Courts", "Ball Machine", "Coaching"], court: ["Clay Court 1", "Tennis Court", 4], model: "COURT_HOURLY", about: "Two clay courts kept wet and rolled daily, with a ball machine to hire." }),
+  arena({ n: 17, slug: "velachery-phoenix-bowl", name: "Velachery Phoenix Bowl", cat: ["bowling", "Bowling"], locality: "Velachery", address: "142, Velachery Main Road, Velachery, Chennai 600042", lat: 12.9915, lng: 80.2178, price: 350, original: 450, rating: 4.4, reviews: 201, photos: ["photo-1773813434829-229144b272fd", "photo-1538511059256-46e76f13f071", "photo-1650915894778-fad96db48de4"], amenities: ["8 Lanes", "Shoe Hire", "Cafe"], court: ["Lane 1", "Bowling Lane", 6], model: "PER_GAME", about: "Eight lanes inside the mall, with glow bowling on Friday nights." }),
+  arena({ n: 18, slug: "anna-nagar-level-up-gaming", name: "Anna Nagar Level Up Gaming", cat: ["gaming", "Gaming"], locality: "Anna Nagar", address: "18, 2nd Avenue, Anna Nagar, Chennai 600040", lat: 13.085, lng: 80.2101, price: 200, rating: 4.6, reviews: 154, photos: ["photo-1775410631936-7de96322df0b", "photo-1542751371-adc38448a05e", "photo-1729160731582-edcf5995cc3c"], amenities: ["RTX PCs", "PS5 Pods", "Snacks", "Air Conditioning"], court: ["PC Bay 1", "Gaming PC", 1], about: "High-refresh PC bays and PS5 couches, bookable by the hour." }),
+  arena({ n: 19, slug: "adyar-hoops-basketball-court", name: "Adyar Hoops Basketball Court", cat: ["other", "Other Entertainment"], locality: "Adyar", address: "6, Gandhi Nagar 1st Main Road, Adyar, Chennai 600020", lat: 13.0063, lng: 80.2574, price: 600, rating: 4.5, reviews: 39, photos: ["photo-1649706473901-69f5b7830241", "photo-1768554630751-6448593749eb", "photo-1546519638-68e109498ffc", "photo-1659468711279-2857db123912"], amenities: ["Indoor Court", "Wooden Floor", "Scoreboard"], court: ["Full Court", "Basketball Court", 10], about: "Indoor full-size court with a sprung wooden floor." }),
+  arena({ n: 20, slug: "tnagar-spin-table-tennis-club", name: "T. Nagar Spin Table Tennis Club", cat: ["other", "Other Entertainment"], locality: "T. Nagar", address: "31, Usman Road, T. Nagar, Chennai 600017", lat: 13.0418, lng: 80.2341, price: 200, rating: 4.4, reviews: 51, photos: ["photo-1708268411988-d30e0e1eef0c", "photo-1659303388053-6078a001ea21", "photo-1676827613262-5fba25cee5fd", "photo-1609710228159-0fa9bd7c0827"], amenities: ["ITTF Tables", "Paddle Rental", "Air Conditioning"], court: ["Table 1", "Table Tennis", 4], model: "COURT_HOURLY", about: "Six tournament tables in an air-conditioned hall." }),
 ];
 
 export const SAMPLE_CHENNAI_VENUES: VenueSummary[] = [...BASE_VENUES, ...MORE_VENUES];

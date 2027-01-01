@@ -1,41 +1,37 @@
 import Link from "next/link";
-import { TicketPercent, Wallet } from "lucide-react";
-import { COUPONS, couponEnd } from "@/lib/coupons";
+import { Flame, Wallet } from "lucide-react";
+import { STREAK_GOAL, streakNote } from "@/lib/play-streak";
 import { formatDateIST, formatINR } from "@/lib/utils";
 import type { WalletSummary } from "@/lib/wallet";
 
-/** Two square tiles, like home-screen widgets: the best flat discount, and the coins from past games.
+/** Two square tiles, like home-screen widgets: games played this month, and the coins from them.
     Both notes take two lines on phones, so the big numbers line up. */
-export function HomeRewards({ wallet }: { wallet: WalletSummary }) {
-  // The biggest flat discount that still works today.
-  const deal = COUPONS.flatMap((c) => ("flat" in c.off && couponEnd(c) > new Date() ? [{ ...c, flat: c.off.flat }] : [])).sort(
-    (a, b) => b.flat - a.flat,
-  )[0];
+export function HomeRewards({ wallet, games }: { wallet: WalletSummary; games: number }) {
   const { balance, nextExpiry } = wallet;
 
   const tile = "flex aspect-square flex-col justify-between gap-3 rounded-3xl bg-white p-4 sm:aspect-[5/3] sm:p-6";
   const big = "block text-[clamp(30px,9.5vw,44px)] font-bold leading-none tracking-[-0.03em] text-black tabular-nums";
 
   return (
-    <section aria-label="Save on your games" className="grid grid-cols-2 gap-3 sm:gap-5">
-      {deal && (
-        <Link href="/explore" className={tile}>
-          <span className="flex items-center gap-2 text-[15px] font-semibold text-black">
-            <TicketPercent className="h-5 w-5 text-zinc-500" aria-hidden /> Offer
-          </span>
-          <span>
-            <span className={big}>
-              {formatINR(deal.flat)}
-              <span className="text-[17px] font-semibold tracking-normal"> off</span>
-            </span>
-            <span className="mt-2 block min-h-9 text-balance text-[13px] leading-snug text-zinc-600 sm:min-h-0">
-              On bookings above {formatINR(deal.minBase ?? 0)}
+    <section aria-label="Your games and coins" className="grid grid-cols-2 gap-3 sm:gap-5">
+      <Link href={games > 0 ? "/bookings" : "/explore"} className={tile}>
+        <span className="flex items-center gap-1.5 whitespace-nowrap text-[15px] font-semibold text-black">
+          <Flame className="h-5 w-5 text-zinc-500" aria-hidden /> Play streak
+        </span>
+        <span>
+          <span className={big}>
+            {games}
+            <span className="text-[17px] font-semibold tracking-normal">
+              {games < STREAK_GOAL ? ` of ${STREAK_GOAL}` : " games"}
             </span>
           </span>
-        </Link>
-      )}
+          <span className="mt-2 block min-h-9 text-balance text-[13px] leading-snug text-zinc-600 sm:min-h-0">
+            {streakNote(games)}
+          </span>
+        </span>
+      </Link>
       <Link href="/wallet" className={tile}>
-        <span className="flex items-center gap-2 text-[15px] font-semibold text-black">
+        <span className="flex items-center gap-1.5 whitespace-nowrap text-[15px] font-semibold text-black">
           <Wallet className="h-5 w-5 text-zinc-500" aria-hidden /> Coins
         </span>
         <span>

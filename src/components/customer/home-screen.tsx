@@ -37,6 +37,8 @@ interface HomeScreenProps {
   popularVenues: VenueSummary[];
   venues: VenueSummary[];
   wallet: WalletSummary;
+  /** Games played so far this month. */
+  gamesPlayed: number;
   /** Most recent completed game without a rating, if any. */
   rateBooking: RateableBooking | null;
   /** Used for the review's public name ("Rahul M"). */
@@ -53,6 +55,7 @@ export function HomeScreen({
   popularVenues,
   venues,
   wallet,
+  gamesPlayed,
   rateBooking,
   playerName,
   headline,
@@ -127,7 +130,7 @@ export function HomeScreen({
           </section>
         )}
 
-        <HomeRewards wallet={wallet} />
+        <HomeRewards wallet={wallet} games={gamesPlayed} />
 
         <section id="offers" className="scroll-mt-20 space-y-3">
           <SectionHeader title="Today only" href="/explore?sort=price_asc" />

@@ -5,6 +5,7 @@ import { getHomeFeedItems } from "@/services/social.service";
 import { getCategories, searchVenues } from "@/services/venue.service";
 import { getViewer } from "@/services/viewer.service";
 import { homeHeadline } from "@/lib/home-headline";
+import { gamesThisMonth } from "@/lib/play-streak";
 import { buildWallet } from "@/lib/wallet";
 import type { RateableBooking } from "@/components/customer/rate-last-game";
 
@@ -64,6 +65,7 @@ export default async function CustomerHomePage() {
       popularVenues={venues.slice(0, 8)}
       venues={venues}
       wallet={buildWallet(bookings)}
+      gamesPlayed={gamesThisMonth(bookings)}
       rateBooking={rateBooking}
       playerName={user?.fullName ?? ""}
       headline={homeHeadline()}
