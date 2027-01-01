@@ -1,7 +1,9 @@
+import { statusNow } from "@/lib/played";
+
 /**
  * PlayPort Coins: every game you play gives coins back (1 coin = ₹1).
  * Worked out from the player's bookings, so it needs no table of its own:
- * - a completed booking adds 5% of what was paid, valid for 180 days;
+ * - a completed booking (or a confirmed one whose slot is over) adds 5% of what was paid, valid for 180 days;
  * - a confirmed booking shows as "on the way" until it is played;
  * - cancelled, expired or rejected bookings earn nothing;
  * - coins used on a booking (`coins_used`) come off the balance, oldest-expiring
@@ -25,7 +27,7 @@ type BookingLike = {
   created_at?: string | null;
   coins_used?: number | string | null;
   venues?: { name?: string | null; locality?: string | null } | null;
-  booking_items?: Array<{ start_at?: string | null }> | null;
+  booking_items?: Array<{ start_at?: string | null; end_at?: string | null }> | null;
 };
 
 export type WalletEntry = {
@@ -66,10 +68,11 @@ export function buildWallet(bookings: BookingLike[], now = new Date()): WalletSu
     const expires = new Date(new Date(played).getTime() + COIN_VALID_DAYS * DAY).toISOString();
     const venueName = b.venues?.name ?? "PlayPort arena";
 
-    if (b.status === "COMPLETED") {
+    const status = statusNow(b, now);
+    if (status === "COMPLETED") {
       const kind = new Date(expires) < now ? "expired" : "earned";
       entries.push({ id: b.id, kind, coins, venueName, playedAt: played, expiresAt: expires });
-    } else if (b.status === "CONFIRMED") {
+    } else if (status === "CONFIRMED") {
       entries.push({ id: b.id, kind: "pending", coins, venueName, playedAt: played, expiresAt: expires });
     }
   }

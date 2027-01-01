@@ -1,3 +1,4 @@
+import { statusNow } from "@/lib/played";
 import { sampleBookings } from "@/lib/sample-bookings";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -44,6 +45,7 @@ export async function createBookingHold(input: CreateHoldInput) {
   return Array.isArray(data) ? data[0] : data;
 }
 
+/** The player's bookings, newest first. Games that are over come back as COMPLETED. */
 export async function getCustomerBookings(customerId: string) {
   if (!isSupabaseConfigured()) {
     return sampleBookings();
@@ -67,5 +69,5 @@ export async function getCustomerBookings(customerId: string) {
     .order("created_at", { ascending: false });
 
   if (error) return [];
-  return data ?? [];
+  return (data ?? []).map((b) => ({ ...b, status: statusNow(b) }));
 }

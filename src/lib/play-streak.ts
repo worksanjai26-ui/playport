@@ -1,19 +1,18 @@
+import { statusNow } from "@/lib/played";
+
 /** Games that make a full month on the Home play streak tile. */
 export const STREAK_GOAL = 4;
 
-type BookingLike = { status?: string | null; booking_items?: Array<{ start_at?: string | null }> | null };
+type BookingLike = { status?: string | null; booking_items?: Array<{ start_at?: string | null; end_at?: string | null }> | null };
 
 const month = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit" });
-
-/** Statuses of a game that went ahead. Bookings stay CONFIRMED after they are played, so both count. */
-const PLAYED = new Set(["CONFIRMED", "COMPLETED"]);
 
 /** Games played so far this month, by Chennai time. Cancelled and upcoming bookings don't count. */
 export function gamesThisMonth(bookings: BookingLike[], now = new Date()) {
   const current = month.format(now);
   return bookings.filter((b) => {
     const at = b.booking_items?.[0]?.start_at;
-    return PLAYED.has(b.status ?? "") && at && new Date(at) <= now && month.format(new Date(at)) === current;
+    return statusNow(b, now) === "COMPLETED" && at && new Date(at) <= now && month.format(new Date(at)) === current;
   }).length;
 }
 
