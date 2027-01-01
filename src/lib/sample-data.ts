@@ -788,7 +788,7 @@ function arena(x: Extra): VenueSummary {
     amenities: x.amenities,
     resources: [
       {
-        id: `22222222-2222-4222-8222-${String(222222222100 + x.n)}`,
+        id: `22222222-2222-4222-8222-${String(222222222200 + x.n)}`,
         venue_id: id,
         name: x.court[0],
         resource_type: x.court[1],
@@ -801,7 +801,7 @@ function arena(x: Extra): VenueSummary {
     ],
     pricing_rules: [
       {
-        id: `33333333-3333-4333-8333-${String(333333333100 + x.n)}`,
+        id: `33333333-3333-4333-8333-${String(333333333200 + x.n)}`,
         venue_id: id,
         resource_id: null,
         name: "Standard",

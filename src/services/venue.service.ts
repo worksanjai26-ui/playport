@@ -18,6 +18,33 @@ export interface VenueQueryFilters {
   sort?: "nearest" | "price_asc" | "rating_desc" | "popular" | "recent";
 }
 
+/**
+ * PlayPort's own starter arenas are in the database so they can be booked, but a list from the
+ * database leaves out their photos, amenities, courts and offers. Those come from the starter list;
+ * whatever the database does say (name, price, rating, courts) wins.
+ */
+export function withStarterDetails(venue: VenueSummary, photo?: string | null): VenueSummary {
+  const starter = venue.is_sample ? SAMPLE_CHENNAI_VENUES.find((v) => v.id === venue.id) : undefined;
+  if (!starter) return venue;
+  const own = <T,>(mine: T[], theirs: T[]) => (mine.length > 0 ? mine : theirs);
+  const starting_price = Number(venue.starting_price);
+  return {
+    ...venue,
+    starting_price,
+    average_rating: Number(venue.average_rating),
+    original_price: starting_price === starter.starting_price ? starter.original_price : null,
+    pricing_label: starting_price === starter.starting_price ? starter.pricing_label : venue.pricing_label,
+    primary_image_url: photo ?? starter.primary_image_url,
+    images: photo ? venue.images : starter.images,
+    amenities: own(venue.amenities, starter.amenities),
+    resources: own(venue.resources, starter.resources),
+    pricing_rules: own(venue.pricing_rules, starter.pricing_rules),
+    operating_hours: own(venue.operating_hours, starter.operating_hours),
+    reviews: own(venue.reviews, starter.reviews),
+    created_at: starter.created_at,
+  };
+}
+
 export async function getCategories(): Promise<{
   categories: Category[];
   source: "database" | "sample";
@@ -65,7 +92,7 @@ export async function searchVenues(filters: VenueQueryFilters = {}): Promise<{
         });
 
         if (!error && data && Array.isArray(data) && data.length > 0) {
-          const mapped: VenueSummary[] = data.map((row) => ({
+          const mapped: VenueSummary[] = data.map((row) => withStarterDetails({
             ...row,
             pricing_label: `₹${row.starting_price} onwards`,
             approval_status: "APPROVED",
@@ -77,7 +104,7 @@ export async function searchVenues(filters: VenueQueryFilters = {}): Promise<{
             operating_hours: [],
             reviews: [],
             created_at: new Date().toISOString(),
-          }));
+          }, row.primary_image_url));
           return { venues: mapped, source: "database" };
         }
       }
@@ -187,7 +214,7 @@ async function getVenueByIdOrSlugUncached(idOrSlug: string): Promise<{
             .sort((a: { display_order: number }, b: { display_order: number }) => a.display_order - b.display_order)
             .map((img: { public_url: string }) => img.public_url);
           return {
-            venue: {
+            venue: withStarterDetails({
               ...data,
               category_slug: data.categories?.slug ?? "other",
               category_name: data.categories?.name ?? "Entertainment",
@@ -199,7 +226,7 @@ async function getVenueByIdOrSlugUncached(idOrSlug: string): Promise<{
               pricing_rules: data.pricing_rules ?? [],
               operating_hours: data.operating_hours ?? [],
               reviews: [],
-            } as VenueSummary,
+            } as VenueSummary, images[0]),
             source: "database",
           };
         }

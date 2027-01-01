@@ -38,7 +38,7 @@ export const MOBILE_NAV_TABS: BottomNavItem[] = [
     key: "explore",
     label: "Explore",
     href: "/explore",
-    matchPrefixes: ["/explore", "/search", "/categories", "/venues"],
+    matchPrefixes: ["/explore", "/search", "/categories", "/venues", "/arenas"],
     icon: Compass,
   },
   {

@@ -297,6 +297,8 @@ export default function RegisterPage() {
             email={values.email}
             value={otp}
             onChange={setOtp}
+            busy={state !== "idle"}
+            onComplete={(code) => void createAccount(code)}
             onResend={() => {
               setError(null);
               void createAccount();

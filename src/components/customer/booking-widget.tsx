@@ -20,7 +20,9 @@ import { evaluateCoupon, findCoupon } from "@/lib/coupons";
 import { clearClaimedCode, readClaimedCode } from "@/lib/claimed-code";
 
 import Link from "next/link";
-import { ShieldCheck, AlertCircle, CheckCircle2, Coins } from "lucide-react";
+import { ShieldCheck, AlertCircle, CheckCircle2, Coins, Minus, Plus } from "lucide-react";
+import { explainBookingError, type BookingAlert } from "@/lib/booking-error";
+import { clampPlayers, MIN_BOOKING_PLAYERS, playerLimits } from "@/lib/players";
 import { Switch } from "@/components/ui/switch";
 import { coinsUsable } from "@/lib/wallet";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,9 @@ import { calculateBookingPrice } from "@/services/pricing.service";
 import { publishSelectedSlot } from "@/lib/selected-slot";
 import { formatINR } from "@/lib/utils";
 import type { VenueSummary } from "@/types";
+
+const stepButton =
+  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-black hover:bg-zinc-100 disabled:text-zinc-300 disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed";
 
 const TIME_SLOTS = [
   { label: "06:00 – 07:00 AM", startHour: 6, endHour: 7 },
@@ -87,7 +92,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
     const firstValid = TIME_SLOTS.findIndex((s) => s.startHour > currentHourIST);
     return firstValid >= 0 ? firstValid : 5;
   });
-  const [participantCount, setParticipantCount] = useState(2);
+  const [players, setPlayers] = useState(MIN_BOOKING_PLAYERS);
   // 0 choose slot · 1 holding slot · 2 paying · 3 confirmed
   const [phase, setPhase] = useState(0);
   const submitting = phase === 1 || phase === 2;
@@ -98,6 +103,8 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
   const [confirmed, setConfirmed] = useState<{ bookingId: string; ref: string; pendingApproval: boolean; paid: number; saved: number } | null>(null);
   const [coupon, setCoupon] = useState<string | null>(null);
   const [useCoins, setUseCoins] = useState(false);
+  /** Tried to pay with coins without having any. */
+  const [noCoins, setNoCoins] = useState(false);
   const [claimedNote, setClaimedNote] = useState<string | null>(null);
   const [method, setMethod] = useState<PayMethod>("upi");
   /** Slot is held but the server didn't accept the offer: ask before paying full price. */
@@ -113,15 +120,15 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
       const prefs = readBookingPrefs();
       const forVenue = prefs?.byVenue[venue.id];
       const startHour = forVenue?.startHour ?? prefs?.lastStartHour;
-      const players = forVenue?.players ?? prefs?.lastPlayers;
+      const lastPlayers = forVenue?.players ?? prefs?.lastPlayers;
       if (forVenue && venue.resources.some((r) => r.id === forVenue.resourceId)) setSelectedResourceId(forVenue.resourceId);
       if (forVenue && venue.pricing_rules.some((r) => r.id === forVenue.ruleId)) setSelectedRuleId(forVenue.ruleId);
       if (startHour !== undefined) {
         const idx = TIME_SLOTS.findIndex((t) => t.startHour === startHour && t.startHour > currentHourIST);
         if (idx >= 0) setSelectedSlotIdx(idx);
       }
-      if (players) setParticipantCount(players);
-      if (forVenue || startHour !== undefined || players) setPrefilled(true);
+      if (lastPlayers) setPlayers(lastPlayers);
+      if (forVenue || startHour !== undefined || lastPlayers) setPrefilled(true);
 
       // A booking left half-done here wins over older defaults.
       const draft = readBookingDraft(venue.id);
@@ -137,7 +144,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
             setSelectedSlotIdx(idx);
           }
         }
-        setParticipantCount(draft.players);
+        setPlayers(draft.players);
         setCoupon(draft.coupon);
         setMethod(draft.method);
         setRestored(true);
@@ -160,6 +167,9 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
     venue.pricing_rules[0];
   const selectedResource =
     venue.resources.find((r) => r.id === selectedResourceId) ?? venue.resources[0];
+  // Always within what this court allows, also after switching courts or coming back to an older pick.
+  const limits = playerLimits(selectedResource?.capacity ?? 1);
+  const participantCount = clampPlayers(players, selectedResource?.capacity ?? 1);
   const slot = TIME_SLOTS[selectedSlotIdx];
 
   const startAt = useMemo(() => {
@@ -355,9 +365,6 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
   function runAlertAction(kind: BookingAlert["kind"]) {
     if (kind === "slot" || kind === "past") {
       document.getElementById("bw-slots")?.scrollIntoView({ behavior: "smooth", block: "center" });
-    } else if (kind === "players") {
-      setParticipantCount(selectedResource?.capacity ?? 1);
-      setAlert(null);
     } else {
       void handleConfirmBooking();
     }
@@ -443,7 +450,6 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
             options={venue.resources.map((res) => ({
               value: res.id,
               label: res.name,
-              hint: `Up to ${res.capacity} players`,
             }))}
           />
         </div>
@@ -487,17 +493,32 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
             />
           </div>
           <div>
-            <label className="mb-1.5 flex items-center gap-1 text-[13px] font-semibold text-black">
+            <p id="bw-players" className="mb-1.5 flex items-center gap-1 text-[13px] font-semibold text-black">
               Players
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={selectedResource?.capacity ?? 30}
-              value={participantCount}
-              onChange={(e) => setParticipantCount(Math.max(1, Number(e.target.value)))}
-              className="h-11 w-full rounded-full border border-black/15 px-3 text-sm font-medium"
-            />
+            </p>
+            <div role="group" aria-labelledby="bw-players" className="flex h-11 items-center justify-between rounded-full border border-black/15">
+              <button
+                type="button"
+                aria-label="One player less"
+                disabled={participantCount <= limits.min}
+                onClick={() => setPlayers(participantCount - 1)}
+                className={stepButton}
+              >
+                <Minus className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+              </button>
+              <output aria-live="polite" className="text-base font-semibold text-black tabular-nums">
+                {participantCount}
+              </output>
+              <button
+                type="button"
+                aria-label="One player more"
+                disabled={participantCount >= limits.max}
+                onClick={() => setPlayers(participantCount + 1)}
+                className={stepButton}
+              >
+                <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -594,7 +615,8 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
         )}
 
         {breakdown && (
-          <div className="flex items-center gap-3 rounded-2xl border border-black/10 bg-zinc-50 p-4">
+          <div className="rounded-2xl border border-black/10 bg-zinc-50 p-4">
+          <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white max-[359px]:hidden text-zinc-700">
               <Coins className="h-5 w-5" />
             </span>
@@ -605,10 +627,23 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
                   ? useCoins
                     ? `${formatINR(coinsOff)} off · ${formatINR(coinBalance - coinsOff)} left after this`
                     : `You have ${formatINR(coinBalance)} · up to half the booking`
-                  : "No coins yet. Every game gives 5% back."}
+                  : "No coins in your wallet"}
               </span>
             </span>
-            <Switch label="Use wallet coins" checked={useCoins && coinBalance > 0} onChange={setUseCoins} disabled={coinBalance <= 0} />
+            <Switch
+              label="Use wallet coins"
+              checked={useCoins && coinBalance > 0}
+              onChange={(on) => (coinBalance > 0 ? setUseCoins(on) : setNoCoins(true))}
+            />
+          </div>
+          {noCoins && coinBalance <= 0 && (
+            <p role="alert" className="animate-fade-up mt-3 border-t border-black/10 pt-3 text-[13px] text-black">
+              <strong>You have no coins to use.</strong> Play a game and 5% of what you pay comes back as coins.{" "}
+              <Link href="/wallet" className="font-semibold text-brand underline-offset-4 hover:underline">
+                Open wallet
+              </Link>
+            </p>
+          )}
           </div>
         )}
 
@@ -674,6 +709,10 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
               >
                 Sign in to book
               </Link>
+            ) : alert.kind === "closed" ? (
+              <Link href="/arenas/all" className="mt-3 inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-bold text-white">
+                See other arenas
+              </Link>
             ) : (
               <button
                 type="button"
@@ -682,9 +721,7 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
               >
                 {alert.kind === "slot" || alert.kind === "past"
                   ? "Pick another time"
-                  : alert.kind === "players"
-                    ? `Set players to ${selectedResource?.capacity ?? 1}`
-                    : "Try again"}
+                  : "Try again"}
               </button>
             )}
           </div>
@@ -694,21 +731,6 @@ export function BookingWidget({ venue, coinBalance = 0 }: { venue: VenueSummary;
       )}
     </div>
   );
-}
-
-type BookingAlert = { kind: "signin" | "slot" | "players" | "past" | "network" | "generic"; text: string };
-
-/** Booking-engine errors rewritten to say what happened; each kind gets its own next step. */
-function explainBookingError(raw: string | undefined, status: number): BookingAlert {
-  const msg = (raw ?? "").toLowerCase();
-  if (status === 401 || msg.includes("sign in") || msg.includes("auth"))
-    return { kind: "signin", text: "Sign in to book. Your choices stay here while you do." };
-  if (msg.includes("overlap") || msg.includes("unavailable") || msg.includes("already") || status === 409)
-    return { kind: "slot", text: "Someone just took this slot. Nothing was charged." };
-  if (msg.includes("capacity") || msg.includes("participant"))
-    return { kind: "players", text: "Too many players for this court." };
-  if (msg.includes("past")) return { kind: "past", text: "That time has already passed." };
-  return { kind: "generic", text: `${raw ?? "We couldn't hold this slot"}. Nothing was charged.` };
 }
 
 /** Payment errors from the gateway, said plainly. */

@@ -131,6 +131,7 @@ export function ProfileScreen({
   const [picking, setPicking] = useState(false);
 
   const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   // A short note that fades out by itself.
   useEffect(() => {
@@ -143,6 +144,7 @@ export function ProfileScreen({
   function onPickPhoto({ file }: PickedPhoto) {
     if (!file) return;
     setStatusMsg(null);
+    setPhotoError(null);
     setCropSrc(URL.createObjectURL(file));
   }
 
@@ -153,31 +155,45 @@ export function ProfileScreen({
 
   async function uploadCropped(blob: Blob) {
     setPhotoBusy(true);
+    setPhotoError(null);
     try {
       const up = await uploadWithProgress(new File([blob], blob.type === "image/webp" ? "avatar.webp" : "avatar.jpg", { type: blob.type || "image/jpeg" }), setUploadProgress);
       const upData = up.data;
       if (!up.ok || !upData.url) {
-        setStatusMsg(upData.error ?? "Couldn't upload that photo. Try another.");
+        setPhotoError(upData.error ?? "Couldn't upload that photo. Try another.");
         return;
       }
-      if (await saveSettings({ ...settings, avatar_url: upData.url })) {
-        setPhoto(upData.url);
-        setStatusMsg("Profile photo updated");
-      }
+      const problem = await savePhoto(upData.url);
+      if (problem) return setPhotoError(problem);
+      setStatusMsg("Profile photo updated");
+      closeCropper();
     } catch {
-      setStatusMsg("Couldn't upload that photo. Check your connection and try again.");
+      setPhotoError("Couldn't upload that photo. Check your connection and try again.");
     } finally {
       setPhotoBusy(false);
       setUploadProgress(null);
-      closeCropper();
     }
   }
 
+  /** Saves only the photo, so nothing else in the profile can stop it. Returns what went wrong, if anything. */
+  async function savePhoto(url: string | null): Promise<string | null> {
+    const res = await fetch("/api/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ avatarUrl: url }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return data.error ?? "Couldn't save your photo. Try again.";
+    setPhoto(url);
+    setSettings((s) => ({ ...s, avatar_url: url }));
+    // Other pages show it too: drop their older copies.
+    router.refresh();
+    return null;
+  }
+
   async function removePhoto() {
-    if (await saveSettings({ ...settings, avatar_url: null })) {
-      setPhoto(null);
-      setStatusMsg("Profile photo removed");
-    }
+    const problem = await savePhoto(null).catch(() => "Couldn't remove the photo. Check your connection and try again.");
+    setStatusMsg(problem ?? "Profile photo removed");
   }
 
   // Share the public page others can open, not your private /profile:
@@ -387,7 +403,7 @@ export function ProfileScreen({
           </p>
         )}
         {cropSrc && (
-          <PhotoCropper src={cropSrc} busy={photoBusy} progress={uploadProgress} onCancel={closeCropper} onDone={uploadCropped} />
+          <PhotoCropper src={cropSrc} busy={photoBusy} progress={uploadProgress} error={photoError} onCancel={closeCropper} onDone={uploadCropped} />
         )}
       </section>
 

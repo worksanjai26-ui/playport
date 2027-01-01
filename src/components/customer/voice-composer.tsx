@@ -5,10 +5,8 @@ import { ChevronLeft, ChevronUp, Lock, Mic, Pause, Play, Send, Trash2 } from "lu
 import { useVoiceRecorder, type Recording } from "@/hooks/use-voice-recorder";
 import { pauseVoiceMessages } from "@/components/customer/voice-message";
 import { MAX_VOICE_SECONDS, voiceTime } from "@/lib/voice";
+import { CANCEL_AT, letGoDeletes, LOCK_AT, slideWay, type SlideWay } from "@/lib/voice-slide";
 
-/** How far to slide, in pixels, before letting go stops mattering. */
-const CANCEL_AT = 96;
-const LOCK_AT = 72;
 /** Shorter than this is a tap, not a hold. */
 const TAP_MS = 350;
 
@@ -16,7 +14,7 @@ type Mode = "idle" | "hold" | "locked";
 
 /**
  * Recording a voice message. Hold the microphone to record and let go to send; slide left to
- * cancel, or up to keep recording without holding. Hands-free adds Delete, Pause, Listen and Send.
+ * delete, or up to keep recording without holding. Hands-free adds Delete, Pause, Listen and Send.
  */
 export function useVoiceComposer({
   visible,
@@ -33,7 +31,7 @@ export function useVoiceComposer({
   const [slide, setSlide] = useState({ x: 0, y: 0 });
   const [tip, setTip] = useState(false);
   const finishing = useRef(false);
-  const press = useRef<{ id: number; x: number; y: number; at: number } | null>(null);
+  const press = useRef<{ id: number; x: number; y: number; at: number; dx: number; way: SlideWay } | null>(null);
 
   const stop = useCallback(() => {
     press.current = null;
@@ -87,7 +85,7 @@ export function useVoiceComposer({
     onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
       if (e.button !== 0 || press.current || mode !== "idle") return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      const mine = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp };
+      const mine = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, dx: 0, way: null as SlideWay };
       press.current = mine;
       void begin("hold", mine);
     },
@@ -96,18 +94,20 @@ export function useVoiceComposer({
       if (!p || p.id !== e.pointerId || mode !== "hold") return;
       const x = Math.min(0, e.clientX - p.x);
       const y = Math.min(0, e.clientY - p.y);
-      if (x < -CANCEL_AT) {
+      p.dx = x;
+      p.way = slideWay(x, y, p.way);
+      if (p.way === "left" && x <= -CANCEL_AT) {
         navigator.vibrate?.(12);
         return stop();
       }
-      if (y < -LOCK_AT) {
+      if (p.way === "up" && y <= -LOCK_AT) {
         navigator.vibrate?.(12);
         press.current = null;
         setSlide({ x: 0, y: 0 });
         return setMode("locked");
       }
       // It follows one direction at a time.
-      setSlide(-x > -y ? { x, y: 0 } : { x: 0, y });
+      setSlide(p.way === "left" ? { x, y: 0 } : p.way === "up" ? { x: 0, y } : { x: 0, y: 0 });
     },
     onPointerUp: (e: React.PointerEvent) => {
       const p = press.current;
@@ -116,12 +116,14 @@ export function useVoiceComposer({
         stop();
         return setTip(true);
       }
-      if (mode === "hold") return void send();
+      if (mode === "hold") return letGoDeletes(p.dx, p.way) ? stop() : void send();
       press.current = null;
     },
-    // A call or another app took the touch: keep what was said, hands-free.
+    // A call or another app took the touch: keep what was said, hands-free, unless it was being deleted.
     onPointerCancel: () => {
-      if (!press.current) return;
+      const p = press.current;
+      if (!p) return;
+      if (p.way === "left") return stop();
       press.current = null;
       setSlide({ x: 0, y: 0 });
       if (mode === "hold") setMode("locked");
@@ -171,7 +173,7 @@ export function HoldPanel({ composer }: { composer: Composer }) {
         className="mr-2 flex shrink-0 items-center gap-0.5 text-[13px] text-zinc-600"
         style={{ transform: `translateX(${slide.x / 3}px)`, opacity: 1 + slide.x / CANCEL_AT }}
       >
-        <ChevronLeft className="h-4 w-4" aria-hidden /> {voice.paused ? "2 min limit" : "Slide to cancel"}
+        <ChevronLeft className="h-4 w-4" aria-hidden /> {voice.paused ? "2 min limit" : "Slide to delete"}
       </span>
     </div>
   );

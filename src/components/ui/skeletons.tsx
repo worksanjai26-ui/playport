@@ -450,6 +450,27 @@ export function SportsSkeleton() {
   );
 }
 
+export function ArenasSkeleton() {
+  return (
+    <Shell className="max-w-7xl pt-2.5 pb-8 lg:pt-6">
+      <Bar className="mb-3 h-10 w-24" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {times(8).map((i) => (
+          <div key={i} className={`overflow-hidden ${card}`}>
+            <Bar className="aspect-[4/3] rounded-none!" />
+            <div className="space-y-2 p-3">
+              <Bar className="h-4 w-4/5" />
+              <Bar className="h-3.5 w-3/5" />
+              <Bar className="h-5 w-2/5" />
+              <Bar className="h-11 w-full rounded-full! lg:h-9" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
 export function AboutSkeleton() {
   return (
     <Shell className="max-w-3xl pt-2 pb-12 lg:pt-6">

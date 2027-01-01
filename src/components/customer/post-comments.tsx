@@ -10,6 +10,7 @@ import { ContentMenu, type MenuTarget } from "@/components/customer/content-menu
 import { LikeIcon } from "@/components/ui/toggle-icon";
 import type { CommentActions } from "@/hooks/use-comment-actions";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
+import { lockScroll } from "@/lib/lock-scroll";
 import { useWideScreen } from "@/hooks/use-open-comments";
 import { usePressHold } from "@/hooks/use-press-hold";
 import { dropDraft, findDraft, keepDraft } from "@/lib/comment-drafts";
@@ -73,8 +74,7 @@ function PhoneScreen(props: PostCommentsProps) {
   }, [closing, postId, cameBack]);
 
   useEffect(() => {
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     // The phone's Back button closes the comments, not the page.
     if (readPlace()?.comments !== postId) setPlace({ comments: postId }, "push");
     const onPop = () => {
@@ -96,7 +96,7 @@ function PhoneScreen(props: PostCommentsProps) {
     vv?.addEventListener("resize", fit);
     vv?.addEventListener("scroll", fit);
     return () => {
-      document.body.style.overflow = overflow;
+      unlock();
       window.removeEventListener("popstate", onPop);
       vv?.removeEventListener("resize", fit);
       vv?.removeEventListener("scroll", fit);

@@ -6,12 +6,13 @@ import { useLayoutEffect, useRef } from "react";
  * Smooth reflow for lists that change when filters change. Mark items with
  * `data-reflow="<stable key>"` inside the container. When `key` changes, items that
  * stay glide from their old spot to the new one, and new items fade and grow in.
- * Skipped for people who turn off motion.
+ * Skipped for people who turn off motion, and when `fresh` changes: that list is drawn anew.
  */
-export function useReflow<T extends HTMLElement>(key: string) {
+export function useReflow<T extends HTMLElement>(key: string, fresh = "") {
   const ref = useRef<T>(null);
   const last = useRef<Map<string, DOMRect>>(new Map());
   const lastKey = useRef(key);
+  const lastFresh = useRef(fresh);
 
   useLayoutEffect(() => {
     const root = ref.current;
@@ -22,7 +23,9 @@ export function useReflow<T extends HTMLElement>(key: string) {
     const before = last.current;
     last.current = now;
     lastKey.current = key;
-    if (!changed || before.size === 0) return;
+    const redrawn = lastFresh.current !== fresh;
+    lastFresh.current = fresh;
+    if (redrawn || !changed || before.size === 0) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const delta = (el: HTMLElement) => {

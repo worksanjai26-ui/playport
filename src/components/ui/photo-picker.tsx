@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Camera, Check, Image as ImageIcon, SwitchCamera, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
+import { lockScroll } from "@/lib/lock-scroll";
 
 /** `file` is null for one of PlayPort's own photos, which is already online at `url`. */
 export interface PickedPhoto {
@@ -12,14 +13,10 @@ export interface PickedPhoto {
   file: File | null;
 }
 
-/** Photos you took or shared since opening PlayPort, so you don't pick them twice. Never saved. */
-let shelf: { url: string; file: File }[] = [];
-const SHELF_MAX = 30;
-
 /**
  * PlayPort's own Add photo screen: a camera, your photos in a grid, and a preview before you use one.
  * A website isn't allowed to list the phone's gallery, so "Gallery" asks the phone, which hands over
- * the photos you tap. They then stay in this grid until PlayPort is closed.
+ * the photos you tap. They are gone again as soon as this screen closes.
  */
 export function PhotoPicker({
   title = "Add a photo",
@@ -33,20 +30,24 @@ export function PhotoPicker({
   onPick: (photo: PickedPhoto) => void;
 }) {
   useHideBottomNav(true);
-  const [photos, setPhotos] = useState(() => shelf);
+  const [photos, setPhotos] = useState<{ url: string; file: File }[]>([]);
   const [chosen, setChosen] = useState<PickedPhoto | null>(null);
   const [camera, setCamera] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  /** Addresses of the photos in the grid, freed on closing; the one you use is kept. */
+  const urls = useRef(new Set<string>());
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     panelRef.current?.focus({ preventScroll: true });
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
+    const made = urls.current;
     return () => {
-      document.body.style.overflow = previous;
+      unlock();
+      made.forEach((url) => URL.revokeObjectURL(url));
+      made.clear();
       opener?.focus?.({ preventScroll: true });
     };
   }, []);
@@ -59,8 +60,8 @@ export function PhotoPicker({
     }
     setError(null);
     const fresh = images.map((file) => ({ file, url: URL.createObjectURL(file) }));
-    shelf = [...fresh, ...shelf].slice(0, SHELF_MAX);
-    setPhotos(shelf);
+    fresh.forEach((p) => urls.current.add(p.url));
+    setPhotos((old) => [...fresh, ...old]);
     setChosen(fresh[0]);
   }
 
@@ -164,6 +165,7 @@ export function PhotoPicker({
             disabled={!chosen}
             onClick={() => {
               if (!chosen) return;
+              urls.current.delete(chosen.url);
               onPick(chosen);
               onClose();
             }}

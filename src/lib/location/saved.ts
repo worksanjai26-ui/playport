@@ -64,30 +64,31 @@ export function subscribeSavedLocation(cb: () => void) {
   };
 }
 
-/** Promise wrapper for the browser prompt, with errors that say what to do next. */
-export function requestGpsLocation(): Promise<SavedLocation> {
-  return new Promise((resolve, reject) => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      reject(new Error("Location isn't available in this browser. Pick your area below."));
-      return;
+const ask = (options: PositionOptions) =>
+  new Promise<GeolocationPosition>((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, options));
+
+/**
+ * Asks the browser where you are, with errors that say what to do next. The quick, rough way first
+ * (Wi-Fi and network, which is all a laptop has). If that finds nothing, GPS gets a longer try.
+ */
+export async function requestGpsLocation(): Promise<SavedLocation> {
+  if (typeof navigator === "undefined" || !navigator.geolocation) {
+    throw new Error("Location isn't available in this browser. Pick your area instead.");
+  }
+  let pos: GeolocationPosition;
+  try {
+    try {
+      pos = await ask({ enableHighAccuracy: false, timeout: 8000, maximumAge: 10 * 60_000 });
+    } catch (e) {
+      if ((e as GeolocationPositionError).code === 1) throw e;
+      pos = await ask({ enableHighAccuracy: true, timeout: 15_000, maximumAge: 10 * 60_000 });
     }
-    navigator.geolocation.getCurrentPosition(
-      (pos) =>
-        resolve({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          label: "Your current location",
-          source: "gps",
-        }),
-      (err) =>
-        reject(
-          new Error(
-            err.code === err.PERMISSION_DENIED
-              ? "Location is blocked for this site. Allow it from the lock icon in the address bar, or pick your area below."
-              : "We couldn't get a fix on your location. Check that location is on, or pick your area below."
-          )
-        ),
-      { timeout: 8000, maximumAge: 5 * 60_000 }
+  } catch (e) {
+    throw new Error(
+      (e as GeolocationPositionError).code === 1
+        ? "Location is blocked for PlayPort. Allow it from the icon beside the web address, then try again."
+        : "This device couldn't find where you are. Turn on its location setting, or pick your area instead."
     );
-  });
+  }
+  return { lat: pos.coords.latitude, lng: pos.coords.longitude, label: "Your current location", source: "gps" };
 }

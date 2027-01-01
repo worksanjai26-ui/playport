@@ -1,6 +1,7 @@
 import { REPORT_REASONS } from "@/lib/safety";
 import { MAX_REPORT_DETAILS } from "@/lib/reports";
 import { z } from "zod";
+import { MAX_BOOKING_PLAYERS } from "@/lib/players";
 import { MAX_NAME, MAX_PLAYERS, MIN_PLAYERS } from "@/lib/games";
 import { MAX_VOICE_SECONDS, VOICE_BAR_COUNT } from "@/lib/voice";
 import { favoriteSportsSchema, usernameSchema } from "@/lib/username";
@@ -90,7 +91,7 @@ export const createBookingSchema = z.object({
   pricingRuleId: z.string().uuid("Invalid pricing rule ID"),
   startAt: z.string().datetime("Invalid start timestamp"),
   endAt: z.string().datetime("Invalid end timestamp"),
-  participantCount: z.number().int().min(1).max(100).default(1),
+  participantCount: z.number().int().min(1).max(MAX_BOOKING_PLAYERS).default(1),
   idempotencyKey: z.string().min(8).max(128),
   couponCode: z.string().trim().max(24).optional(),
   /** Pay part of the booking with PlayPort Coins (the server works out how many). */
@@ -262,3 +263,6 @@ export const hostGameSchema = z.object({
   note: z.string().trim().max(200, "Note is too long").default(""),
 });
 export const chatNameSchema = z.string().trim().min(1, "Enter a name").max(MAX_NAME, "Name is too long");
+
+/** A new profile photo on its own, or null to remove it. */
+export const profilePhotoSchema = updateProfileSchema.pick({ avatarUrl: true });

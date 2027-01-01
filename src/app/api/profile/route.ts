@@ -3,7 +3,7 @@ import { getAuthenticatedUser } from "@/services/auth.service";
 import { getExtendedProfileSettings } from "@/services/social.service";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { updateProfileSchema } from "@/lib/validations";
+import { profilePhotoSchema, updateProfileSchema } from "@/lib/validations";
 import { updateLocalPortalProfileAsync } from "@/lib/portal-auth";
 import { checkUsername } from "@/services/username.service";
 
@@ -20,6 +20,29 @@ export async function GET() {
   });
 }
 
+async function savePhoto(body: unknown) {
+  const parsed = profilePhotoSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Use a JPG, PNG or WebP photo." }, { status: 400 });
+  }
+  const authUser = await getAuthenticatedUser();
+  if (!authUser) return NextResponse.json({ error: "Sign in again to change your photo." }, { status: 401 });
+  const avatarUrl = parsed.data.avatarUrl || null;
+
+  if (!isSupabaseConfigured()) {
+    const saved = await updateLocalPortalProfileAsync(authUser.userId, { avatarUrl });
+    return saved.ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: saved.error }, { status: 409 });
+  }
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return NextResponse.json({ error: "Photos can't be saved right now. Try again in a few minutes." }, { status: 503 });
+  const { data, error } = await supabase.from("users").update({ avatar_url: avatarUrl }).eq("id", authUser.userId).select("id");
+  if (error || !data?.length) {
+    console.error("Profile photo not saved:", error?.message ?? "no account row");
+    return NextResponse.json({ error: "Your photo couldn't be saved. Sign in again, then retry." }, { status: 400 });
+  }
+  return NextResponse.json({ ok: true });
+}
+
 export async function PATCH(request: Request) {
   let body: Record<string, unknown>;
   try {
@@ -27,6 +50,9 @@ export async function PATCH(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
+
+  // Just the photo: nothing else about the profile is checked or changed.
+  if (Object.keys(body ?? {}).join() === "avatarUrl") return savePhoto(body);
 
   const parsed = updateProfileSchema.safeParse(body);
   if (!parsed.success) {

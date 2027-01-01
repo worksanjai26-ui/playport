@@ -6,6 +6,7 @@ import { SearchBarLoading } from "@/components/ui/search-bar";
 import { SearchLoading } from "@/components/ui/search-loading";
 import {
   AboutSkeleton,
+  ArenasSkeleton,
   BookingsSkeleton,
   ExploreSkeleton,
   FollowsSkeleton,
@@ -47,6 +48,7 @@ export function PageLoading() {
   if (path === "/settings") return <SettingsSkeleton />;
   if (path === "/categories") return <SportsSkeleton />;
   if (path === "/about") return <AboutSkeleton />;
+  if (path.startsWith("/arenas/")) return <ArenasSkeleton />;
   if (path.startsWith("/venues/")) return <VenueSkeleton />;
   if (path.startsWith("/updates/")) return <UpdateSkeleton />;
   if (path.startsWith("/community/games/")) return <GameSkeleton />;

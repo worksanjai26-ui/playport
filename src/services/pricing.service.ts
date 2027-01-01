@@ -33,12 +33,13 @@ export function calculateBookingPrice(input: PricingCalculationInput): PriceBrea
   const mm = String(istDate.getMinutes()).padStart(2, "0");
   const timeStr = `${hh}:${mm}`;
 
+  // The database writes times as "18:00:00", so only hours and minutes are compared.
   const isPeak = Boolean(
     rule.peak_hour_price !== null &&
       rule.peak_start_time &&
       rule.peak_end_time &&
-      timeStr >= rule.peak_start_time &&
-      timeStr < rule.peak_end_time
+      timeStr >= rule.peak_start_time.slice(0, 5) &&
+      timeStr < rule.peak_end_time.slice(0, 5)
   );
 
   let unitPrice = rule.base_price;

@@ -5,11 +5,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { readPlace, setPlace, useReady } from "@/lib/place";
-import { saveLocation } from "@/lib/location/saved";
+import { requestGpsLocation, saveLocation } from "@/lib/location/saved";
+import { sortVenues } from "@/lib/venue-sort";
+import { SortChip, SortSheet } from "@/components/customer/sort-sheet";
 import {
-  ArrowDownUp,
-  ChevronDown,
- 
   LayoutList,
   LocateFixed,
   Map as MapIcon,
@@ -27,7 +26,6 @@ import {
   exploreMemory,
   readExplore,
   saveExploreMemory,
-  sportForCategory,
   writeExplore,
   type BookingMode,
   type Filters,
@@ -42,15 +40,6 @@ import type { Category, VenueSummary } from "@/types";
 import { forgivingFilter, suggestCorrection } from "@/lib/search/forgiving";
 
 type SheetKey = "filters" | "sort" | null;
-
-const SORT_OPTIONS: { key: SortKey; label: string; short: string }[] = [
-  { key: "popular", label: "Recommended", short: "Recommended" },
-  { key: "price_asc", label: "Price: low to high", short: "Price ↑" },
-  { key: "price_desc", label: "Price: high to low", short: "Price ↓" },
-  { key: "rating_desc", label: "Customer rating", short: "Top rated" },
-  { key: "nearest", label: "Nearest first", short: "Nearest" },
-  { key: "recent", label: "Newest first", short: "Newest" },
-];
 
 const PRICE_OPTIONS = [
   { value: ANY_PRICE, label: "Any price" },
@@ -74,7 +63,7 @@ function localityCentre(locality: string) {
 }
 
 /** Applies the search text and filters (not the sort). Pure, so the sheet can count "what if". */
-function applyFilters(venues: VenueSummary[], f: Filters, query: string): VenueWithDistance[] {
+function applyFilters(venues: VenueSummary[], f: Filters, query: string, { strict = false } = {}): VenueWithDistance[] {
   const centre = f.coords ?? localityCentre(f.locality);
   let list: VenueWithDistance[] = venues.map((v) => ({
     ...v,
@@ -98,26 +87,12 @@ function applyFilters(venues: VenueSummary[], f: Filters, query: string): VenueW
   }
   if (f.mode !== "ALL") list = list.filter((v) => v.booking_mode === f.mode);
   list = list.filter((v) => v.starting_price <= f.maxPrice && v.average_rating >= f.minRating);
-  if (f.coords) list = list.filter((v) => (v.distance_km ?? 999) <= f.radiusKm);
-  return list;
-}
-
-function sortVenues(list: VenueWithDistance[], sort: SortKey) {
-  const out = [...list];
-  switch (sort) {
-    case "nearest":
-      return out.sort((a, b) => (a.distance_km ?? 999) - (b.distance_km ?? 999));
-    case "price_asc":
-      return out.sort((a, b) => a.starting_price - b.starting_price);
-    case "price_desc":
-      return out.sort((a, b) => b.starting_price - a.starting_price);
-    case "rating_desc":
-      return out.sort((a, b) => b.average_rating - a.average_rating);
-    case "recent":
-      return out.sort((a, b) => b.created_at.localeCompare(a.created_at));
-    default:
-      return out.sort((a, b) => b.total_bookings - a.total_bookings);
+  if (f.coords) {
+    const inRange = list.filter((v) => (v.distance_km ?? 999) <= f.radiusKm);
+    // Further away than that from every arena: show them anyway, and the screen says so.
+    if (strict || inRange.length > 0) list = inRange;
   }
+  return list;
 }
 
 function countActive(f: Filters) {
@@ -189,26 +164,32 @@ export function ExploreClient({
   const closeSheet = () => setSheet(null);
 
   function detectGps(onDone?: (c: { lat: number; lng: number }) => void) {
-    if (!navigator.geolocation) {
-      setGpsError("Location isn't available in this browser. Pick an area instead.");
-      return;
-    }
     setGpsError(null);
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    requestGpsLocation()
+      .then((loc) => {
+        const c = { lat: loc.lat, lng: loc.lng };
         setLocating(false);
-        saveLocation({ ...c, label: "Your current location", source: "gps" });
-        if (onDone) onDone(c);
-        else setFilters((f) => ({ ...f, coords: c }));
-      },
-      () => {
+        saveLocation(loc);
+        if (onDone) return onDone(c);
+        setFilters((f) => ({ ...f, coords: c }));
+        showSorted("nearest");
+      })
+      .catch((e: Error) => {
         setLocating(false);
-        setGpsError("Location is turned off for PlayPort. Pick an area in Filters instead.");
-      },
-      { timeout: 8000 },
-    );
+        setGpsError(e.message);
+      });
+  }
+
+  /** A new order starts from the first arena: the page goes up and every row starts again at its left. */
+  function showSorted(next: SortKey) {
+    setSort(next);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function pickSort(next: SortKey) {
+    showSorted(next);
+    if (next === "nearest" && !filters.coords) detectGps();
   }
 
   const filteredVenues = useMemo(
@@ -216,10 +197,10 @@ export function ExploreClient({
     [initialVenues, filters, query, sort],
   );
   // Cards glide to their new spots when filters, search or sort change.
-  const reflowRef = useReflow<HTMLDivElement>(filteredVenues.map((v) => v.id).join(","));
+  const reflowRef = useReflow<HTMLDivElement>(filteredVenues.map((v) => v.id).join(","), sort);
   const draftCount = useMemo(() => applyFilters(initialVenues, draft, query).length, [initialVenues, draft, query]);
   /** How many venues the draft would show with one field changed. */
-  const countIf = (patch: Partial<Filters>) => applyFilters(initialVenues, { ...draft, ...patch }, query).length;
+  const countIf = (patch: Partial<Filters>) => applyFilters(initialVenues, { ...draft, ...patch }, query, { strict: true }).length;
 
   const correction = useMemo(() => {
     if (!query.trim()) return null;
@@ -244,7 +225,8 @@ export function ExploreClient({
   }, [filteredVenues, categories]);
 
   const activeCount = countActive(filters);
-  const sortOption = SORT_OPTIONS.find((o) => o.key === sort) ?? SORT_OPTIONS[0];
+  /** Near me is on, but every arena is outside the chosen distance. */
+  const farAway = Boolean(filters.coords) && filteredVenues.length > 0 && filteredVenues.every((v) => (v.distance_km ?? 999) > filters.radiusKm);
   const sportTile = EXPLORE_SPORTS_TILES.find((t) => t.id === filters.sport);
 
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
@@ -268,7 +250,10 @@ export function ExploreClient({
       label: filters.mode === "INSTANT" ? "Instant confirm" : "Owner approval",
       clear: () => set({ mode: "ALL" }),
     },
-    filters.coords && { key: "near", label: `Within ${filters.radiusKm} km`, clear: () => set({ coords: null }) },
+    filters.coords && { key: "near", label: farAway ? "Near me" : `Within ${filters.radiusKm} km`, clear: () => {
+      set({ coords: null });
+      if (sort === "nearest") setSort("popular");
+    } },
   ].filter(Boolean) as { key: string; label: string; clear: () => void }[];
 
   // A newly picked filter joins the front of the row, so bring the front into view.
@@ -330,19 +315,7 @@ export function ExploreClient({
           belong together, so they sit close: 12px under the search, 8px between the two rows. */}
       <div className="sticky-under-header sticky z-30 -mx-4 -mt-2.5 mb-0 bg-background/85 px-4 pt-1.5 pb-2 backdrop-blur-xl sm:-mx-6 sm:px-6">
         <div className="grid grid-cols-[repeat(3,auto)] gap-2 sm:flex sm:items-center [&_button]:w-full [&_button]:justify-center [&_button]:px-2.5 [&_button]:whitespace-nowrap max-[339px]:[&_button]:gap-1 max-[339px]:[&_button]:px-2 sm:[&_button]:w-auto sm:[&_button]:px-4">
-          <Chip selected={sort !== "popular"} onClick={() => setSheet("sort")}>
-            <ArrowDownUp className="h-4 w-4" />
-            {/* Phones show just "Sort" until a sort is picked, so Sort, Filters and Map fit on one line. */}
-            {sort === "popular" ? (
-              <>
-                <span className="sm:hidden">Sort</span>
-                <span className="hidden sm:inline">Sort: {sortOption.short}</span>
-              </>
-            ) : (
-              sortOption.short
-            )}
-            <ChevronDown className="hidden h-4 w-4 sm:block" />
-          </Chip>
+          <SortChip sort={sort} onClick={() => setSheet("sort")} />
           <Chip selected={activeCount > 0} onClick={openFilters}>
             <SlidersHorizontal className="lift-go h-4 w-4" /> Filters
             {activeCount > 0 && (
@@ -446,6 +419,12 @@ export function ExploreClient({
         </div>
       )}
 
+      {farAway && (
+        <p role="status" className="rounded-xl bg-brand-tint px-3 py-2 text-[13px] font-medium text-black">
+          No arenas within {filters.radiusKm} km of you yet. Here are the closest ones.
+        </p>
+      )}
+
       {/* Results */}
       <div className="lg:grid lg:grid-cols-12 lg:gap-6">
         <div className={`lg:col-span-7 ${view === "map" ? "hidden lg:block" : ""}`}>
@@ -480,7 +459,7 @@ export function ExploreClient({
               </Button>
             </div>
           ) : (
-            <div ref={reflowRef} className="space-y-10 pt-2">
+            <div key={sort} ref={reflowRef} className="fresh-rows space-y-10 pt-2">
               {groups.map((group) => (
                 <section
                   key={group.slug}
@@ -489,11 +468,7 @@ export function ExploreClient({
                 >
                   <SectionHeader
                     title={group.name}
-                    onSeeAll={
-                      filters.sport === "all" && group.venues.length > 1
-                        ? () => set({ sport: sportForCategory(group.slug) })
-                        : undefined
-                    }
+                    href={`/arenas/${group.slug}${sort === "popular" ? "" : `?sort=${sort}`}`}
                   />
                   <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0">
                     {group.venues.map((venue) => (
@@ -518,36 +493,7 @@ export function ExploreClient({
       </div>
 
       {/* Sort */}
-      <BottomSheet open={sheet === "sort"} onClose={closeSheet} title="Sort by">
-        <div role="radiogroup" aria-label="Sort by" className="flex flex-col gap-4 pt-2 pb-3">
-          {SORT_OPTIONS.map((o) => {
-            const on = sort === o.key;
-            return (
-              <button
-                key={o.key}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => {
-                  setSort(o.key);
-                  if (o.key === "nearest" && !filters.coords) detectGps();
-                  closeSheet();
-                }}
-                className="flex min-h-11 items-center gap-4 text-left text-base font-semibold text-black cursor-pointer"
-              >
-                <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${
-                    on ? "border-brand" : "border-black/20"
-                  }`}
-                >
-                  {on && <span className="h-3 w-3 rounded-full bg-brand" />}
-                </span>
-                {o.label}
-              </button>
-            );
-          })}
-        </div>
-      </BottomSheet>
+      <SortSheet open={sheet === "sort"} sort={sort} onPick={pickSort} onClose={closeSheet} />
 
       {/* Filters: changes are a draft until "Show N arenas" */}
       <BottomSheet

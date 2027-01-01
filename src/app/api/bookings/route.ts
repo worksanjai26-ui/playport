@@ -52,7 +52,7 @@ async function applyCoins(bookingId: string, customerId: string, total: number) 
   if (!admin) return { applied: false as const, reason: "Coins can't be used right now." };
   const { data, error } = await admin
     .from("bookings")
-    .select("id, status, total_amount, coins_used, created_at, booking_items(start_at)")
+    .select("id, status, total_amount, coins_used, created_at, booking_items(start_at, end_at)")
     .eq("customer_id", customerId)
     .neq("id", bookingId);
   if (error) {
@@ -144,6 +144,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ booking, coupon, coins }, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Slot reservation failed";
+    console.error("Booking refused:", message);
     return NextResponse.json({ error: message }, { status: 409 });
   }
 }

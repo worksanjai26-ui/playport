@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { ExpandMenu, anchorOf, menuRowClass, type MenuAnchor } from "@/components/ui/expand-menu";
 import { ThemeSwitchRow } from "@/components/ui/theme-toggle";
 import { CountBadge } from "@/components/ui/count-badge";
+import { seeAllTitle } from "@/lib/see-all";
 import { useUnreadTotal, type UnreadChat } from "@/lib/chat-marks";
 
 interface CustomerNavbarProps {
@@ -44,6 +45,7 @@ interface DetailPage {
 /** Pages opened from another page. Phones show Back and the page's name, like any app. */
 const DETAIL_PAGES: DetailPage[] = [
   { prefix: "/venues/", fallback: "/explore", title: "", floating: true },
+  { prefix: "/arenas/", fallback: "/explore", title: "" },
   { prefix: "/updates/", fallback: "/", title: "Update" },
   { prefix: "/community/games/", fallback: "/community", title: "Game" },
   { prefix: "/community/users/", fallback: "/community", title: "" },
@@ -79,7 +81,7 @@ export function CustomerNavbar({
 
   const headerRef = useRef<HTMLElement>(null);
   const detail = DETAIL_PAGES.find((p) => pathname.startsWith(p.prefix));
-  const detailTitle = detail ? detail.title || `@${decodeURIComponent(pathname.split("/")[3] ?? "")}` : "";
+  const detailTitle = !detail ? "" : detail.prefix === "/arenas/" ? seeAllTitle(pathname.split("/")[2] ?? "") : detail.title || `@${decodeURIComponent(pathname.split("/")[3] ?? "")}`;
 
   // The bar never leaves. Once the page moves under it, a hairline shows.
   useEffect(() => {

@@ -15,7 +15,7 @@ export function HomePicks({ venues }: { venues: VenueSummary[] }) {
 
   return (
     <section className="space-y-3">
-      <SectionHeader title="Where Chennai plays" href="/explore" />
+      <SectionHeader title="Where Chennai plays" href="/arenas/all" />
       <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto no-scrollbar px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 xl:mx-0 xl:scroll-px-0 xl:px-0">
         {picks.map((venue, i) => (
           <li

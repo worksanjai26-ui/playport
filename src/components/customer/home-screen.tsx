@@ -133,20 +133,20 @@ export function HomeScreen({
         <HomeRewards wallet={wallet} games={gamesPlayed} />
 
         <section id="offers" className="scroll-mt-20 space-y-3">
-          <SectionHeader title="Today only" href="/explore?sort=price_asc" />
+          <SectionHeader title="Today only" href="/arenas/offers" />
           <TimedOffers venues={popularVenues} />
         </section>
 
         {offers.length > 0 && (
           <section className="space-y-3">
-            <SectionHeader title="Offers for you" href="/explore?sort=price_asc" />
+            <SectionHeader title="Offers for you" href="/arenas/offers" />
             <OffersSection offers={offers} savedIds={savedIds} onToggleSave={savedNews.toggle} />
           </section>
         )}
 
         {nearbyVenues.length > 0 && (
           <section className="space-y-3">
-            <SectionHeader title="Close to you" href="/explore?sort=nearest" />
+            <SectionHeader title="Close to you" href="/arenas/nearby" />
             <ul className="inset-list [--inset:92px] lg:grid lg:grid-cols-2">
               {nearbyVenues.slice(0, 6).map((v) => (
                 <li key={v.id}>

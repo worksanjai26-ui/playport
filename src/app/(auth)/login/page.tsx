@@ -149,6 +149,8 @@ export default function LoginPage() {
             email={email}
             value={otp}
             onChange={setOtp}
+            busy={state !== "idle"}
+            onComplete={(code) => void signIn(code)}
             onResend={() => {
               setError(null);
               void signIn();

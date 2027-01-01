@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Images, Share, X } from "lucide-react";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
+import { lockScroll } from "@/lib/lock-scroll";
 import { ShareSheet, type ShareItem } from "@/components/customer/share-sheet";
 
 /** How many small photos show under the big one before the rest fold into a "+N" tile. */
@@ -147,12 +148,11 @@ function AllPhotos({
   useEffect(() => {
     const el = scroller.current;
     if (el) el.scrollLeft = start * el.clientWidth;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose(Math.round((el?.scrollLeft ?? 0) / (el?.clientWidth || 1)));
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prev;
+      unlock();
       window.removeEventListener("keydown", onKey);
     };
     // Runs once when opened.

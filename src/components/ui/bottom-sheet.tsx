@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
+import { lockScroll } from "@/lib/lock-scroll";
 
 /**
  * App-style bottom sheet: springs up from the bottom, drag the handle down to close,
@@ -47,11 +48,10 @@ export function BottomSheet({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlock();
       window.removeEventListener("keydown", onKey);
     };
   }, [open, onClose]);

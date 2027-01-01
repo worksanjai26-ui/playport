@@ -6,6 +6,7 @@ import { UploadProgressBar } from "@/components/ui/progress-bar";
 import { useEffect, useRef, useState } from "react";
 import { RotateCw, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
+import { lockScroll } from "@/lib/lock-scroll";
 
 const OUT = 400; // saved photo is 400 x 400
 const MAX_ZOOM = 4;
@@ -26,6 +27,7 @@ export function PhotoCropper({
   onDone,
   busy = false,
   progress = null,
+  error = null,
 }: {
   src: string;
   onCancel: () => void;
@@ -33,6 +35,8 @@ export function PhotoCropper({
   busy?: boolean;
   /** Real upload progress, shown above the buttons while saving. */
   progress?: UploadProgress | null;
+  /** Why the last try didn't save. The photo stays here, ready to send again. */
+  error?: string | null;
 }) {
   useHideBottomNav(true);
   const [image, setImage] = useState<HTMLImageElement | HTMLCanvasElement | null>(null);
@@ -59,15 +63,14 @@ export function PhotoCropper({
     const fit = () => setFrame(fitFrame());
     const first = requestAnimationFrame(fit);
     window.addEventListener("resize", fit);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
     window.addEventListener("keydown", onKey);
     return () => {
       cancelAnimationFrame(first);
       window.removeEventListener("resize", fit);
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
+      unlock();
     };
   }, [onCancel]);
 
@@ -227,6 +230,11 @@ export function PhotoCropper({
           />
           <ZoomIn className="h-4 w-4 shrink-0 text-white/70" />
         </div>
+        {error && (
+          <p role="alert" className="mx-auto max-w-sm rounded-xl bg-white px-3 py-2 text-center text-sm font-medium text-red-700">
+            {error}
+          </p>
+        )}
         {progress && <UploadProgressBar progress={progress} className="mx-auto max-w-sm" />}
         <div className="mx-auto grid max-w-sm grid-cols-2 gap-3">
           <button
@@ -242,7 +250,7 @@ export function PhotoCropper({
             disabled={!image || busy}
             className="tactile h-12 rounded-full bg-brand text-sm font-bold text-white disabled:opacity-60 cursor-pointer"
           >
-            {busy ? (progress?.stage === "sending" ? `Uploading ${progress.percent}%` : "Saving…") : "Use photo"}
+            {busy ? (progress?.stage === "sending" ? `Uploading ${progress.percent}%` : "Saving…") : error ? "Try again" : "Use photo"}
           </button>
         </div>
       </div>

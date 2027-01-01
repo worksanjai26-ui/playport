@@ -12,6 +12,7 @@ import { useCommentActions } from "@/hooks/use-comment-actions";
 import { usePostMenu } from "@/hooks/use-post-menu";
 import { useOpenComments } from "@/hooks/use-open-comments";
 import { useHideBottomNav } from "@/hooks/use-hide-bottom-nav";
+import { lockScroll } from "@/lib/lock-scroll";
 import type { CommunityPost as Post } from "@/types";
 import { ShareSheet, type ShareItem } from "@/components/customer/share-sheet";
 import { readPlace, setPlace, useRestorePlace } from "@/lib/place";
@@ -171,8 +172,7 @@ function PostFeedViewer({
 
   // Open at the tapped post; lock the page behind; Esc and the phone's Back close it.
   useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     if (!readPlace()?.viewer) setPlace({ viewer: { list: title, id: startId } }, "push");
     const onPop = () => {
       // Only the comments on top were closed: this is still the step you're on.
@@ -185,7 +185,7 @@ function PostFeedViewer({
     window.addEventListener("popstate", onPop);
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      unlock();
       window.removeEventListener("popstate", onPop);
       window.removeEventListener("keydown", onKey);
     };
