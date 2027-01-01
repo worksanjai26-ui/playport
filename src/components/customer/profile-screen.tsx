@@ -3,8 +3,8 @@
 import { uploadWithProgress, type UploadProgress } from "@/lib/upload";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { PhotoCropper } from "@/components/ui/photo-cropper";
-import { PhotoPicker, type PickedPhoto } from "@/components/ui/photo-picker";
+import { PhotoCropper, PhotoPicker } from "@/components/ui/lazy-photo";
+import type { PickedPhoto } from "@/components/ui/photo-picker";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -22,7 +22,6 @@ import { ExpandMenu, anchorOf, menuRowClass, type MenuAnchor } from "@/component
 import type { RawProfileBooking } from "@/components/customer/booking-history";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { updateProfileSchema } from "@/lib/validations";
 import { setPlace, useRestorePlace } from "@/lib/place";
 import { takeCountsOld } from "@/lib/my-changes";
 import { useRouter } from "next/navigation";
@@ -38,6 +37,13 @@ import type {
 } from "@/types";
 import type { BookingInvite } from "@/lib/invites";
 import { ShareSheet, type ShareItem } from "@/components/customer/share-sheet";
+
+const loadEditChecker = async () => {
+  const { updateProfileSchema } = await import("@/lib/validations");
+  const schema = updateProfileSchema.pick({ fullName: true, username: true, location: true, bio: true });
+  return (draft: { fullName: string; username: string; location: string; bio: string }) => schema.safeParse(draft);
+};
+type EditChecker = Awaited<ReturnType<typeof loadEditChecker>>;
 
 interface ProfileScreenProps {
   authenticated: boolean;
@@ -239,18 +245,25 @@ export function ProfileScreen({
 
   // Shown under the boxes after pressing Save, and cleared as they are fixed.
   const [editTried, setEditTried] = useState(false);
-  const checkedEdit = updateProfileSchema
-    .pick({ fullName: true, username: true, location: true, bio: true })
-    .safeParse({ fullName: draftName, username: draftUsername, location: draftLocation, bio: draftBio });
+  // The form checker is fetched when the form opens, so the page itself stays small.
+  const [checkEdit, setCheckEdit] = useState<EditChecker | null>(null);
+  useEffect(() => {
+    if (!editOpen) return;
+    loadEditChecker().then((check) => setCheckEdit(() => check), () => {});
+  }, [editOpen]);
+  const editDraft = { fullName: draftName, username: draftUsername, location: draftLocation, bio: draftBio };
+  const checkedEdit = checkEdit?.(editDraft);
   const editErrors: Partial<Record<"fullName" | "username" | "location" | "bio", string[]>> =
-    editTried && !checkedEdit.success ? checkedEdit.error.flatten().fieldErrors : {};
+    editTried && checkedEdit && !checkedEdit.success ? checkedEdit.error.flatten().fieldErrors : {};
 
   async function handleEditSubmit(e: React.FormEvent) {
     e.preventDefault();
     setEditTried(true);
-    if (!checkedEdit.success) return;
     setSaving(true);
     try {
+      // Save pressed before the checker arrived: wait for it. The server checks again either way.
+      const check = checkEdit ?? (await loadEditChecker().catch(() => null));
+      if (check && !check(editDraft).success) return;
       const ok = await saveSettings(
         {
           ...settings,

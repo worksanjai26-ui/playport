@@ -27,8 +27,14 @@ export const placeWord = (sport: string) => (["Football", "Cricket"].includes(sp
 export const MAX_PLAYERS = 30;
 export const MAX_NAME = 40;
 
-const part = (at: string, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", ...options }).format(new Date(at));
+// Each kind of formatter is made once and kept: making one is slow, and a list of games needs many.
+const formats = new Map<string, Intl.DateTimeFormat>();
+function part(at: string, options: Intl.DateTimeFormatOptions) {
+  const key = JSON.stringify(options);
+  let format = formats.get(key);
+  if (!format) formats.set(key, (format = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", ...options })));
+  return format.format(new Date(at));
+}
 
 /** "6 PM", "6:30 PM" */
 export const gameTime = (at: string) =>

@@ -3,16 +3,25 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { usePresence } from "@/hooks/use-presence";
+import { savesData, watchScrolling } from "@/lib/device-power";
+import { warmPhotoTools } from "@/components/ui/lazy-photo";
 
 /**
  * Site-wide motion helpers, mounted once:
  * - Scroll memory: coming back to a page puts you where you left it.
  * - Presence: says you're here, for "Active now" and "Last seen" in chats.
+ * - Device power: a phone that keeps stuttering gets light mode (see lib/device-power).
  * - Doherty threshold: a navigation that takes longer than 400 ms shows a progress bar.
  */
 export function MotionHelpers() {
   useScrollMemory();
   usePresence();
+  useEffect(() => watchScrolling(), []);
+  useEffect(() => {
+    if (savesData()) return;
+    const idle = window.setTimeout(warmPhotoTools, 4000);
+    return () => window.clearTimeout(idle);
+  }, []);
   return <NavigationProgress />;
 }
 
@@ -82,27 +91,35 @@ function useScrollMemory() {
     window.addEventListener("wheel", stop, { passive: true });
     window.addEventListener("touchstart", stop, { passive: true });
 
+    // Written when the scrolling pauses or you leave, not on every frame: storage is slow on weak phones.
     let pending = 0;
+    let spot: { key: string; top: number } | null = null;
+    const write = () => {
+      window.clearTimeout(pending);
+      pending = 0;
+      if (!spot) return;
+      const next = readScrollStore();
+      next[spot.key] = spot.top;
+      spot = null;
+      try {
+        sessionStorage.setItem(STORE_KEY, JSON.stringify(next));
+      } catch {
+        // Storage full or blocked: just don't remember.
+      }
+    };
     const save = () => {
-      if (pending || !settled) return;
-      pending = requestAnimationFrame(() => {
-        pending = 0;
-        // The next page is already here and starts at the top: that isn't where you left this one.
-        if (window.location.pathname !== pathname) return;
-        const next = readScrollStore();
-        // Filters can change the address while you're on the page.
-        next[pathname + window.location.search] = Math.round(window.scrollY);
-        try {
-          sessionStorage.setItem(STORE_KEY, JSON.stringify(next));
-        } catch {
-          // Storage full or blocked: just don't remember.
-        }
-      });
+      // The next page is already here and starts at the top: that isn't where you left this one.
+      if (!settled || window.location.pathname !== pathname) return;
+      // Filters can change the address while you're on the page.
+      spot = { key: pathname + window.location.search, top: Math.round(window.scrollY) };
+      if (!pending) pending = window.setTimeout(write, 200);
     };
     window.addEventListener("scroll", save, { passive: true });
+    window.addEventListener("pagehide", write);
     return () => {
       cancelAnimationFrame(raf);
-      cancelAnimationFrame(pending);
+      write();
+      window.removeEventListener("pagehide", write);
       window.removeEventListener("scroll", save);
       window.removeEventListener("wheel", stop);
       window.removeEventListener("touchstart", stop);

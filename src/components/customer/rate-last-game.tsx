@@ -4,7 +4,7 @@ import { uploadWithProgress, type UploadProgress } from "@/lib/upload";
 import { UploadProgressBar } from "@/components/ui/progress-bar";
 
 import { useEffect, useState } from "react";
-import { PhotoPicker } from "@/components/ui/photo-picker";
+import { PhotoPicker } from "@/components/ui/lazy-photo";
 import Image from "next/image";
 import { Camera, EyeOff, Star, Trash2, UserRound } from "lucide-react";
 import { BottomSheet } from "@/components/ui/bottom-sheet";

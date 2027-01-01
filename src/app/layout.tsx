@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
+import { LITE_BOOT_SCRIPT } from "@/lib/device-power";
 
 export const metadata: Metadata = {
   title: {
@@ -33,7 +34,7 @@ export default function RootLayout({
         <link rel="preload" href="/fonts/poppins-latin-400.woff2" as="font" type="font/woff2" crossOrigin="" />
         <link rel="preload" href="/fonts/poppins-latin-600.woff2" as="font" type="font/woff2" crossOrigin="" />
         <link rel="preload" href="/fonts/poppins-latin-500.woff2" as="font" type="font/woff2" crossOrigin="" />
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT + LITE_BOOT_SCRIPT }} />
       </head>
       <body
         className="min-h-full flex flex-col bg-background text-black overflow-x-clip"

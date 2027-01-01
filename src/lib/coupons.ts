@@ -35,7 +35,14 @@ export const COUPONS: Coupon[] = [
 ];
 
 const IST = "Asia/Kolkata";
-const istDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: IST }).format(d);
+// Made once and kept: making a formatter is slow, and the countdowns on Home use these as they tick.
+const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: IST });
+const dateFormat = new Intl.DateTimeFormat("en-IN", { timeZone: IST, day: "numeric", month: "short" });
+const timeFormat = new Intl.DateTimeFormat("en-US", { timeZone: IST, hour: "numeric", minute: "2-digit", hour12: true });
+const hourFormat = new Intl.DateTimeFormat("en-GB", { timeZone: IST, hour: "2-digit", hour12: false });
+const weekdayFormat = new Intl.DateTimeFormat("en-IN", { timeZone: IST, weekday: "short" });
+const weekdayUsFormat = new Intl.DateTimeFormat("en-US", { timeZone: IST, weekday: "short" });
+const istDay = (d: Date) => dayFormat.format(d);
 
 export function couponEnd(c: Coupon, now = new Date()): Date {
   return c.endsAt === "today" ? new Date(`${istDay(now)}T23:59:00+05:30`) : new Date(c.endsAt);
@@ -44,21 +51,20 @@ export function couponEnd(c: Coupon, now = new Date()): Date {
 /** "Ends tonight at 11:59 PM", "Ends tomorrow at 11:59 PM", "Ends Sat at 11:59 PM", "Ends 15 Jan". */
 export function endsLabel(end: Date, now = new Date()): string {
   if (end.getTime() <= now.getTime()) {
-    return `Ended ${new Intl.DateTimeFormat("en-IN", { timeZone: IST, day: "numeric", month: "short" }).format(end)}`;
+    return `Ended ${dateFormat.format(end)}`;
   }
-  const time = new Intl.DateTimeFormat("en-US", { timeZone: IST, hour: "numeric", minute: "2-digit", hour12: true })
-    .format(end);
+  const time = timeFormat.format(end);
   const days = Math.round(
     (new Date(`${istDay(end)}T00:00:00+05:30`).getTime() - new Date(`${istDay(now)}T00:00:00+05:30`).getTime()) / 86_400_000,
   );
-  const hourIst = Number(new Intl.DateTimeFormat("en-GB", { timeZone: IST, hour: "2-digit", hour12: false }).format(end));
+  const hourIst = Number(hourFormat.format(end));
   if (days === 0) return `Ends ${hourIst >= 18 ? "tonight" : "today"} at ${time}`;
   if (days === 1) return `Ends tomorrow at ${time}`;
   if (days < 7) {
-    const wd = new Intl.DateTimeFormat("en-IN", { timeZone: IST, weekday: "short" }).format(end);
+    const wd = weekdayFormat.format(end);
     return `Ends ${wd} at ${time}`;
   }
-  return `Ends ${new Intl.DateTimeFormat("en-IN", { timeZone: IST, day: "numeric", month: "short" }).format(end)}`;
+  return `Ends ${dateFormat.format(end)}`;
 }
 
 export type CouponContext = {
@@ -81,8 +87,8 @@ export type CouponResult =
     };
 
 function isWeekendMorning(d: Date) {
-  const wd = new Intl.DateTimeFormat("en-US", { timeZone: IST, weekday: "short" }).format(d);
-  const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: IST, hour: "2-digit", hour12: false }).format(d));
+  const wd = weekdayUsFormat.format(d);
+  const h = Number(hourFormat.format(d));
   return (wd === "Sat" || wd === "Sun") && h >= 6 && h < 10;
 }
 

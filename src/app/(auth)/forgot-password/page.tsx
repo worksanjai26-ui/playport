@@ -7,13 +7,15 @@ import { AlertCircle, ArrowLeft, Eye, EyeOff, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField, fieldA11y } from "@/components/ui/form-field";
-import { forgotPasswordSchema, newPasswordSchema } from "@/lib/validations";
 
 type Step = "email" | "code" | "done";
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 30;
 
-/** Fetched only when it is needed: the login page loads this page ahead, and shouldn't carry it. */
+const OFFLINE = "PlayPort couldn't load because the connection dropped. Check your internet and try again.";
+
+/** Both are fetched only when needed: the login page loads this page ahead, and shouldn't carry them. */
+const loadRules = () => import("@/lib/validations");
 const loadClient = async () => (await import("@/lib/supabase/client")).createClient();
 
 /**
@@ -59,7 +61,12 @@ export default function ForgotPasswordPage() {
     e?.preventDefault();
     setError(null);
     setBoxError(undefined);
-    const parsed = forgotPasswordSchema.safeParse({ email });
+    const rules = await loadRules().catch(() => null);
+    if (!rules) {
+      setError(OFFLINE);
+      return;
+    }
+    const parsed = rules.forgotPasswordSchema.safeParse({ email });
     if (!parsed.success) {
       setBoxError(parsed.error.issues[0]?.message ?? "Enter a valid email");
       return;
@@ -96,7 +103,12 @@ export default function ForgotPasswordPage() {
       codeRef.current?.focus();
       return;
     }
-    const checked = newPasswordSchema.safeParse(password);
+    const rules = await loadRules().catch(() => null);
+    if (!rules) {
+      setError(OFFLINE);
+      return;
+    }
+    const checked = rules.newPasswordSchema.safeParse(password);
     if (!checked.success) {
       setBoxError(checked.error.issues[0]?.message ?? "Enter password");
       document.getElementById("new-password")?.focus();

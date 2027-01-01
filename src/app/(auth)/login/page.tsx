@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { clearExploreMemory } from "@/lib/explore-filters";
 import { forgetMyChanges } from "@/lib/my-changes";
 import { clearOfflinePages } from "@/lib/outbox";
@@ -13,10 +13,12 @@ import { FormField, fieldA11y } from "@/components/ui/form-field";
 import { MovingLabel } from "@/components/ui/moving-label";
 import { ProgressButton, type ProgressState } from "@/components/ui/progress-button";
 import { OtpField } from "@/components/auth/otp-field";
-import { loginSchema } from "@/lib/validations";
 
 type Field = "email" | "password";
 type LoginPortal = "USER" | "OWNER";
+
+const loadSchema = async () => (await import("@/lib/validations")).loginSchema;
+type LoginSchema = Awaited<ReturnType<typeof loadSchema>>;
 
 const noSubscribe = () => () => {};
 
@@ -43,11 +45,16 @@ export default function LoginPage() {
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState("");
 
-  const parsed = loginSchema.safeParse({ email, password });
-  const allErrors = parsed.success
+  // The form checker is fetched once the page is showing, so the page itself opens faster.
+  const [schema, setSchema] = useState<LoginSchema | null>(null);
+  useEffect(() => {
+    loadSchema().then((rules) => setSchema(() => rules), () => {});
+  }, []);
+  const checked = schema?.safeParse({ email, password });
+  const allErrors = !checked || checked.success
     ? {}
     : Object.fromEntries(
-        Object.entries(parsed.error.flatten().fieldErrors).map(([k, v]) => [k, v?.[0]])
+        Object.entries(checked.error.flatten().fieldErrors).map(([k, v]) => [k, v?.[0]])
       );
   const errorFor = (f: Field) =>
     touched[f] || submitted ? (allErrors as Record<string, string | undefined>)[f] : undefined;
@@ -64,6 +71,12 @@ export default function LoginPage() {
   async function signIn(code?: string) {
     setSubmitted(true);
     setError(null);
+    const rules = schema ?? (await loadSchema().catch(() => null));
+    if (!rules) {
+      setError("PlayPort couldn't load because the connection dropped. Check your internet and try again.");
+      return;
+    }
+    const parsed = rules.safeParse({ email, password });
     if (!parsed.success) return;
 
     setState("loading");

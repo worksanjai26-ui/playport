@@ -47,7 +47,12 @@ function subscribeClock(cb: () => void) {
     }
   };
 }
-const getClock = () => clockNow || Date.now();
+/** Seconds only show in a deal's last hour. Before that the clock moves once a minute, so the row isn't redrawn every second. */
+function getClock() {
+  const now = clockNow || Date.now();
+  const counting = WINDOWS.some((w) => nextIstHour(now, w.endsAtHour) - now < 60 * 60 * 1000);
+  return counting ? now : now - (now % 60_000);
+}
 const getServerClock = () => 0;
 
 function formatLeft(ms: number) {

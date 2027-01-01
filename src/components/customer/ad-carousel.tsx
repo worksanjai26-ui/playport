@@ -19,6 +19,8 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
   const [index, setIndex] = useState(0);
   const [held, setHeld] = useState(false);
   const [reduced, setReduced] = useState(false);
+  /** Scrolled out of view: the ads wait instead of turning where nobody sees them. */
+  const [away, setAway] = useState(false);
 
   function slideAt(i: number) {
     return trackRef.current?.children[i] as HTMLElement | undefined;
@@ -53,7 +55,10 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
       setIndex(best);
     };
     track.addEventListener("scroll", onScroll, { passive: true });
+    const seen = new IntersectionObserver(([entry]) => setAway(!entry.isIntersecting));
+    seen.observe(track);
     return () => {
+      seen.disconnect();
       track.removeEventListener("scroll", onScroll);
       mq.removeEventListener("change", onMotion);
     };
@@ -125,7 +130,7 @@ export function AdCarousel({ ads }: { ads: FeedItem[] }) {
                     onAnimationEnd={() => scrollToSlide((index + 1) % ads.length)}
                     style={{
                       animation: `pp-ad-fill ${SLIDE_MS}ms linear forwards`,
-                      animationPlayState: held ? "paused" : "running",
+                      animationPlayState: held || away ? "paused" : "running",
                     }}
                     className="absolute inset-0 rounded-full bg-brand"
                   />

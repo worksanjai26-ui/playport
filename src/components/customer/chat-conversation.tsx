@@ -13,7 +13,8 @@ import {
   X,
 } from "lucide-react";
 import { BackIcon, backButtonClass } from "@/components/common/back-button";
-import { PhotoPicker, type PickedPhoto } from "@/components/ui/photo-picker";
+import { PhotoPicker } from "@/components/ui/lazy-photo";
+import type { PickedPhoto } from "@/components/ui/photo-picker";
 import { chatLink } from "@/lib/chat-link";
 import { VoiceMessage } from "@/components/customer/voice-message";
 import { HoldMessage, MessageMenu, type HeldMessage } from "@/components/customer/chat-message-menu";

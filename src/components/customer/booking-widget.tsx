@@ -45,30 +45,20 @@ const TIME_SLOTS = [
   { label: "08:00 – 09:00 PM", startHour: 20, endHour: 21 },
 ];
 
+// Made once and kept: making a formatter is slow, and this screen redraws on every tap.
+const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" });
+const hourFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false });
+
 function getTodayIST(): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
+  return dayFormat.format(new Date());
 }
 
 function getTomorrowIST(): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(Date.now() + 24 * 60 * 60 * 1000));
+  return dayFormat.format(new Date(Date.now() + 24 * 60 * 60 * 1000));
 }
 
 function getCurrentHourIST(): number {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kolkata",
-    hour: "2-digit",
-    hour12: false,
-  }).formatToParts(new Date());
+  const parts = hourFormat.formatToParts(new Date());
   const hourStr = parts.find((p) => p.type === "hour")?.value ?? "0";
   return Number(hourStr) % 24;
 }
